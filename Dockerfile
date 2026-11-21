@@ -1,8 +1,10 @@
+# syntax=docker/dockerfile:1.7
+
 FROM node:26-trixie-slim AS builder
 
 WORKDIR /build
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci
 
 COPY tsconfig.json vite.config.ts index.html ./
 COPY src ./src
