@@ -128,8 +128,8 @@ jobs:
     runs-on: [self-hosted, Linux, X64]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     env:
-      REGISTRY: 192.168.2.252:3000
-      IMAGE: 192.168.2.252:3000/tatuhq/tatutestgui
+      REGISTRY: forge.ciurleo.com
+      IMAGE: forge.ciurleo.com/tatuhq/tatutestgui
     steps:
       - uses: actions/checkout@v5
       - name: Note the absent application source
