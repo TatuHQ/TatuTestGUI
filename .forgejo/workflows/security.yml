@@ -27,14 +27,11 @@ jobs:
 
   secret-scan:
     runs-on: [self-hosted, Linux, X64]
+    container:
+      image: 192.168.2.252:3000/tatuhq/ci-base:latest
     steps:
-      - uses: http://192.168.2.252:3000/tatuhq/actions-checkout@v5
+      - uses: http://192.168.2.252:3000/tatuhq/actions-checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
-      - name: Resolve the workspace's host path
-        run: |
-          ws="$(docker inspect "$(cat /etc/hostname)" --format "{{range .Mounts}}{{if eq .Destination \"$PWD\"}}{{.Source}}{{end}}{{end}}")"
-          test -n "$ws"
-          echo "WORKSPACE_HOST=$ws" >> "$GITHUB_ENV"
       - name: Scan repository for secrets
-        run: docker run --rm -v "$WORKSPACE_HOST:/repo:ro" zricethezav/gitleaks:v8.9.0 detect --source /repo --no-git --redact
+        run: gitleaks git . --redact --no-banner

@@ -77,7 +77,8 @@ jobs:
           # window and `reuseExistingServer` — never reached the container and
           # the suite silently ran with the local 5s window and no retry. Pass
           # it, and GITHUB_ACTIONS so the `github` reporter annotates the run.
-          docker run --rm --network host \
+          docker rm -f "gui-e2e-${GITHUB_RUN_ID}" 2>/dev/null || true
+          docker run --rm --name "gui-e2e-${GITHUB_RUN_ID}" --network host \
             -e CI -e GITHUB_ACTIONS \
             -e E2E_PORT -e E2E_API_PORT \
             -v "$WORKSPACE_HOST:/w" -w /w \
