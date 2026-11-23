@@ -9,8 +9,8 @@ Read them before making changes for branching, git usage, dependencies, code rev
 ticket management and test policy. This file records only what is specific to this repository.
 
 **`AgentRules/` is synced automatically from
-[TatuAgentRules](https://github.com/TatuHQ/TatuAgentRules), the single source of
-truth shared with [TatuTestAPI](https://github.com/TatuHQ/TatuTestAPI). Do not edit
+[TatuAgentRules](http://192.168.2.252:3000/tatuhq/TatuAgentRules), the single source of
+truth shared with [TatuTestAPI](http://192.168.2.252:3000/tatuhq/TatuTestAPI). Do not edit
 files under `AgentRules/` in this repository — submit changes against TatuAgentRules instead and
 they will arrive here as an automated pull request.**
 

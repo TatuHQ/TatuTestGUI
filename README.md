@@ -1,12 +1,12 @@
 # TatuTest GUI
 
-Accessible web interface for [TatuTestAPI](https://github.com/TatuHQ/TatuTestAPI).
+Accessible web interface for [TatuTestAPI](http://192.168.2.252:3000/tatuhq/TatuTestAPI).
 
 ## Deployment identifiers (0.2.0)
 
 0.2.0 is a clean-break deployment release: the nginx proxy variable is `TATU_API_URL`, the package
 is `tatu-test-gui`, the generated client is `TatuApi`, and the image is
-`ghcr.io/tatuhq/tatutestgui` (or `tatu-test-gui:local` from Compose). Update the proxy variable and
+`192.168.2.252:3000/tatuhq/tatutestgui` (or `tatu-test-gui:local` from Compose). Update the proxy variable and
 rebuild the container; no stored data is involved.
 
 ## Architecture
