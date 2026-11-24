@@ -14,12 +14,20 @@ permissions:
 jobs:
   audit:
     runs-on: [self-hosted, Linux, X64]
+    container:
+      image: forge.ciurleo.com/tatuhq/ci-base:latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '26'
-          cache: npm
+      - name: Checkout
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" \
+              fetch -q --no-tags --depth=1 origin "+$GITHUB_SHA:refs/remotes/origin/job"
+          git checkout -q refs/remotes/origin/job
       - name: Install dependencies
         run: npm ci
       - name: Audit npm dependencies
@@ -30,8 +38,16 @@ jobs:
     container:
       image: forge.ciurleo.com/tatuhq/ci-base:latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
+      - name: Checkout
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" \
+              fetch -q --no-tags origin "+$GITHUB_SHA:refs/remotes/origin/job"
+          git checkout -q refs/remotes/origin/job
       - name: Scan repository for secrets
         run: gitleaks git . --redact --no-banner
