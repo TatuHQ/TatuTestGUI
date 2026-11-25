@@ -230,7 +230,7 @@ describe("CaseList", () => {
     await waitFor(() => expect(rows()).toHaveLength(3));
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Move or copy TC-CART-1" }),
+      screen.getByRole("button", { name: "Move/Copy TC-CART-1" }),
     );
     const dialog = await screen.findByRole("dialog", {
       name: "Move or copy TC-CART-1",

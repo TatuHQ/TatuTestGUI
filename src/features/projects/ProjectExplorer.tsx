@@ -257,14 +257,14 @@ export function ProjectExplorer() {
                     className={`tree-node ${isActive ? "tree-node--active" : ""}`}
                     onClick={() => selectProject(project.projectId)}
                     aria-current={isActive ? "true" : undefined}
-                    aria-label={`${project.name} (${project.projectId}), ${childCount} items`}
+                    aria-label={`${project.name} ${project.projectId} ${childCount} items`}
                   >
                     <span className="tree-node__label">
-                      <span className="tree-node__name">{project.name}</span>
+                      <span className="tree-node__name">{project.name}</span>{" "}
                       <span className="tree-node__key">
                         {project.projectId}
                       </span>
-                    </span>
+                    </span>{" "}
                     <span className="tree-node__count">{childCount}</span>
                   </button>
                 </div>

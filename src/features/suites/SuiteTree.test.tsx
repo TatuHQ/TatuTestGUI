@@ -112,7 +112,7 @@ describe("SuiteTree", () => {
     renderTree("suite-login");
 
     const place = await screen.findByRole("button", {
-      name: "Move or copy the selected suite",
+      name: "Move/Copy the selected suite",
     });
     expect(place).toBeEnabled();
     fireEvent.click(place);
@@ -134,7 +134,7 @@ describe("SuiteTree", () => {
     renderTree(null);
 
     const place = await screen.findByRole("button", {
-      name: "Move or copy the selected suite",
+      name: "Move/Copy the selected suite",
     });
     expect(place).toBeDisabled();
   });

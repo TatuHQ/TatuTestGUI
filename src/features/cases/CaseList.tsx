@@ -651,7 +651,7 @@ export function CaseList({
                     <button
                       type="button"
                       className="btn btn-ghost case-table__place"
-                      aria-label={`Move or copy ${testCase.testCaseId}`}
+                      aria-label={`Move/Copy ${testCase.testCaseId}`}
                       onClick={(event) => {
                         event.stopPropagation();
                         setPlacement({
