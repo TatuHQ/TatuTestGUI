@@ -200,14 +200,14 @@ export function GlobalSearch({ onPick }: GlobalSearchProps) {
                   <button
                     type="button"
                     className="global-search__hit"
-                    aria-label={`${hit.type} ${hit.name} (${hit.id})`}
+                    aria-label={`${hit.type} ${hit.name} ${hit.id}`}
                     onClick={() => {
                       setQuery("");
                       onPick(hit);
                     }}
                   >
-                    <span className="global-search__type">{hit.type}</span>
-                    <span className="global-search__name">{hit.name}</span>
+                    <span className="global-search__type">{hit.type}</span>{" "}
+                    <span className="global-search__name">{hit.name}</span>{" "}
                     <span className="global-search__id">{hit.id}</span>
                   </button>
                 </li>

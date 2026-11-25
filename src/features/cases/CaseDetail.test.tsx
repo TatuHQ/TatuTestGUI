@@ -785,13 +785,13 @@ describe("CaseDetail", () => {
     await openDetail({ caseId: "TC-LOGIN-1", projectId: "checkout" });
     openTab("Steps");
     expect(
-      screen.getByRole("button", { name: "Move step 1 up" }),
+      screen.getByRole("button", { name: "Move up step 1" }),
     ).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: "Move step 2 down" }),
+      screen.getByRole("button", { name: "Move down step 2" }),
     ).toBeDisabled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Move step 2 up" }));
+    fireEvent.click(screen.getByRole("button", { name: "Move up step 2" }));
 
     await waitFor(() => {
       expect(
@@ -854,7 +854,12 @@ describe("CaseDetail", () => {
       ],
     });
     expect(await screen.findByText("Open the sign-in page")).toBeInTheDocument();
-    expect(screen.queryByText("Enter the credentials")).not.toBeInTheDocument();
+    // The step list re-renders from the PUT response: wait for the removed
+    // step to leave the DOM instead of reading it in the same tick the dialog
+    // closes (React 19.3 under a loaded CI runner made that race visible).
+    await waitFor(() =>
+      expect(screen.queryByText("Enter the credentials")).not.toBeInTheDocument(),
+    );
   });
 
   it("offers the step editor for a case with no steps", async () => {

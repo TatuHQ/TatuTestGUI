@@ -251,7 +251,7 @@ export function SuiteTree({
         <button
           type="button"
           className="btn btn-ghost"
-          aria-label="Move or copy the selected suite"
+          aria-label="Move/Copy the selected suite"
           disabled={selectedSuiteId === null}
           title={
             selectedSuiteId === null

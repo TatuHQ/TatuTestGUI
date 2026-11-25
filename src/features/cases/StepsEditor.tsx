@@ -237,7 +237,7 @@ export function StepsEditor({
                   <button
                     type="button"
                     className="btn btn-sm btn-ghost"
-                    aria-label={`Move step ${index + 1} up`}
+                    aria-label={`Move up step ${index + 1}`}
                     onClick={() => void move(index, -1)}
                     disabled={busy || editing || index === 0}
                   >
@@ -246,7 +246,7 @@ export function StepsEditor({
                   <button
                     type="button"
                     className="btn btn-sm btn-ghost"
-                    aria-label={`Move step ${index + 1} down`}
+                    aria-label={`Move down step ${index + 1}`}
                     onClick={() => void move(index, 1)}
                     disabled={busy || editing || index === current.length - 1}
                   >

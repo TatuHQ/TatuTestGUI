@@ -326,12 +326,12 @@ describe("ProjectExplorer", () => {
     );
     expect(
       await within(tree).findByRole("button", {
-        name: "Checkout (checkout), 2 items",
+        name: "Checkout checkout 2 items",
       }),
     ).toBeInTheDocument();
     fireEvent.click(
       within(tree).getByRole("button", {
-        name: "Checkout (checkout), 2 items",
+        name: "Checkout checkout 2 items",
       }),
     );
 

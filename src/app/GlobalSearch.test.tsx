@@ -83,7 +83,7 @@ describe("GlobalSearch", () => {
     });
 
     const hit = await screen.findByRole("button", {
-      name: "case Add to cart (TC-CART-1)",
+      name: "case Add to cart TC-CART-1",
     });
     expect(hit).toBeInTheDocument();
     // A single-character query never reaches the API.
@@ -102,7 +102,7 @@ describe("GlobalSearch", () => {
     });
     expect(
       await screen.findByRole("button", {
-        name: "case Open the page (TC-DIRECT-1)",
+        name: "case Open the page TC-DIRECT-1",
       }),
     ).toBeInTheDocument();
   });
