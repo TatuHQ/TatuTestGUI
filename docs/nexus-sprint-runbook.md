@@ -18,6 +18,8 @@ Brand Guardian, Analytics Reporter, Rapid Prototyper, AI Engineer, Performance B
 ### Phase 0 — Baseline & Ticketing
 - Goal: Establish a clean baseline and triage the ticket backlog using the ticket template and workflow.
 - Evidence gate: `npm test`, `npm run typecheck`, `npm run build` all pass; ticket template fields (Description, DoD, Labels, Complexity, Priority) are filled for each open ticket.
+- **Progress**: Baseline established — `b021120` is HEAD of `issue/248-q1-2027-sprint-plan`, 1 commit ahead of `origin/main`, tree clean. CI evidence confirmed via `.forgejo/workflows/ci.yml` (build, checks jobs). Runbook and 18 agent definitions committed; docs directory verified (`design-tokens.md`, `api-client.md`).
+- **Blocker**: Full triage of 248 open issues requires authenticated API access. Resolve via authenticated access before Phase 0 can advance. (Issue list is paginated; total verified against API `total` field.)
 
 ### Phase 1 — UX Contract
 - Goal: Lock down the accessibility and interaction contract.
