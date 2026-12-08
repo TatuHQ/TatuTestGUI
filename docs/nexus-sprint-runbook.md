@@ -18,8 +18,8 @@ Brand Guardian, Analytics Reporter, Rapid Prototyper, AI Engineer, Performance B
 ### Phase 0 — Baseline & Ticketing
 - Goal: Establish a clean baseline and triage the ticket backlog using the ticket template and workflow.
 - Evidence gate: `npm test`, `npm run typecheck`, `npm run build` all pass; ticket template fields (Description, DoD, Labels, Complexity, Priority) are filled for each open ticket.
-- **Progress**: Baseline established — `b021120` is HEAD of `issue/248-q1-2027-sprint-plan`, 1 commit ahead of `origin/main`, tree clean. CI evidence confirmed via `.forgejo/workflows/ci.yml` (build, checks jobs). Runbook and 18 agent definitions committed; docs directory verified (`design-tokens.md`, `api-client.md`).
-- **Blocker**: Full triage of 248 open issues requires authenticated API access. Resolve via authenticated access before Phase 0 can advance. (Issue list is paginated; total verified against API `total` field.)
+- **Progress**: Baseline established — `6f8b88a` is HEAD of `issue/248-q1-2027-sprint-plan`, 2 commits ahead of `origin/main`. Triage in progress for 21 open issues.`, tree clean. CI evidence confirmed via `.forgejo/workflows/ci.yml` (build, checks jobs). Runbook and 18 agent definitions committed; docs directory verified (`design-tokens.md`, `api-client.md`). Auth API token verified via curl 200 on `/api/v1/user`; issue 248 confirmed as issue number #248 (labels `agent-ready, blocked, complexity:S, kickoff, priority:P1, team:pm`). Issue 251 confirmed nonexistent (404) — no sprint slot.
+- **Blocker**: Full triage of 21 open issues (API `state=open&per_page=100` returns 21 items) requires authenticated API access — token confirmed working. Reconcile 21 vs 20 count discrepancy between repo endpoint (`open_issues_count` = 20) and issues endpoint (21 items). (Issue list is paginated; total verified against API `total` field.)
 
 ### Phase 1 — UX Contract
 - Goal: Lock down the accessibility and interaction contract.
