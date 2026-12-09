@@ -49,7 +49,7 @@ labels (`model:flash` < `model:mid` < `model:high`) already tier each ticket by 
 review makes the spend behind those tiers visible and accountable.
 
 - **Model routing**: default to `deepseek-flash` for mechanical work (module migration, styling, tests, docs); reserve `deepseek-v4-pro` for architecture/design-system decisions, hard debugging and final review. Target ~85% Flash / ~15% Pro by token volume (~1.45× Flash blended). The `model:*` labels map to this: `model:flash` = Flash, `model:mid` = Flash thinking, `model:high` = Pro.
-- **Off-peak scheduling**: all agent/LLM work runs off-peak — outside DeepSeek peak hours (01:00–04:00 and 06:00–10:00 UTC, Mon–Fri). In local time (CET/CEST) that is before 02:00 or after 11:00 on weekdays, and any time at weekends. Peak is 2× the off-peak token price, so work scheduled into peak costs double.
+- **Off-peak scheduling**: all agent/LLM work runs off-peak — outside DeepSeek peak hours (01:00–04:00 and 06:00–10:00 UTC, Mon–Fri; note 04:00–06:00 UTC is a 2-hour off-peak gap). In local time (**America/Fortaleza, UTC-3, no DST**) peak is **22:00–01:00** and **03:00–07:00** on weekdays; off-peak is **01:00–03:00** and **07:00–22:00**, plus weekends (the UTC weekday governs, so late Sunday evening rolls into Monday-UTC peak). Peak is 2× the off-peak token price, so work scheduled into peak costs double.
 - **Baseline**: before work starts, the Sprint Prioritizer sets a per-phase token/spend ceiling and
   the Senior Project Manager records the `model:*` tier chosen for each ticket. Raising a ticket's
   tier requires a comment explaining why the cheaper model was insufficient.
