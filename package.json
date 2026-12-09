@@ -16,6 +16,8 @@
     "sync:openapi": "node scripts/sync-openapi.mjs"
   },
   "dependencies": {
+    "@mantine/core": "^9.9.0",
+    "@mantine/hooks": "^9.9.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },
