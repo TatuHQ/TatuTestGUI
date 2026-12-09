@@ -19,6 +19,7 @@ Brand Guardian, Analytics Reporter, Rapid Prototyper, AI Engineer, Performance B
 - Goal: Establish a clean baseline and triage the ticket backlog using the ticket template and workflow.
 - Evidence gate: `npm test`, `npm run typecheck`, `npm run build` all pass; ticket template fields (Description, DoD, Labels, Complexity, Priority) are filled for each open ticket.
 - **Progress**: Baseline established — `npm test`, `npm run typecheck`, `npm run build` all pass (the build emits a >500 kB chunk-size warning, deferred to a follow-up ticket). Phase 0 triage complete: all 21 open issues carry the ticket-template fields (Description, DoD, Labels, Complexity, Priority). Issues 231–248 were triaged in earlier passes; 101, 222 and 229 completed the final pass. Issue 251 was confirmed nonexistent (404) and excluded from sprint scope. The accessibility gate (axe-core, `wcag2a/aa/21a/21aa`) is wired in CI via `.forgejo/workflows/ci.yml`.
+- **Cost baseline**: before Phase 1, record the per-phase agent/LLM spend ceiling and the `model:*` tier chosen for each ticket; see *Cost Review* below.
 - **Blocker**: None. The open-issue count is 21 via the paginated issues endpoint; the 21-vs-20 discrepancy is explained by the repo endpoint's cached `open_issues_count`.
 
 ### Phase 1 — UX Contract
@@ -41,8 +42,27 @@ Brand Guardian, Analytics Reporter, Rapid Prototyper, AI Engineer, Performance B
 - Goal: Launch acquisition loops.
 - Evidence gate: Growth Team activated; Analytics Reporter confirms KPI tracking; Brand Guardian approves brand alignment.
 
+## Cost Review — Agent & LLM Spend
+
+Agent and model spend is a governed sprint cost, reviewed at every phase gate. The `model:*`
+labels (`model:flash` < `model:mid` < `model:high`) already tier each ticket by capability; this
+review makes the spend behind those tiers visible and accountable.
+
+- **Baseline**: before work starts, the Sprint Prioritizer sets a per-phase token/spend ceiling and
+  the Senior Project Manager records the `model:*` tier chosen for each ticket. Raising a ticket's
+  tier requires a comment explaining why the cheaper model was insufficient.
+- **Tracking**: the Senior Project Manager records actual tokens and model mix per phase; the
+  Analytics Reporter turns that into spend-versus-budget for the phase evidence.
+- **Gate check**: before a phase advances, spend against the ceiling is reviewed. The Reality
+  Checker blocks the gate on an unreviewed overrun; the overrun is either re-budgeted or the work
+  is descoped, and the decision is recorded in the phase evidence.
+- **No silent overrun**: an unexplained overrun blocks a gate exactly like a failing test.
+
 ## Constraints
 - Target repo is `TatuTestGUI`, branch `issue/248-q1-2027-sprint-plan`.
 - `AgentRules/` is auto-synced from `TatuAgentRules` — do not edit it here.
 - Accessibility is a release gate: version `0.2.0`.
 - No "zero issues"/"production ready" claims without reproducible proof.
+- Ticket prioritisation — including dependency upgrades such as #220, #221 and #224 — belongs to the
+  Sprint Prioritizer and Senior Project Manager. This runbook records gates and sequencing rules; it
+  does not pre-assign an order the team has not agreed.
