@@ -48,6 +48,7 @@ Agent and model spend is a governed sprint cost, reviewed at every phase gate. T
 labels (`model:flash` < `model:mid` < `model:high`) already tier each ticket by capability; this
 review makes the spend behind those tiers visible and accountable.
 
+- **Model routing**: default to `deepseek-flash` for mechanical work (module migration, styling, tests, docs); reserve `deepseek-v4-pro` for architecture/design-system decisions, hard debugging and final review. Target ~85% Flash / ~15% Pro by token volume (~1.45× Flash blended). The `model:*` labels map to this: `model:flash` = Flash, `model:mid` = Flash thinking, `model:high` = Pro.
 - **Baseline**: before work starts, the Sprint Prioritizer sets a per-phase token/spend ceiling and
   the Senior Project Manager records the `model:*` tier chosen for each ticket. Raising a ticket's
   tier requires a comment explaining why the cheaper model was insufficient.
