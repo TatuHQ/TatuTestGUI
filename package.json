@@ -19,7 +19,8 @@
     "@mantine/core": "^9.9.0",
     "@mantine/hooks": "^9.9.0",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "react-router": "^8.5.4"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",

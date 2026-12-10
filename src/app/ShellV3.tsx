@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 import {
   AppShell,
   Avatar,
@@ -59,6 +60,8 @@ const NAV_ITEMS = [
   { id: "reports", label: "Reports", icon: ChartIcon },
 ] as const;
 
+const MODULE_SET = new Set<string>(NAV_ITEMS.map((item) => item.id));
+
 function ShellV3Content() {
   const { username, logout } = useAuth();
   const {
@@ -67,8 +70,14 @@ function ShellV3Content() {
     selection,
     setSelection,
   } = useProjectContext();
-  const [activeModule, setActiveModule] = useState<ModuleId>("dashboard");
+  const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const pathSegment = location.pathname.split("/").filter(Boolean)[0] ?? "";
+  const activeModule: ModuleId = (
+    MODULE_SET.has(pathSegment) ? pathSegment : "dashboard"
+  ) as ModuleId;
 
   const [suiteScope, setSuiteScope] = useState<string | null>(null);
 
@@ -90,7 +99,7 @@ function ShellV3Content() {
   };
 
   const handleNavigate = (moduleId: ModuleId) => {
-    setActiveModule(moduleId);
+    navigate(`/${moduleId}`);
     setSelection(null);
     setSidebarOpen(false);
   };
@@ -125,7 +134,7 @@ function ShellV3Content() {
               })
             }
             onCreateRun={() => {
-              setActiveModule("runs");
+              navigate("/runs");
               setSelection(null);
             }}
           />
@@ -228,7 +237,7 @@ function ShellV3Content() {
             selectedSuiteId={suiteScope}
             onSelectSuite={selectSuite}
             onSelectCase={(suiteId, caseId) => {
-              setActiveModule("cases");
+              navigate("/cases");
               setSuiteScope(suiteId);
               setSelection({
                 type: "case",
@@ -310,12 +319,12 @@ function ShellV3Content() {
           <GlobalSearch
             onPick={(hit) => {
               setSelectedProjectId(hit.projectId);
-              if (hit.type === "case") setActiveModule("cases");
-              if (hit.type === "run") setActiveModule("runs");
-              if (hit.type === "milestone") setActiveModule("milestones");
-              if (hit.type === "configuration") setActiveModule("configurations");
+              if (hit.type === "case") navigate("/cases");
+              if (hit.type === "run") navigate("/runs");
+              if (hit.type === "milestone") navigate("/milestones");
+              if (hit.type === "configuration") navigate("/configurations");
               if (hit.type === "suite") {
-                setActiveModule("cases");
+                navigate("/cases");
                 setSuiteScope(hit.id);
               }
               if (hit.type === "project") {
