@@ -1,3 +1,4 @@
+import { Badge } from "@mantine/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   LastCaseResult,
@@ -37,6 +38,14 @@ import {
  * two spacer rows so the scroll bar keeps its meaning. Below the threshold
  * nothing is windowed and the table is plain.
  */
+const STATUS_COLOR: Record<string, string> = {
+  passed: "green",
+  failed: "red",
+  blocked: "yellow",
+  untested: "gray",
+  retest: "blue",
+};
+
 const VIRTUALIZE_AT = 1000;
 /** The fixed pixel height of a list row in windowed mode (see styles.css). */
 const ROW_HEIGHT = 48;
@@ -680,12 +689,13 @@ export function CaseList({
                         (() => {
                           const last = lastResults.get(testCase.testCaseId)!;
                           return (
-                            <span
-                              className={`status-badge status-badge--${last.status.toLowerCase()}`}
+                            <Badge
+                              variant="light"
+                              color={STATUS_COLOR[last.status.toLowerCase()] ?? "gray"}
                               title={`Last recorded in ${last.runId} at ${formatTimestamp(last.timestamp)}`}
                             >
                               {last.status}
-                            </span>
+                            </Badge>
                           );
                         })()
                       ) : (

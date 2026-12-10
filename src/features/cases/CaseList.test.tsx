@@ -1,3 +1,4 @@
+import { MantineProvider } from "@mantine/core";
 import {
   fireEvent,
   render,
@@ -73,15 +74,17 @@ function renderList(props: {
   const onSelectCase = props.onSelectCase ?? (() => {});
   const onCreateRun = props.onCreateRun ?? (() => {});
   return render(
-    <AuthProvider>
-      <ProjectProvider>
-        <Harness
-          suiteFilter={props.suiteFilter ?? null}
-          onSelectCase={onSelectCase}
-          onCreateRun={onCreateRun}
-        />
-      </ProjectProvider>
-    </AuthProvider>,
+    <MantineProvider>
+      <AuthProvider>
+        <ProjectProvider>
+          <Harness
+            suiteFilter={props.suiteFilter ?? null}
+            onSelectCase={onSelectCase}
+            onCreateRun={onCreateRun}
+          />
+        </ProjectProvider>
+      </AuthProvider>
+    </MantineProvider>,
   );
 }
 
@@ -448,11 +451,8 @@ describe("CaseList", () => {
     renderList();
     await openDetailWait();
 
-    const badge = screen.getByText("Failed");
-    expect(badge).toHaveAttribute(
-      "title",
-      expect.stringMatching(/^Last recorded in nightly\.json at /),
-    );
+    const badge = screen.getByTitle(/^Last recorded in nightly\.json at /);
+    expect(badge).toHaveTextContent("Failed");
   });
 
   it("falls back to priority when the report fails, never painting cases as untested", async () => {
@@ -517,17 +517,19 @@ describe("CaseList", () => {
     mockListApi();
     // The shell mounts the list inside `main`; the region rule needs that.
     const { baseElement } = render(
-      <AuthProvider>
-        <ProjectProvider>
-          <main aria-label="Test Cases">
-            <Harness
-              suiteFilter={null}
-              onSelectCase={() => {}}
-              onCreateRun={() => {}}
-            />
-          </main>
-        </ProjectProvider>
-      </AuthProvider>,
+      <MantineProvider>
+        <AuthProvider>
+          <ProjectProvider>
+            <main aria-label="Test Cases">
+              <Harness
+                suiteFilter={null}
+                onSelectCase={() => {}}
+                onCreateRun={() => {}}
+              />
+            </main>
+          </ProjectProvider>
+        </AuthProvider>
+      </MantineProvider>,
     );
     await waitFor(() => expect(rows()).toHaveLength(3));
 

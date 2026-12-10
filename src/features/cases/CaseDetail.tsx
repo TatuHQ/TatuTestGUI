@@ -1,3 +1,4 @@
+import { Button } from "@mantine/core";
 import {
   useCallback,
   useEffect,
@@ -396,36 +397,36 @@ export function CaseDetail({
           {testCase.title}
         </h2>
         <div className="detail-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            size="xs"
             onClick={() => {
               setActionError(null);
               setMode("edit");
             }}
           >
             Edit
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost"
+          </Button>
+          <Button
+            size="xs"
+            variant="subtle"
             onClick={() => {
               setActionError(null);
               setMode("duplicate");
             }}
           >
             Duplicate
-          </button>
-          <button
-            type="button"
-            className="btn btn-danger"
+          </Button>
+          <Button
+            size="xs"
+            color="red"
+            variant="subtle"
             onClick={() => {
               setActionError(null);
               setMode("delete");
             }}
           >
             Delete
-          </button>
+          </Button>
         </div>
       </div>
 
