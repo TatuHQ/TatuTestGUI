@@ -1,3 +1,4 @@
+import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TestCase } from "../../api/generated/index.js";
@@ -33,17 +34,19 @@ function bigProject(): Record<string, unknown> {
 
 function renderList() {
   return render(
-    <AuthProvider>
-      <ProjectProvider>
-        <CaseList
-          projectId="bulk"
-          suiteFilter={null}
-          selectedCaseId={null}
-          onSelectCase={() => {}}
-          onCreateRun={() => {}}
-        />
-      </ProjectProvider>
-    </AuthProvider>,
+    <MantineProvider>
+      <AuthProvider>
+        <ProjectProvider>
+          <CaseList
+            projectId="bulk"
+            suiteFilter={null}
+            selectedCaseId={null}
+            onSelectCase={() => {}}
+            onCreateRun={() => {}}
+          />
+        </ProjectProvider>
+      </AuthProvider>
+    </MantineProvider>,
   );
 }
 

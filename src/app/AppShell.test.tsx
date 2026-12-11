@@ -1,3 +1,4 @@
+import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { setRefreshToken } from "../api/client.js";
@@ -47,9 +48,11 @@ const CHECKOUT_TREE = {
 
 function renderShell() {
   return render(
-    <AuthProvider>
-      <AppShell />
-    </AuthProvider>,
+    <MantineProvider>
+      <AuthProvider>
+        <AppShell />
+      </AuthProvider>
+    </MantineProvider>,
   );
 }
 
