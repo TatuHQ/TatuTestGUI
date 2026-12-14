@@ -49,23 +49,12 @@ one shows the key, because a rename never moves it.
 
 ## Accessibility
 
-The GUI targets **WCAG 2.1 Level AA**. Conformance is enforced in CI at two levels:
+Accessibility is **not a release gate** in this project (product decision). The former axe/contrast
+CI gate and the Playwright accessibility suite were retired. Semantic HTML and keyboard operability
+are still preferred where cheap, but builds are not blocked on WCAG conformance.
 
-- **Unit** — each component's vitest file runs `axe-core` (tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`) against the rendered DOM, and `src/styles.test.ts` computes WCAG 1.4.3 ratios for every token pairing the stylesheet relies on, so a palette edit that breaks contrast fails `npm test`.
-- **Browser** — `npm run test:e2e` (Playwright + `@axe-core/playwright`, CI job `e2e`) sweeps every page, tab and dialog of the real production bundle and fails on any violation, **including `color-contrast`**, which jsdom cannot evaluate. The run is hermetic: the built bundle is served by `scripts/e2e-static.mjs` against `scripts/e2e-api.mjs`, backed by `e2e/fixtures.json` recorded from a seeded deployment by `scripts/capture-e2e-fixtures.mjs`. The same job verifies the keyboard journeys: skip link, Tab-reachable nav rail, arrow-key tabs and dialog dismissal.
-
-Baseline requirements:
-
-- Semantic landmarks, a skip link and a correct heading hierarchy
-- Every control has a programmatic label
-- Status changes are announced through an `aria-live` region
-- Visible focus indicators, and full keyboard operation
-- Text contrast of at least 4.5:1
-- `prefers-reduced-motion` respected
-
-Automated testing catches roughly a third of accessibility defects. Manual keyboard and screen reader checks are still required before release.
-
-> The unit-level axe calls still disable `color-contrast` (jsdom has no renderer); that is what the browser job exists to cover. The remaining known limit is that the e2e palette check judges the recorded light theme — a future dark theme (see #170's action list) must extend both contrast tables.
+The Playwright harness (`scripts/e2e-static.mjs`, `scripts/e2e-api.mjs`, `e2e/fixtures.json`) is
+retained for functional end-to-end tests (see #243); its accessibility specs were removed.
 
 ## Design tokens
 
@@ -90,7 +79,7 @@ component styles landing in the design-system tickets that follow. See
 npm ci
 npm run dev        # development server on http://localhost:5173
 npm test           # unit and accessibility tests
-npm run test:e2e   # browser accessibility (axe incl. contrast) + keyboard suite
+npm run test:e2e   # end-to-end browser suite (functional; see #243)
 npm run typecheck  # TypeScript only
 npm run build      # production bundle
 ```

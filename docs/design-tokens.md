@@ -59,30 +59,19 @@ rules that land in later tickets, so an unreferenced token is expected state her
 Alongside the tokens, the stylesheet owns the resets the whole application depends on: a
 `border-box` box-sizing and zero margin/padding reset on `*`, the `body` default type and colours,
 `font: inherit` on `button`/`input`/`select`/`textarea`, and a `:focus-visible` outline drawn from
-`--color-primary`. The focus ring is a release gate, not decoration: every interactive control needs
-a visible focus indicator.
+`--color-primary`. A visible focus ring is preferred for usability, though it is no longer a conformance gate.
 
 A `prefers-reduced-motion: reduce` block that collapses animation and transition durations is also
 kept here as a global accessibility guarantee.
 
 ## Contrast
 
-The GUI targets **WCAG 2.1 Level AA**: 4.5:1 for text (1.4.3) and 3:1 for focus rings and markers
-(1.4.11).
+Accessibility is **not a release gate** in this project (product decision). The Playwright axe
+`color-contrast` job was retired together with the accessibility suite.
 
-Two levels check it, and both run in CI:
-
-- `src/styles.test.ts` computes WCAG 1.4.3 ratios against the `:root` **values** — every text
-  token over every surface it is drawn on, plus the named badge and control pairings — so a token
-  edit that breaks a measured pair fails `npm test` with the ratio in the message.
-- The Playwright suite (`npm run test:e2e`, CI job `e2e`) runs axe with `color-contrast` **live**
-  over every page, tab and dialog of the built bundle — the runtime gate jsdom could never be.
-
-The pairs that once sat under the floor (`--color-text-muted` at ≈ 2:1, the pastel badge texts,
-primary-on-primary-light) were re-tuned by #172/#174 to values that clear 4.5:1 on every surface
-they are drawn on, and the tables above and in `styles.test.ts` are the record. A new pairing goes
-into the `styles.test.ts` table in the same change that draws it — checked against the token it is
-composited on, never against white alone.
+`src/styles.test.ts` still computes WCAG ratios against the `:root` values and fails `npm test` on a
+broken pairing — it is kept as a quality check on the token layer (and to catch accidental colour
+literals), not as a conformance gate. It can be relaxed if contrast is no longer a concern.
 
 ## Decisions recorded here
 
