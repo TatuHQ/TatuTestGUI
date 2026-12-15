@@ -1,10 +1,9 @@
-import { Button } from "@mantine/core";
+import { Button, Tabs } from "@mantine/core";
 import {
   useCallback,
   useEffect,
   useState,
   type FormEvent,
-  type KeyboardEvent,
 } from "react";
 import { useId } from "react";
 import type {
@@ -344,19 +343,6 @@ export function CaseDetail({
     }
   };
 
-  const onTabKeyDown = (event: KeyboardEvent, index: number) => {
-    let next: number | null = null;
-    if (event.key === "ArrowRight") next = (index + 1) % TABS.length;
-    if (event.key === "ArrowLeft") next = (index - 1 + TABS.length) % TABS.length;
-    if (event.key === "Home") next = 0;
-    if (event.key === "End") next = TABS.length - 1;
-    if (next !== null) {
-      event.preventDefault();
-      setActiveTab(TABS[next]!);
-      document.getElementById(`case-detail-tab-${TABS[next]}`)?.focus();
-    }
-  };
-
   if (loading) {
     return <LoadingSkeleton rows={4} columns={1} />;
   }
@@ -436,32 +422,21 @@ export function CaseDetail({
         </div>
       )}
 
-      <div className="case-detail__tabs" role="tablist" aria-label="Test case sections">
-        {TABS.map((tab, index) => (
-          <button
-            key={tab}
-            id={`case-detail-tab-${tab}`}
-            role="tab"
-            type="button"
-            tabIndex={activeTab === tab ? 0 : -1}
-            aria-selected={activeTab === tab}
-            aria-controls={`case-detail-panel-${tab}`}
-            className={`tab ${activeTab === tab ? "tab--active" : ""}`}
-            onClick={() => setActiveTab(tab)}
-            onKeyDown={(event) => onTabKeyDown(event, index)}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
-
-      <div
-        className="case-detail__content"
-        role="tabpanel"
-        id={`case-detail-panel-${activeTab}`}
-        aria-labelledby={`case-detail-tab-${activeTab}`}
-        tabIndex={0}
+      <Tabs
+        value={activeTab}
+        onChange={(value) => {
+          if (value) setActiveTab(value as TabName);
+        }}
+        style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}
       >
+        <Tabs.List aria-label="Test case sections">
+          {TABS.map((tab) => (
+            <Tabs.Tab key={tab} value={tab}>
+              {tab}
+            </Tabs.Tab>
+          ))}
+        </Tabs.List>
+        <Tabs.Panel value={activeTab} className="case-detail__content">
         {activeTab === "Details" && (
           <div className="case-detail__grid">
             <label className="case-detail__field">
@@ -635,7 +610,8 @@ export function CaseDetail({
         )}
 
         {activeTab === "History" && <HistoryTab caseId={caseId} />}
-      </div>
+        </Tabs.Panel>
+      </Tabs>
 
       {mode === "edit" && testCase && (
         <Dialog title="Edit case" onClose={() => setMode("view")}>
