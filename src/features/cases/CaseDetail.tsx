@@ -1,4 +1,4 @@
-import { Button, Tabs } from "@mantine/core";
+import { Button, NativeSelect, Tabs, Textarea, TextInput } from "@mantine/core";
 import {
   useCallback,
   useEffect,
@@ -439,50 +439,45 @@ export function CaseDetail({
         <Tabs.Panel value={activeTab} className="case-detail__content">
         {activeTab === "Details" && (
           <div className="case-detail__grid">
-            <label className="case-detail__field">
-              Priority
-              <select
-                value={testCase.priority ?? ""}
-                disabled={busy}
-                onChange={(event) =>
-                  void saveField({
-                    priority:
-                      (event.target.value as CasePriority) || undefined,
-                  })
-                }
-              >
-                <option value="">Unset</option>
-                {CASE_PRIORITIES.map((priority) => (
-                  <option key={priority} value={priority}>
-                    {priority}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="case-detail__field">
-              Severity
-              <select
-                value={testCase.severity ?? ""}
-                disabled={busy}
-                onChange={(event) =>
-                  void saveField({
-                    severity:
-                      (event.target.value as CaseSeverity) || undefined,
-                  })
-                }
-              >
-                <option value="">Unset</option>
-                {CASE_SEVERITIES.map((severity) => (
-                  <option key={severity} value={severity}>
-                    {severity}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="case-detail__field case-detail__field--wide">
-              Tags (comma-separated)
-              <input
-                type="text"
+            <NativeSelect
+              label="Priority"
+              value={testCase.priority ?? ""}
+              disabled={busy}
+              onChange={(event) =>
+                void saveField({
+                  priority:
+                    (event.currentTarget.value as CasePriority) || undefined,
+                })
+              }
+              data={[
+                { value: "", label: "Unset" },
+                ...CASE_PRIORITIES.map((priority) => ({
+                  value: priority,
+                  label: priority,
+                })),
+              ]}
+            />
+            <NativeSelect
+              label="Severity"
+              value={testCase.severity ?? ""}
+              disabled={busy}
+              onChange={(event) =>
+                void saveField({
+                  severity:
+                    (event.currentTarget.value as CaseSeverity) || undefined,
+                })
+              }
+              data={[
+                { value: "", label: "Unset" },
+                ...CASE_SEVERITIES.map((severity) => ({
+                  value: severity,
+                  label: severity,
+                })),
+              ]}
+            />
+            <div className="case-detail__field--wide">
+              <TextInput
+                label="Tags (comma-separated)"
                 defaultValue={tagValue}
                 disabled={busy}
                 key={`tags-${caseId}-${tagValue}`}
@@ -502,13 +497,14 @@ export function CaseDetail({
                   </span>
                 ))}
               </span>
-            </label>
-            <label className="case-detail__field case-detail__field--wide">
-              Precondition
-              <textarea
+            </div>
+            <div className="case-detail__field--wide">
+              <Textarea
+                label="Precondition"
                 defaultValue={testCase.preconditions ?? ""}
                 disabled={busy}
                 key={`pre-${caseId}-${testCase.preconditions ?? ""}`}
+                minRows={2}
                 onBlur={(event) => {
                   const next = event.target.value;
                   if (next !== (testCase.preconditions ?? "")) {
@@ -516,13 +512,14 @@ export function CaseDetail({
                   }
                 }}
               />
-            </label>
-            <label className="case-detail__field case-detail__field--wide">
-              Description
-              <textarea
+            </div>
+            <div className="case-detail__field--wide">
+              <Textarea
+                label="Description"
                 defaultValue={testCase.description ?? ""}
                 disabled={busy}
                 key={`desc-${caseId}-${testCase.description ?? ""}`}
+                minRows={2}
                 onBlur={(event) => {
                   const next = event.target.value;
                   if (next !== (testCase.description ?? "")) {
@@ -530,7 +527,7 @@ export function CaseDetail({
                   }
                 }}
               />
-            </label>
+            </div>
             {/* The case's own defect links (#460): written through the run
                 result routes, stored and read with the case. */}
             <div className="case-detail__field case-detail__field--wide">
@@ -555,12 +552,13 @@ export function CaseDetail({
                 </p>
               )}
             </div>
-            <label className="case-detail__field case-detail__field--wide">
-              Expected Result
-              <textarea
+            <div className="case-detail__field--wide">
+              <Textarea
+                label="Expected Result"
                 defaultValue={testCase.expectedResult ?? ""}
                 disabled={busy}
                 key={`exp-${caseId}-${testCase.expectedResult ?? ""}`}
+                minRows={2}
                 onBlur={(event) => {
                   const next = event.target.value;
                   if (next !== (testCase.expectedResult ?? "")) {
@@ -568,7 +566,7 @@ export function CaseDetail({
                   }
                 }}
               />
-            </label>
+            </div>
           </div>
         )}
 
