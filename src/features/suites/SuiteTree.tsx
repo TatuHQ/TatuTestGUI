@@ -1,3 +1,4 @@
+import { Button, TextInput } from "@mantine/core";
 import { useEffect, useState } from "react";
 import type {
   CompositionRequest,
@@ -235,22 +236,21 @@ export function SuiteTree({
     <div className="suite-tree">
       <div className="suite-tree__header">
         <h2 className="suite-tree__title">Suites</h2>
-        <button
-          type="button"
-          className="btn btn-icon"
+        <Button
+          size="compact-sm"
+          variant="subtle"
           title="New suite"
           aria-label="New suite"
           onClick={openCreate}
         >
           +
-        </button>
+        </Button>
         {/* #181: the suite action rides the pane toolbar, not the tree rows.
             A button inside a treeitem breaks the ARIA tree's one-focusable-
             per-node rule — the keyboard sweep would be the first to trip —
             so the selected node names the target and the toolbar acts. */}
-        <button
-          type="button"
-          className="btn btn-ghost"
+        <Button
+          variant="subtle"
           aria-label="Move/Copy the selected suite"
           disabled={selectedSuiteId === null}
           title={
@@ -268,7 +268,7 @@ export function SuiteTree({
           }
         >
           Move/Copy
-        </button>
+        </Button>
       </div>
 
       {creating && (
@@ -285,12 +285,11 @@ export function SuiteTree({
       )}
 
       <div className="suite-tree__search">
-        <input
+        <TextInput
           type="search"
-          className="suite-tree__search-input"
           placeholder="Filter suites…"
           value={filter}
-          onChange={(event) => setFilter(event.target.value)}
+          onChange={(event) => setFilter(event.currentTarget.value)}
           aria-label="Filter suites"
         />
       </div>
@@ -358,13 +357,9 @@ export function SuiteTree({
                   icon={<FolderIcon />}
                   message="No suites yet"
                   action={
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={openCreate}
-                    >
+                    <Button onClick={openCreate}>
                       + New Suite
-                    </button>
+                    </Button>
                   }
                 />
               ) : (

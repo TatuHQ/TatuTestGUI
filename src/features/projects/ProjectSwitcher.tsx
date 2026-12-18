@@ -1,3 +1,4 @@
+import { NativeSelect } from "@mantine/core";
 import { useEffect, useState } from "react";
 import type { Project } from "../../api/generated/index.js";
 import { apiFetch } from "../../api/client.js";
@@ -46,19 +47,18 @@ export function ProjectSwitcher() {
 
   return (
     <div className="topbar__project-switcher">
-      <select
-        className="project-switcher__select"
+      <NativeSelect
         aria-label="Active project"
         value={selectedProjectId ?? ""}
-        onChange={(event) => handleChange(event.target.value)}
-      >
-        <option value="">Select a project…</option>
-        {projects.map((project) => (
-          <option key={project.projectId} value={project.projectId}>
-            {project.name} ({project.projectId})
-          </option>
-        ))}
-      </select>
+        onChange={(event) => handleChange(event.currentTarget.value)}
+        data={[
+          { value: "", label: "Select a project…" },
+          ...projects.map((project) => ({
+            value: project.projectId,
+            label: `${project.name} (${project.projectId})`,
+          })),
+        ]}
+      />
       {error && (
         <span className="project-switcher__error" role="alert">
           {error.message}

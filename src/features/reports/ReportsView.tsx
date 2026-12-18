@@ -1,3 +1,4 @@
+import { Button, NativeSelect, Table } from "@mantine/core";
 import { useEffect, useState } from "react";
 import type {
   CoverageReport,
@@ -9,6 +10,7 @@ import { readApiError, type ApiErrorInfo } from "../../api/errors.js";
 import { useAuth } from "../../app/AuthProvider.js";
 import { useProjectContext } from "../../app/ProjectContext.js";
 import { ApiErrorNotice } from "../../app/ApiErrorNotice.js";
+import { LoadingSkeleton } from "../../components/StateViews.js";
 import { formatDurationMs, formatPercentage } from "./reportFormatters.js";
 
 /** A filter option: the key the API addresses it by, and what to show. */
@@ -19,10 +21,10 @@ interface ReportOption {
 
 function ReportLoading({ label }: { label: string }) {
   return (
-    <div className="loading" role="status">
-      <div className="loading__spinner" />
+    <>
+      <LoadingSkeleton rows={3} columns={2} />
       <span className="sr-only">{label}</span>
-    </div>
+    </>
   );
 }
 
@@ -89,7 +91,12 @@ function CoverageReportSection({ projectId }: { projectId: string }) {
           {report.suites.length === 0 ? (
             <p className="report__note">No suite holds a case in this scope.</p>
           ) : (
-            <table className="report__table">
+            <Table
+              className="report__table"
+              striped
+              highlightOnHover
+              withRowBorders={false}
+            >
               <caption>Cases per suite</caption>
               <thead>
                 <tr>
@@ -107,7 +114,7 @@ function CoverageReportSection({ projectId }: { projectId: string }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Table>
           )}
 
           <p className="report__note">
@@ -288,7 +295,12 @@ function LatestResultsSection({ projectId }: { projectId: string }) {
               No run in scope has recorded a result yet.
             </p>
           ) : (
-            <table className="report__table">
+            <Table
+              className="report__table"
+              striped
+              highlightOnHover
+              withRowBorders={false}
+            >
               <caption>Latest result per case</caption>
               <thead>
                 <tr>
@@ -311,9 +323,9 @@ function LatestResultsSection({ projectId }: { projectId: string }) {
                     </td>
                     <td>{entry.timestamp}</td>
                     <td>
-                      <button
-                        type="button"
-                        className="btn btn-ghost"
+                      <Button
+                        variant="subtle"
+                        size="compact-xs"
                         aria-label={`Open run ${entry.runId}`}
                         onClick={() =>
                           setSelection({
@@ -326,12 +338,12 @@ function LatestResultsSection({ projectId }: { projectId: string }) {
                         }
                       >
                         {entry.runId}
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Table>
           )}
         </>
       ) : null}
@@ -480,57 +492,56 @@ export function ReportsView() {
       <div className="report-filters" role="group" aria-label="Report filters">
         <div className="report-filters__field">
           <label htmlFor="report-project-filter">Project</label>
-          <select
+          <NativeSelect
             id="report-project-filter"
             value={projectId}
-            onChange={(event) => selectProject(event.target.value)}
-          >
-            <option value="">Every project</option>
-            {projects.map((project) => (
-              <option key={project.id} value={project.id}>
-                {project.name}
-              </option>
-            ))}
-          </select>
+            onChange={(event) => selectProject(event.currentTarget.value)}
+            data={[
+              { value: "", label: "Every project" },
+              ...projects.map((project) => ({
+                value: project.id,
+                label: project.name,
+              })),
+            ]}
+          />
         </div>
 
         <div className="report-filters__field">
           <label htmlFor="report-configuration-filter">Configuration</label>
-          <select
+          <NativeSelect
             id="report-configuration-filter"
             value={configurationId}
-            aria-describedby="report-configuration-hint"
+            description={
+              projectId === ""
+                ? "Choose a project to filter by configuration."
+                : "Narrows the summary report to the runs that reference it."
+            }
             disabled={projectId === ""}
-            onChange={(event) => setConfigurationId(event.target.value)}
-          >
-            <option value="">Every configuration</option>
-            {configurations.map((configuration) => (
-              <option key={configuration.id} value={configuration.id}>
-                {configuration.name}
-              </option>
-            ))}
-          </select>
-          <p className="report-filters__hint" id="report-configuration-hint">
-            {projectId === ""
-              ? "Choose a project to filter by configuration."
-              : "Narrows the summary report to the runs that reference it."}
-          </p>
+            onChange={(event) => setConfigurationId(event.currentTarget.value)}
+            data={[
+              { value: "", label: "Every configuration" },
+              ...configurations.map((configuration) => ({
+                value: configuration.id,
+                label: configuration.name,
+              })),
+            ]}
+          />
         </div>
 
         <div className="report-filters__field">
           <label htmlFor="report-milestone-filter">Milestone</label>
-          <select
+          <NativeSelect
             id="report-milestone-filter"
             value={milestoneId}
-            onChange={(event) => setMilestoneId(event.target.value)}
-          >
-            <option value="">Every milestone</option>
-            {milestones.map((milestone) => (
-              <option key={milestone.id} value={milestone.id}>
-                {milestone.name}
-              </option>
-            ))}
-          </select>
+            onChange={(event) => setMilestoneId(event.currentTarget.value)}
+            data={[
+              { value: "", label: "Every milestone" },
+              ...milestones.map((milestone) => ({
+                value: milestone.id,
+                label: milestone.name,
+              })),
+            ]}
+          />
         </div>
 
         {/* #183: the bounds are the run's own timestamp, inclusive and each

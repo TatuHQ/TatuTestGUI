@@ -1,3 +1,4 @@
+import { MantineProvider } from "@mantine/core";
 import {
   fireEvent,
   render,
@@ -69,11 +70,13 @@ function Harness({ suiteId }: { suiteId: string }) {
 
 function renderDetail() {
   return render(
-    <AuthProvider>
-      <ProjectProvider>
-        <Harness suiteId="suite-login" />
-      </ProjectProvider>
-    </AuthProvider>,
+    <MantineProvider>
+      <AuthProvider>
+        <ProjectProvider>
+          <Harness suiteId="suite-login" />
+        </ProjectProvider>
+      </AuthProvider>
+    </MantineProvider>,
   );
 }
 

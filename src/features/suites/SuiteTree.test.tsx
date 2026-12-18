@@ -1,3 +1,4 @@
+import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../../app/AuthProvider.js";
@@ -45,21 +46,23 @@ function renderTree(selectedSuiteId: string | null = null) {
   const onSelectSuite = vi.fn();
   const onSelectCase = vi.fn();
   const view = render(
-    <AuthProvider>
-      <ProjectProvider>
-        {/* The shell mounts the tree inside its left pane; the landmark is part
-            of the pane, not of the tree. */}
-        <aside aria-label="Suite tree">
-          <SuiteTree
-            projectId={PROJECT.projectId}
-            selectedSuiteId={selectedSuiteId}
-            onSelectSuite={onSelectSuite}
-            onSelectCase={onSelectCase}
-          />
-          <AnnouncementProbe />
-        </aside>
-      </ProjectProvider>
-    </AuthProvider>,
+    <MantineProvider>
+      <AuthProvider>
+        <ProjectProvider>
+          {/* The shell mounts the tree inside its left pane; the landmark is part
+              of the pane, not of the tree. */}
+          <aside aria-label="Suite tree">
+            <SuiteTree
+              projectId={PROJECT.projectId}
+              selectedSuiteId={selectedSuiteId}
+              onSelectSuite={onSelectSuite}
+              onSelectCase={onSelectCase}
+            />
+            <AnnouncementProbe />
+          </aside>
+        </ProjectProvider>
+      </AuthProvider>
+    </MantineProvider>,
   );
   return { ...view, onSelectSuite, onSelectCase };
 }
