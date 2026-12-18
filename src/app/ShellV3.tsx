@@ -232,6 +232,7 @@ function ShellV3Content() {
           <SuiteTree
             projectId={selectedProjectId}
             selectedSuiteId={suiteScope}
+            selectedCaseId={selection?.type === "case" ? selection.id : null}
             onSelectSuite={selectSuite}
             onSelectCase={(suiteId, caseId) => {
               navigate("/cases");

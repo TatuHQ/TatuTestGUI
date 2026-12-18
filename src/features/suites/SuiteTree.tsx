@@ -80,12 +80,15 @@ function SuiteTreeNode({
 }: SuiteTreeNodeProps) {
   const cases = suite.testCases ?? [];
   const hasCases = cases.length > 0;
+  // When a case is selected the suite is a filter, not the selection: a
+  // single-select tree reports exactly one aria-selected node (APG).
+  const suiteSelected = selected && selectedCaseId === null;
 
   return (
     <li
       role="treeitem"
       aria-expanded={hasCases ? expanded : undefined}
-      aria-selected={selected}
+      aria-selected={suiteSelected ? true : undefined}
     >
       <button
         type="button"
@@ -119,7 +122,9 @@ function SuiteTreeNode({
               <button
                 type="button"
                 role="treeitem"
-                aria-selected={selectedCaseId === testCase.testCaseId}
+                aria-selected={
+                  selectedCaseId === testCase.testCaseId ? true : undefined
+                }
                 className="suite-tree__node suite-tree__node--leaf"
                 onClick={() => {
                   onSelectCase(suite.suiteId, testCase.testCaseId);
@@ -326,7 +331,10 @@ export function SuiteTree({
         />
       ) : (
         <ul className="suite-tree__list" role="tree">
-          <li role="treeitem" aria-selected={selectedSuiteId === null}>
+          <li
+            role="treeitem"
+            aria-selected={selectedSuiteId === null ? true : undefined}
+          >
             <button
               type="button"
               className={`suite-tree__node suite-tree__node--pinned ${
@@ -344,7 +352,9 @@ export function SuiteTree({
 
           <li
             role="treeitem"
-            aria-selected={selectedSuiteId === DIRECT_SUITE_ID}
+            aria-selected={
+              selectedSuiteId === DIRECT_SUITE_ID ? true : undefined
+            }
           >
             <button
               type="button"
