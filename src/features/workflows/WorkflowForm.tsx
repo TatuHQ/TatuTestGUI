@@ -246,14 +246,20 @@ export function WorkflowForm({
                 : [...prev, firstStep(stepOptions)],
             )
           }
-          disabled={busy || !stepOptions || steps.length >= MAX_WORKFLOW_STEPS}
+          disabled={
+            busy ||
+            !stepOptions ||
+            stepOptions.length === 0 ||
+            steps.length >= MAX_WORKFLOW_STEPS
+          }
           aria-describedby={`${fieldId}-add-step-hint`}
         >
           Add step
         </button>
         <p className="form-field__hint" id={`${fieldId}-add-step-hint`}>
-          A new step starts on the project's first target; change it before
-          saving. At most {MAX_WORKFLOW_STEPS} steps.
+          {stepOptions && stepOptions.length === 0
+            ? "This project has no cases or suites to reference yet."
+            : `A new step starts on the project's first target; change it before saving. At most ${MAX_WORKFLOW_STEPS} steps.`}
         </p>
         <p className="form-field__hint" id={`${fieldId}-steps-hint`}>
           Each step references exactly one test case or one suite, reachable

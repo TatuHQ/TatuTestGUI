@@ -15,7 +15,7 @@ function renderForm(
 ) {
   const onSubmit = vi.fn();
   const onCancel = vi.fn();
-  render(
+  const result = render(
     <MantineProvider>
       <WorkflowForm
         submitLabel="Create workflow"
@@ -27,7 +27,7 @@ function renderForm(
       />
     </MantineProvider>,
   );
-  return { onSubmit, onCancel };
+  return { onSubmit, onCancel, baseElement: result.baseElement };
 }
 
 describe("WorkflowForm", () => {
@@ -170,5 +170,20 @@ describe("WorkflowForm", () => {
     expect(
       notice.getByText("workflow was changed elsewhere"),
     ).toBeInTheDocument();
+  });
+
+  it("has no accessibility violations", async () => {
+    const { baseElement } = renderForm({
+      initialValues: {
+        name: "Nightly",
+        steps: [{ suiteId: "smoke.checkout.json" }],
+      },
+    });
+
+    const { default: axe } = await import("axe-core");
+    const results = await axe.run(baseElement, {
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(results.violations).toEqual([]);
   });
 });

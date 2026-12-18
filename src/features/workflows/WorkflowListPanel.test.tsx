@@ -38,11 +38,15 @@ function renderPanel(
     <MantineProvider>
       <AuthProvider>
         <ProjectProvider>
-          <WorkflowListPanel
-            projectId="checkout.json"
-            selectedWorkflowId={selectedWorkflowId}
-            onSelectWorkflow={onSelect}
-          />
+          {/* The shell mounts the panel inside `main`; the axe region rule
+              needs that landmark present. */}
+          <main aria-label="Workflows">
+            <WorkflowListPanel
+              projectId="checkout.json"
+              selectedWorkflowId={selectedWorkflowId}
+              onSelectWorkflow={onSelect}
+            />
+          </main>
         </ProjectProvider>
       </AuthProvider>
     </MantineProvider>,
@@ -126,6 +130,19 @@ describe("WorkflowListPanel", () => {
     renderPanel();
 
     expect(screen.getByRole("status")).toBeInTheDocument();
+  });
+
+  it("has no accessibility violations", async () => {
+    mockApi(panelHandler());
+    const { baseElement } = renderPanel();
+
+    await screen.findByText("nightly.json");
+
+    const { default: axe } = await import("axe-core");
+    const results = await axe.run(baseElement, {
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(results.violations).toEqual([]);
   });
 
   it("creates a workflow from the dialog and selects it", async () => {

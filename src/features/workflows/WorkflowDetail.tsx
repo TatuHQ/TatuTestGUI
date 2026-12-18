@@ -472,6 +472,7 @@ export function WorkflowDetail({
                     disabled={
                       busy ||
                       options === null ||
+                      options.length === 0 ||
                       steps.length >= MAX_WORKFLOW_STEPS
                     }
                     onClick={() =>
@@ -603,8 +604,9 @@ export function WorkflowDetail({
           <p className="dialog__body">
             Delete “{workflow.name}” (stored as {workflow.workflowId})? The
             cases and suites it steps through stay where they are, and runs made
-            from this workflow keep their results — the API cannot say which
-            runs came from it. This cannot be undone.
+            from this workflow keep their results — the run model does not
+            record which runs came from this workflow (TatuTestAPI#499), so
+            those stay as they are. This cannot be undone.
           </p>
 
           {actionError && <ApiErrorNotice error={actionError} />}

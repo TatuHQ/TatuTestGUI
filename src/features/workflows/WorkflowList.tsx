@@ -152,6 +152,7 @@ export function WorkflowList({
         (row) =>
           row.id.toLowerCase().includes(needle) ||
           row.workflow.name.toLowerCase().includes(needle) ||
+          row.workflow.steps.length.toString().includes(needle) ||
           (row.workflow.tags ?? []).some((tag) =>
             tag.toLowerCase().includes(needle),
           ),
