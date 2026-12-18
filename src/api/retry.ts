@@ -93,21 +93,20 @@ function methodFromFetchArgs(
   return typeof method === "string" ? method.toUpperCase() : undefined;
 }
 
-let wrappedFetch: typeof fetch | null = null;
+let installedFetch: typeof fetch | null = null;
 
 /**
- * Installs (once per underlying `fetch`) a thin observer around the global
- * `fetch` so a network `TypeError` can be tagged with the method that failed.
- * The observer delegates every call to the real `fetch` — it issues no
- * requests of its own — and re-wraps whenever the global has been replaced
- * (a test stub, for instance), so it never leaks a stale wrapper.
+ * Installs (once) a thin observer around the global `fetch` so a network
+ * `TypeError` can be tagged with the method that failed. The observer
+ * delegates every call to the real `fetch` — it issues no requests of its own
+ * — and re-wraps whenever the global has been replaced (a test stub, for
+ * instance), so it never leaks a stale wrapper or stacks wrappers.
  */
 export function observeFetch(): void {
   const current = globalThis.fetch;
-  if (typeof current !== "function" || current === wrappedFetch) return;
+  if (typeof current !== "function" || current === installedFetch) return;
 
-  wrappedFetch = current;
-  globalThis.fetch = async (
+  const wrapper = async (
     input: RequestInfo | URL,
     init?: RequestInit,
   ): Promise<Response> => {
@@ -126,6 +125,9 @@ export function observeFetch(): void {
       throw error;
     }
   };
+
+  installedFetch = wrapper;
+  globalThis.fetch = wrapper;
 }
 
 /** The method recorded for a network `TypeError`, when one is known. */

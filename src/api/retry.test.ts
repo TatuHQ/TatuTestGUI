@@ -6,6 +6,7 @@ import {
   MAX_DELAY_MS,
   MAX_RETRIES,
   backoffMs,
+  observeFetch,
   setRetrySleeper,
 } from "./retry.js";
 import {
@@ -199,6 +200,19 @@ describe("idempotency guard on writes", () => {
     expect(
       requests.filter((request) => request.method === "DELETE"),
     ).toHaveLength(1 + MAX_RETRIES);
+  });
+});
+
+describe("observeFetch", () => {
+  it("installs exactly one wrapper and does not re-wrap on a repeat call", () => {
+    const original = globalThis.fetch;
+    observeFetch();
+    const wrapped = globalThis.fetch;
+    expect(wrapped).not.toBe(original);
+
+    // A second call with the same global must not stack another wrapper.
+    observeFetch();
+    expect(globalThis.fetch).toBe(wrapped);
   });
 });
 
