@@ -64,7 +64,11 @@ const TYPES = {
 
 function fail(message) {
   console.error(`::error::${message}`);
-  process.exit(1);
+  // Set the exit code and throw instead of `process.exit(1)`: the throw
+  // unwinds through `main`'s `finally`, which tears down Chrome, the temp
+  // profile and the static server before the process exits.
+  process.exitCode = 1;
+  throw new Error(message);
 }
 
 function kb(bytes) {
@@ -339,7 +343,7 @@ async function main() {
       const score = Math.round(lhr.categories[category].score * 100);
       const delta = score - entry.minScore;
       const gated = entry.enforce !== false;
-      const ok = !gated || delta >= 0;
+      const ok = delta >= 0;
       const verdict = gated
         ? ok
           ? "OK (gated)"
@@ -370,7 +374,7 @@ async function main() {
     console.log(output);
     writeFileSync(join(REPORT_DIR, "budget-summary.txt"), `${output}\n`);
 
-    if (errors.length > 0) process.exit(1);
+    if (errors.length > 0) process.exitCode = 1;
   } catch (err) {
     fail(`performance budget run failed: ${err.message}`);
   } finally {
@@ -403,4 +407,7 @@ async function main() {
   }
 }
 
-main();
+main().catch(() => {
+  // `fail` already set process.exitCode and printed `::error::`; the rejection
+  // only needs to stop the event loop, not print an unhandled-rejection trace.
+});
