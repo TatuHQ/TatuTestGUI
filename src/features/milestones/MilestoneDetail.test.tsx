@@ -1,3 +1,4 @@
+import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { AuthProvider } from "../../app/AuthProvider.js";
@@ -59,14 +60,16 @@ function DetailProbe() {
 
 function renderDetail(milestoneId = "m1-checkout") {
   return render(
-    <AuthProvider>
-      <ProjectProvider>
-        <nav aria-label="Milestone detail probe">
-          <MilestoneDetail milestoneId={milestoneId} projectId="checkout" />
-          <DetailProbe />
-        </nav>
-      </ProjectProvider>
-    </AuthProvider>,
+    <MantineProvider>
+      <AuthProvider>
+        <ProjectProvider>
+          <nav aria-label="Milestone detail probe">
+            <MilestoneDetail milestoneId={milestoneId} projectId="checkout" />
+            <DetailProbe />
+          </nav>
+        </ProjectProvider>
+      </AuthProvider>
+    </MantineProvider>,
   );
 }
 

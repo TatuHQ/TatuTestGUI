@@ -1,3 +1,4 @@
+import { Button, TextInput } from "@mantine/core";
 import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import type { Milestone, MilestoneProgress } from "../../api/generated/index.js";
 import { apiFetch } from "../../api/client.js";
@@ -8,6 +9,7 @@ import { ApiErrorNotice } from "../../app/ApiErrorNotice.js";
 import { Dialog } from "../../app/Dialog.js";
 import { toJsonKey } from "../../app/keys.js";
 import { ProgressBar } from "../../components/ProgressBar.js";
+import { LoadingSkeleton } from "../../components/StateViews.js";
 import { useProjectContext } from "../../app/ProjectContext.js";
 import {
   MilestoneForm,
@@ -230,12 +232,7 @@ export function MilestoneDetail({
   };
 
   if (loading) {
-    return (
-      <div className="loading" role="status">
-        <div className="loading__spinner" />
-        <span className="sr-only">Loading milestone…</span>
-      </div>
-    );
+    return <LoadingSkeleton rows={4} columns={1} />;
   }
 
   if (error) {
@@ -254,35 +251,29 @@ export function MilestoneDetail({
       </div>
 
       <div className="detail-actions">
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => startAction("edit")}
-        >
+        <Button size="xs" onClick={() => startAction("edit")}>
           Edit
-        </button>
-        <button
-          type="button"
-          className="btn btn-ghost"
+        </Button>
+        <Button
+          size="xs"
+          variant="subtle"
           onClick={() => startAction("duplicate")}
         >
           Duplicate
-        </button>
-        <button
-          type="button"
-          className="btn btn-danger"
+        </Button>
+        <Button
+          size="xs"
+          color="red"
+          variant="subtle"
           onClick={() => startAction("delete")}
         >
           Delete
-        </button>
+        </Button>
       </div>
 
       {mode === "edit" ? (
         projectId && optionsLoading ? (
-          <div className="loading" role="status">
-            <div className="loading__spinner" />
-            <span className="sr-only">Loading milestone options…</span>
-          </div>
+          <LoadingSkeleton rows={4} columns={1} />
         ) : projectId && optionsError ? (
           <ApiErrorNotice error={optionsError} />
         ) : (
@@ -387,22 +378,12 @@ export function MilestoneDetail({
           {actionError && <ApiErrorNotice error={actionError} />}
 
           <div className="dialog__actions">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={cancelAction}
-              disabled={busy}
-            >
+            <Button variant="subtle" onClick={cancelAction} disabled={busy}>
               Cancel
-            </button>
-            <button
-              type="button"
-              className="btn btn-danger"
-              onClick={deleteMilestone}
-              disabled={busy}
-            >
+            </Button>
+            <Button color="red" onClick={deleteMilestone} disabled={busy}>
               {busy ? "Deleting…" : "Delete milestone"}
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}
@@ -418,11 +399,10 @@ export function MilestoneDetail({
 
             <div className="form-field">
               <label htmlFor={`${fieldId}-new-id`}>New key (optional)</label>
-              <input
+              <TextInput
                 id={`${fieldId}-new-id`}
-                type="text"
                 value={newId}
-                onChange={(event) => setNewId(event.target.value)}
+                onChange={(event) => setNewId(event.currentTarget.value)}
                 aria-describedby={`${fieldId}-new-id-hint`}
               />
               <p className="form-field__hint" id={`${fieldId}-new-id-hint`}>
@@ -434,17 +414,12 @@ export function MilestoneDetail({
             </div>
 
             <div className="dialog__actions">
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={cancelAction}
-                disabled={busy}
-              >
+              <Button variant="subtle" onClick={cancelAction} disabled={busy}>
                 Cancel
-              </button>
-              <button type="submit" className="btn btn-primary" disabled={busy}>
+              </Button>
+              <Button type="submit" disabled={busy}>
                 {busy ? "Duplicating…" : "Duplicate milestone"}
-              </button>
+              </Button>
             </div>
           </form>
         </Dialog>
