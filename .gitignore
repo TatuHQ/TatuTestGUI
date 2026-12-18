@@ -12,3 +12,6 @@ coverage/
 playwright-report/
 test-results/
 e2e/.auth/
+
+# Performance budget gate output (Lighthouse reports, bundle measurement)
+perf-report/

@@ -1,5 +1,6 @@
 dist/
 coverage/
+perf-report/
 playwright-report/
 test-results/
 e2e/.auth/

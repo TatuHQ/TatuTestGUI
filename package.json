@@ -14,6 +14,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:e2e": "npm run build && playwright test",
+    "perf": "node scripts/perf-budget.mjs",
     "generate:client": "node scripts/generate-client.mjs",
     "sync:openapi": "node scripts/sync-openapi.mjs"
   },
@@ -42,6 +43,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "jsdom": "^30.0.1",
+    "lighthouse": "^13.9.0",
     "openapi-typescript-codegen": "^0.32.0",
     "prettier": "^3.10.3",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
