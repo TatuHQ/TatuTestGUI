@@ -7,6 +7,6 @@
   "operationCount": 108,
   "generator": {
     "name": "openapi-typescript-codegen",
-    "version": "0.31.0"
+    "version": "0.32.0"
   }
 }
