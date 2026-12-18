@@ -1,3 +1,4 @@
+import { Button, TextInput } from "@mantine/core";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import type { Project } from "../../api/generated/index.js";
 import { ChevronDownIcon, ChevronRightIcon, FileIcon, FolderIcon } from "../../components/Icon.js";
@@ -7,6 +8,7 @@ import { useAuth } from "../../app/AuthProvider.js";
 import { useProjectContext } from "../../app/ProjectContext.js";
 import { Dialog } from "../../app/Dialog.js";
 import { ApiErrorNotice } from "../../app/ApiErrorNotice.js";
+import { EmptyState, LoadingSkeleton } from "../../components/StateViews.js";
 import { EntityForm, type EntityFormValues } from "../../app/EntityForm.js";
 import { parseTags } from "../../app/tags.js";
 
@@ -140,9 +142,9 @@ export function ProjectExplorer() {
     <nav className="explorer" aria-label="Project explorer">
       <div className="explorer__toolbar">
         {systemAdmin ? (
-          <button type="button" className="btn btn-primary" onClick={openCreate}>
+          <Button size="sm" onClick={openCreate}>
             + New Project
-          </button>
+          </Button>
         ) : (
           // `POST /projects` is the one create answered `forbidden` to everyone
           // but a system administrator, so the control is not offered to an
@@ -160,31 +162,21 @@ export function ProjectExplorer() {
         aria-label="Filter projects by tags"
       >
         <div className="form-field">
-          <label htmlFor={`${fieldId}-tags`}>Filter by tags</label>
-          <input
+          <TextInput
             id={`${fieldId}-tags`}
-            type="text"
+            label="Filter by tags"
+            description="A project matches any tag it carries. Separate tags with commas."
             value={tagInput}
-            onChange={(event) => setTagInput(event.target.value)}
-            aria-describedby={`${fieldId}-tags-hint`}
+            onChange={(event) => setTagInput(event.currentTarget.value)}
           />
-          <p className="form-field__hint" id={`${fieldId}-tags-hint`}>
-            A project matches any tag it carries. Separate tags with commas.
-          </p>
         </div>
         <div className="dialog__actions">
           {tagsFilter !== "" && (
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={clearTagFilter}
-            >
+            <Button variant="subtle" onClick={clearTagFilter}>
               Clear
-            </button>
+            </Button>
           )}
-          <button type="submit" className="btn btn-primary">
-            Filter
-          </button>
+          <Button type="submit">Filter</Button>
         </div>
       </form>
 
@@ -202,22 +194,20 @@ export function ProjectExplorer() {
       )}
 
       {loading ? (
-        <div className="loading" role="status">
-          <div className="loading__spinner" />
-          <span className="sr-only">Loading projects…</span>
-        </div>
+        <LoadingSkeleton rows={6} columns={1} />
       ) : error ? (
         <div className="explorer__notice">
           <ApiErrorNotice error={error} />
         </div>
       ) : projects.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-state__message">
-            {tagsFilter === ""
+        <EmptyState
+          icon={<FolderIcon />}
+          message={
+            tagsFilter === ""
               ? "No projects found"
-              : `No projects carry “${tagsFilter}”`}
-          </div>
-        </div>
+              : `No projects carry “${tagsFilter}”`
+          }
+        />
       ) : (
         <ul className="tree" role="tree">
           {projects.map((project) => {

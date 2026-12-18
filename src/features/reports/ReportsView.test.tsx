@@ -1,3 +1,4 @@
+import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { AuthProvider } from "../../app/AuthProvider.js";
@@ -84,17 +85,19 @@ function SelectionProbe() {
 
 function renderView() {
   return render(
-    <AuthProvider>
-      <ProjectProvider>
-        <main aria-label="Reports">
-          {/* Inside the landmark: page content outside one is an axe
-              `region` violation, and this probe must not manufacture one. */}
-          <SelectionProbe />
-          {/* The shell mounts this view in the centre pane, which is a landmark. */}
-          <ReportsView />
-        </main>
-      </ProjectProvider>
-    </AuthProvider>,
+    <MantineProvider>
+      <AuthProvider>
+        <ProjectProvider>
+          <main aria-label="Reports">
+            {/* Inside the landmark: page content outside one is an axe
+                `region` violation, and this probe must not manufacture one. */}
+            <SelectionProbe />
+            {/* The shell mounts this view in the centre pane, which is a landmark. */}
+            <ReportsView />
+          </main>
+        </ProjectProvider>
+      </AuthProvider>
+    </MantineProvider>,
   );
 }
 
@@ -334,13 +337,13 @@ describe("ReportsView", () => {
 
     const configuration = screen.getByLabelText("Configuration");
     expect(configuration).toBeDisabled();
-    expect(configuration).toHaveAttribute(
-      "aria-describedby",
-      "report-configuration-hint",
+    expect(configuration).toHaveAccessibleDescription(
+      "Choose a project to filter by configuration.",
     );
 
-    const hint = screen.getByText("Choose a project to filter by configuration.");
-    expect(hint).toHaveAttribute("id", "report-configuration-hint");
+    expect(
+      screen.getByText("Choose a project to filter by configuration."),
+    ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Project"), {
       target: { value: PROJECT.projectId },

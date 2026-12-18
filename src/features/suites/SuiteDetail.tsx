@@ -1,3 +1,4 @@
+import { Button, TextInput } from "@mantine/core";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import type {
   TestSuite,
@@ -7,6 +8,7 @@ import { apiFetch } from "../../api/client.js";
 import { readApiError, type ApiErrorInfo } from "../../api/errors.js";
 import { useAuth } from "../../app/AuthProvider.js";
 import { ApiErrorNotice } from "../../app/ApiErrorNotice.js";
+import { LoadingSkeleton } from "../../components/StateViews.js";
 import { useProjectContext } from "../../app/ProjectContext.js";
 import { Dialog } from "../../app/Dialog.js";
 import { EntityForm, type EntityFormValues } from "../../app/EntityForm.js";
@@ -181,12 +183,7 @@ export function SuiteDetail({
   };
 
   if (loading) {
-    return (
-      <div className="loading" role="status">
-        <div className="loading__spinner" />
-        <span className="sr-only">Loading suite…</span>
-      </div>
-    );
+    return <LoadingSkeleton rows={4} columns={1} />;
   }
 
   if (error) {
@@ -203,27 +200,24 @@ export function SuiteDetail({
       </div>
 
       <div className="detail-actions">
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => startAction("edit")}
-        >
+        <Button size="xs" onClick={() => startAction("edit")}>
           Edit
-        </button>
-        <button
-          type="button"
-          className="btn btn-ghost"
+        </Button>
+        <Button
+          size="xs"
+          variant="subtle"
           onClick={() => startAction("duplicate")}
         >
           Duplicate
-        </button>
-        <button
-          type="button"
-          className="btn btn-danger"
+        </Button>
+        <Button
+          size="xs"
+          color="red"
+          variant="subtle"
           onClick={() => startAction("delete")}
         >
           Delete
-        </button>
+        </Button>
       </div>
 
       {mode === "edit" ? (
@@ -302,67 +296,41 @@ export function SuiteDetail({
             {actionError && <ApiErrorNotice error={actionError} />}
 
             <div className="form-field">
-              <label htmlFor={`${fieldId}-new-id`}>New ID (optional)</label>
-              <input
+              <TextInput
                 id={`${fieldId}-new-id`}
-                type="text"
-                value={newId}
-                onChange={(event) => setNewId(event.target.value)}
-                aria-invalid={newIdError === null ? undefined : true}
-                aria-describedby={
+                label="New ID (optional)"
+                description={
                   newIdError === null
-                    ? `${fieldId}-new-id-hint`
-                    : `${fieldId}-new-id-error`
+                    ? "Leave blank to derive the copy's ID from the source. A new ID is one name ending in .json, such as checkout-flow.json; the suffix is added for you if you leave it off."
+                    : undefined
                 }
+                error={
+                  newIdError === null ? undefined : (
+                    <span role="alert">{newIdError}</span>
+                  )
+                }
+                value={newId}
+                onChange={(event) => setNewId(event.currentTarget.value)}
               />
-              {newIdError === null ? (
-                <p className="form-field__hint" id={`${fieldId}-new-id-hint`}>
-                  Leave blank to derive the copy&apos;s ID from the source. A
-                  new ID is one name ending in .json, such as
-                  checkout-flow.json; the suffix is added for you if you leave
-                  it off.
-                </p>
-              ) : (
-                <p
-                  className="form-field__hint"
-                  id={`${fieldId}-new-id-error`}
-                  role="alert"
-                >
-                  {newIdError}
-                </p>
-              )}
             </div>
 
             <div className="form-field">
-              <label htmlFor={`${fieldId}-new-name`}>New name (optional)</label>
-              <input
+              <TextInput
                 id={`${fieldId}-new-name`}
-                type="text"
+                label="New name (optional)"
+                description="Leave blank to keep the source name."
                 value={newName}
-                onChange={(event) => setNewName(event.target.value)}
-                aria-describedby={`${fieldId}-new-name-hint`}
+                onChange={(event) => setNewName(event.currentTarget.value)}
               />
-              <p className="form-field__hint" id={`${fieldId}-new-name-hint`}>
-                Leave blank to keep the source name.
-              </p>
             </div>
 
             <div className="dialog__actions">
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={cancelAction}
-                disabled={busy}
-              >
+              <Button variant="subtle" onClick={cancelAction} disabled={busy}>
                 Cancel
-              </button>
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={busy || newIdError !== null}
-              >
+              </Button>
+              <Button type="submit" disabled={busy || newIdError !== null}>
                 {busy ? "Duplicating…" : "Duplicate suite"}
-              </button>
+              </Button>
             </div>
           </form>
         </Dialog>
@@ -378,22 +346,12 @@ export function SuiteDetail({
           {actionError && <ApiErrorNotice error={actionError} />}
 
           <div className="dialog__actions">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={cancelAction}
-              disabled={busy}
-            >
+            <Button variant="subtle" onClick={cancelAction} disabled={busy}>
               Cancel
-            </button>
-            <button
-              type="button"
-              className="btn btn-danger"
-              onClick={deleteSuite}
-              disabled={busy}
-            >
+            </Button>
+            <Button color="red" onClick={deleteSuite} disabled={busy}>
               {busy ? "Deleting…" : "Delete suite"}
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}

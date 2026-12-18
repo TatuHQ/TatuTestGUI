@@ -1,3 +1,4 @@
+import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -40,11 +41,13 @@ function Harness({ projectId }: { projectId: string }) {
 
 function renderDetail() {
   return render(
-    <AuthProvider>
-      <ProjectProvider>
-        <Harness projectId="checkout" />
-      </ProjectProvider>
-    </AuthProvider>,
+    <MantineProvider>
+      <AuthProvider>
+        <ProjectProvider>
+          <Harness projectId="checkout" />
+        </ProjectProvider>
+      </AuthProvider>
+    </MantineProvider>,
   );
 }
 

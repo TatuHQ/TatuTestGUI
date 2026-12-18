@@ -1,3 +1,4 @@
+import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { MeResponse } from "../../api/generated/index.js";
@@ -117,13 +118,15 @@ function renderExplorer(me: MeResponse | null = null) {
   if (me) setRefreshToken("refresh-1");
 
   return render(
-    <AuthProvider>
-      <ProjectProvider>
-        <ProjectExplorer />
-        <ContextProbe />
-        <AuthProbe />
-      </ProjectProvider>
-    </AuthProvider>,
+    <MantineProvider>
+      <AuthProvider>
+        <ProjectProvider>
+          <ProjectExplorer />
+          <ContextProbe />
+          <AuthProbe />
+        </ProjectProvider>
+      </AuthProvider>
+    </MantineProvider>,
   );
 }
 
