@@ -57,6 +57,48 @@ are still preferred where cheap, but builds are not blocked on WCAG conformance.
 The Playwright harness (`scripts/e2e-static.mjs`, `scripts/e2e-api.mjs`, `e2e/fixtures.json`) is
 retained for functional end-to-end tests (see #243); its accessibility specs were removed.
 
+## Performance budgets
+
+A CI gate (`.forgejo/workflows/perf.yml`, script `scripts/perf-budget.mjs`) fails the run when the
+production bundle grows past its budgets or the Lighthouse scores drop below their floors, and
+publishes the run's reports (`perf-report/`: Lighthouse JSON + HTML, bundle measurement, summary) as
+a workflow artifact with `retention-days: 30` — the DoD floor; the Forgejo server default
+(`ARTIFACT_RETENTION_DAYS = 90`) only lengthens it.
+
+| Budget                    | Baseline (issue #245) | Gate      | Gated?                 |
+| ------------------------- | --------------------- | --------- | ---------------------- |
+| JS raw                    | 817.88 kB             | 899.70 kB | yes                    |
+| JS gzip                   | 179.46 kB             | 197.40 kB | yes                    |
+| CSS raw                   | 306.83 kB             | 337.50 kB | yes                    |
+| CSS gzip                  | 45.31 kB              | 49.80 kB  | yes                    |
+| Lighthouse performance    | — (measured 96)       | ≥ 90      | yes                    |
+| Lighthouse best-practices | — (measured 100)      | ≥ 95      | yes                    |
+| Lighthouse accessibility  | — (measured 98)       | —         | **no — reported only** |
+
+- Bundle budgets are baseline + 10% headroom (not round numbers). The script measures gzip level 9
+  (deterministic); the baseline gzip figures are Vite's reporter estimates, and the headroom keeps
+  both measurement methods under budget.
+- Lighthouse floors sit below the measured minimum of three local runs with margin for CI
+  host/browser variance, per `AgentRules/test/performance.md` (thresholds set before running,
+  baseline compared over repeat runs). The gate is outside the fast unit suite: it runs in its own
+  CI job and via `npm run perf` locally.
+- Accessibility is measured and reported but **not gated** — same org decision as the Accessibility
+  section above (AGENTS.md, PR #258); the category carries `"enforce": false` in
+  `scripts/perf-budgets.json`.
+
+Run it locally after `npm run build`:
+
+```sh
+npm run perf    # needs a Chrome/Chromium: system one, CHROME_PATH, or the local Playwright cache
+```
+
+CI resolves the browser differently: the ci-base job image ships Firefox ESR only, so the job
+installs Debian's Chromium into the job container on every run — self-contained and identical on
+both runner hosts (verified against the image locally: Chromium 156, Node 24, scores matching the
+dev host). Raising a budget means editing `scripts/perf-budgets.json` with justification in the PR;
+the baseline section records where the numbers came from. Making the gate a required merge check is
+a branch-protection action (Settings → Branches), not part of the workflow.
+
 ## Design tokens
 
 Colour, spacing, radius, type and layout values live in one token layer at the top of `src/styles.css`.
@@ -85,6 +127,7 @@ npm run typecheck  # TypeScript only
 npm run lint       # ESLint over source, e2e helpers and scripts
 npm run format:check  # Prettier formatting check
 npm run build      # production bundle
+npm run perf       # performance budget gate (needs build + a Chrome/Chromium)
 ```
 
 The `checks` CI job enforces both (Lint and Format check steps) on every pull request.
