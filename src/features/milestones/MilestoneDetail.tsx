@@ -398,19 +398,13 @@ export function MilestoneDetail({
             {actionError && <ApiErrorNotice error={actionError} />}
 
             <div className="form-field">
-              <label htmlFor={`${fieldId}-new-id`}>New key (optional)</label>
               <TextInput
                 id={`${fieldId}-new-id`}
+                label="New key (optional)"
+                description="The copy keeps this milestone's name, dates, status and linked suites and runs. Leave blank to derive the copy's key from this one; a new key is one name ending in .json, and the suffix is added for you if you leave it off."
                 value={newId}
                 onChange={(event) => setNewId(event.currentTarget.value)}
-                aria-describedby={`${fieldId}-new-id-hint`}
               />
-              <p className="form-field__hint" id={`${fieldId}-new-id-hint`}>
-                The copy keeps this milestone&apos;s name, dates, status and
-                linked suites and runs. Leave blank to derive the copy&apos;s
-                key from this one; a new key is one name ending in .json, and
-                the suffix is added for you if you leave it off.
-              </p>
             </div>
 
             <div className="dialog__actions">
