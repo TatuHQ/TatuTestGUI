@@ -226,6 +226,7 @@ export function ProjectExplorer() {
                 key={project.projectId}
                 role="treeitem"
                 aria-expanded={isExpanded}
+                aria-selected={isActive}
               >
                 <div className="tree-node-row">
                   {/* The disclosure and the selection are separate controls:
@@ -272,6 +273,7 @@ export function ProjectExplorer() {
                           aria-expanded={
                             suite.testCases ? suiteExpanded : undefined
                           }
+                          aria-selected={isSuiteActive}
                         >
                           <button
                             className={`tree-node tree-node--child ${isSuiteActive ? "tree-node--active" : ""}`}
@@ -313,7 +315,11 @@ export function ProjectExplorer() {
                                   selection?.id === tc.testCaseId;
 
                                 return (
-                                  <li key={tc.testCaseId} role="treeitem">
+                                  <li
+                                    key={tc.testCaseId}
+                                    role="treeitem"
+                                    aria-selected={isCaseActive}
+                                  >
                                     <button
                                       className={`tree-node tree-node--grandchild ${isCaseActive ? "tree-node--active" : ""}`}
                                       onClick={() =>
@@ -348,7 +354,11 @@ export function ProjectExplorer() {
                       const isCaseActive = selection?.id === tc.testCaseId;
 
                       return (
-                        <li key={tc.testCaseId} role="treeitem">
+                        <li
+                          key={tc.testCaseId}
+                          role="treeitem"
+                          aria-selected={isCaseActive}
+                        >
                           <button
                             className={`tree-node tree-node--grandchild ${isCaseActive ? "tree-node--active" : ""}`}
                             onClick={() =>

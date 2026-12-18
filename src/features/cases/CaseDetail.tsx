@@ -368,6 +368,10 @@ export function CaseDetail({
           <span className="case-detail__id">{testCase.testCaseId}</span>
           <span className="case-detail__parent">{location.parentPath}</span>
         </div>
+        {/* Inline-editable title: contentEditable is natively keyboard
+            operable, and the handlers are save-on-blur plus an Enter
+            shortcut, so the heading keeps its semantics without a button role. */}
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
         <h2
           className="case-detail__title"
           contentEditable

@@ -343,6 +343,8 @@ if (typeof Blob.prototype.stream !== "function") {
 }
 
 let objectUrlCount = 0;
+// The mock parameter types matter: the download test reads
+// createObjectURL.mock.calls[0] and asserts on the Blob's bytes.
 const createObjectURL = vi.fn((_blob: Blob) => `blob:attachment-${++objectUrlCount}`);
 const revokeObjectURL = vi.fn((_url: string) => {});
 /** The anchors the download path clicked; jsdom has nowhere to navigate to. */

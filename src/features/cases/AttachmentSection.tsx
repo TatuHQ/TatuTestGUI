@@ -66,7 +66,12 @@ function AttachmentPreview({
   load: (filename: string) => Promise<Blob>;
 }) {
   const loadRef = useRef(load);
-  loadRef.current = load;
+  // Refreshed from an effect so the write stays out of the render pass;
+  // declared before the loading effect so a fresh `load` is in place when
+  // that effect reads the ref.
+  useEffect(() => {
+    loadRef.current = load;
+  });
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 

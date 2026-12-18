@@ -41,7 +41,7 @@ function renderDashboard(onNavigate: (id: string) => void) {
 
 function setupApi() {
   setRefreshToken("refresh-1");
-  vi.stubGlobal("matchMedia", (_query: string) => ({
+  vi.stubGlobal("matchMedia", () => ({
     matches: false,
     addListener: () => {},
     removeListener: () => {},

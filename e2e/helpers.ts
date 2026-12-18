@@ -43,7 +43,7 @@ export async function expectAccessible(page: Page, where: string): Promise<void>
   );
   expect(violations, `axe violations on ${where}`).toEqual([]);
 }
-export async function setTheme(page: any, theme: "light" | "dark") {
+export async function setTheme(page: Page, theme: "light" | "dark") {
   const currentTheme = await page.evaluate(() => 
     document.documentElement.getAttribute("data-theme")
   );
