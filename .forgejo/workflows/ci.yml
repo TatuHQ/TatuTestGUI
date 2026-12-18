@@ -98,7 +98,7 @@ jobs:
             -e CI -e GITHUB_ACTIONS \
             -e E2E_PORT -e E2E_API_PORT \
             -v "$WORKSPACE_HOST:/w" -w /w \
-            mcr.microsoft.com/playwright:v1.65.1-noble \
+            mcr.microsoft.com/playwright:v1.66.0-noble \
             npx playwright test
       # No artifact store: the playwright `github` reporter already annotates
       # each failing case, and the HTML report would die with this container.
