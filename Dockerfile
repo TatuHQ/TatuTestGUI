@@ -7,6 +7,11 @@ COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 
 COPY tsconfig.json vite.config.ts index.html ./
+# The pinned contract (api/) is part of the build context because contract
+# tests import it (e.g. src/api/errors.test.ts derives the Error.code enum
+# from api/openapi.json); tsc --noEmit must resolve it. Builder stage only —
+# the final image ships just dist/.
+COPY api ./api
 COPY src ./src
 RUN npm run build
 
