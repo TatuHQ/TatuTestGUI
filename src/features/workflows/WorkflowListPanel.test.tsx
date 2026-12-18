@@ -16,6 +16,7 @@ import {
 } from "../../test-utils.js";
 import { AuthProvider } from "../../app/AuthProvider.js";
 import { ProjectProvider } from "../../app/ProjectContext.js";
+import { setRetrySleeper } from "../../api/retry.js";
 import { WorkflowListPanel } from "./WorkflowListPanel.js";
 
 const PROJECT = {
@@ -112,17 +113,24 @@ describe("WorkflowListPanel", () => {
   });
 
   it("shows the API error envelope when the listing fails", async () => {
-    mockApi(
-      panelHandler({
-        "GET /api/projects/checkout.json/workflows": () =>
-          errorEnvelope(503, "unavailable", "the project store is down"),
-      }),
-    );
-    renderPanel();
+    // 503 is retried by apiFetch (#239); stub the backoff clock so the
+    // retries stay instant while the test still asserts the final envelope.
+    setRetrySleeper(async () => {});
+    try {
+      mockApi(
+        panelHandler({
+          "GET /api/projects/checkout.json/workflows": () =>
+            errorEnvelope(503, "unavailable", "the project store is down"),
+        }),
+      );
+      renderPanel();
 
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("unavailable");
-    expect(alert).toHaveTextContent("the project store is down");
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("unavailable");
+      expect(alert).toHaveTextContent("the project store is down");
+    } finally {
+      setRetrySleeper(null);
+    }
   });
 
   it("shows a loading status while the listing is in flight", () => {

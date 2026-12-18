@@ -11,7 +11,8 @@ api/openapi.json            pinned copy of TatuTestAPI's contract
 api/contract.lock.json      provenance: repo, revision, sha256, operation count, generator version
 src/api/generated/**        generator output — never edited by hand
 src/api/configure.ts        base URL, token and header wiring for the generated client
-src/api/client.ts           legacy hand-written client, being migrated off component by component
+src/api/retry.ts            bounded retry policy for transient failures (#239)
+src/api/client.ts           apiFetch wrapper (401 refresh, bounded retry), session plumbing
 ```
 
 Everything under `src/api/generated` is replaced wholesale by the generator. Add
@@ -58,6 +59,65 @@ The browser always calls `/api`; nginx strips that prefix before forwarding to
 `TATU_API_URL`, and the API serves unprefixed routes. `resolveApiBaseUrl`
 defaults to `/api`, and `VITE_API_BASE_URL` overrides it for local development
 or embedding. Trailing slashes are stripped so paths are never joined as `//`.
+
+## Transient failures: bounded retry (issue #239)
+
+`apiFetch` (the hand-written wrapper every component call goes through) retries
+transient failures with a bounded exponential backoff. The policy lives in
+`src/api/retry.ts` — never in `src/api/generated/**`, so the generated client
+stays a pure translation of the contract.
+
+| Rule               | Behaviour                                                                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Retryable statuses | `502`, `503`, `504` only. A `500` is a real server error with an envelope the caller should see; retrying it just delays that.              |
+| Network failures   | The `TypeError` `fetch` throws on a dropped connection is retried too — but only when the request's method is known and safe to repeat.     |
+| Backoff            | `200 ms` base, doubling per attempt, capped at `800 ms`, plus up to 10% jitter: 200 → 400 → 800 → 800 …                                     |
+| Budget             | At most `MAX_RETRIES = 3` extra attempts (4 calls total), so a failing sequence produces ONE user-visible outcome, quickly. No retry storm. |
+
+### The idempotency guard
+
+Only `GET`, `HEAD` and `OPTIONS` are retried automatically. `POST`, `PUT`,
+`PATCH` and `DELETE` are retried only when the caller explicitly opts in:
+
+```ts
+await apiFetch(
+  (client) => client.projects.deleteProject({ id }),
+  { retryWrites: true }, // caller knows replaying cannot duplicate the effect
+);
+```
+
+How the method is known:
+
+- An `ApiError` carries `request.method` from the generated request options —
+  that is the source of truth for status-bearing failures.
+- A network `TypeError` carries nothing. `src/api/retry.ts` installs one thin
+  observer around the global `fetch` (it issues no requests of its own) that
+  tags a failed `TypeError` with the method of the request that dropped. A
+  `TypeError` whose method cannot be determined is **never** retried — being
+  conservative beats risking a duplicate write.
+
+### Error-envelope precedence
+
+When retries are exhausted, the error that escapes is the last attempt's REAL
+error — the server's `{ error: { code, message } }` envelope when the server
+kept answering — never a synthetic "network" message. `readApiError` therefore
+still sees the truth. The existing 401 behaviour is untouched: a 401 still
+gets exactly one refresh-and-replay via `refreshSession()`, and the backoff
+never applies to 401.
+
+Tests: `src/api/retry.test.ts` covers the schedule, the cap, write safety,
+network failures and the envelope precedence (the sleep is a test seam,
+`setRetrySleeper`, so the loops run instantly).
+
+## Offline/online notice
+
+`src/app/ConnectionNotice.tsx` listens for the browser's `offline` and
+`online` events and is mounted once in `src/App.tsx` — outside the routes, so
+the announcement covers every screen, login included. It renders a persistent
+`role="status"` / `aria-live="polite"` region: the region stays mounted for
+the app's lifetime, so when its text changes ("Connection lost…" →
+"Connection restored.") a screen reader announces the transition. It contains
+nothing focusable and never moves focus.
 
 ## Configurations are reached through their project
 
