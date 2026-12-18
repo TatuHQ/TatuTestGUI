@@ -1,8 +1,9 @@
+import { Button, Group, NavLink, Stack, Text } from "@mantine/core";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../../api/client.js";
 import { readApiError, type ApiErrorInfo } from "../../api/errors.js";
 import { useAuth } from "../../app/AuthProvider.js";
-import { EmptyState } from "../../components/StateViews.js";
+import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/StateViews.js";
 import { Dialog } from "../../app/Dialog.js";
 import { EntityForm, type EntityFormValues } from "../../app/EntityForm.js";
 import { TargetIcon } from "../../components/Icon.js";
@@ -71,19 +72,19 @@ export function MilestoneListPanel({
   };
 
   return (
-    <div className="suite-tree">
-      <div className="suite-tree__header">
-        <h2 className="suite-tree__title">Milestones</h2>
-        <button
-          type="button"
-          className="btn btn-icon"
+    <Stack gap="xs">
+      <Group justify="space-between" px="sm" pt="sm">
+        <Text fw={700} size="sm">Milestones</Text>
+        <Button
+          size="compact-sm"
+          variant="subtle"
           title="New milestone"
           aria-label="New milestone"
           onClick={() => setCreating(true)}
         >
           +
-        </button>
-      </div>
+        </Button>
+      </Group>
 
       {creating && (
         <Dialog title="New milestone" onClose={() => setCreating(false)}>
@@ -99,36 +100,24 @@ export function MilestoneListPanel({
       )}
 
       {loading ? (
-        <div className="loading" role="status">
-          <div className="loading__spinner" />
-          <span className="sr-only">Loading milestones…</span>
-        </div>
+        <LoadingSkeleton rows={4} columns={1} />
       ) : error ? (
-        <p className="suite-tree__error">{error.message}</p>
+        <ErrorState code={error.code} message={error.message} />
       ) : milestones.length === 0 ? (
         <EmptyState icon={<TargetIcon />} message="No milestones yet" />
       ) : (
-        <div className="suite-tree__nodes" role="tree">
+        <Stack gap={2} px={4}>
           {milestones.map((milestoneId) => (
-            <button
+            <NavLink
               key={milestoneId}
-              type="button"
-              className={`suite-tree__node ${
-                selectedMilestoneId === milestoneId
-                  ? "suite-tree__node--active"
-                  : ""
-              }`}
+              label={milestoneId}
+              leftSection={<TargetIcon />}
+              active={selectedMilestoneId === milestoneId}
               onClick={() => onSelectMilestone(milestoneId)}
-              role="treeitem"
-            >
-              <span className="suite-tree__icon" aria-hidden="true">
-                <TargetIcon />
-              </span>
-              <span className="suite-tree__label">{milestoneId}</span>
-            </button>
+            />
           ))}
-        </div>
+        </Stack>
       )}
-    </div>
+    </Stack>
   );
 }

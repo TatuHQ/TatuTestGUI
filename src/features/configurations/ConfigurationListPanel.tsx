@@ -1,8 +1,9 @@
+import { Button, Group, NavLink, Stack, Text } from "@mantine/core";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../../api/client.js";
 import { readApiError, type ApiErrorInfo } from "../../api/errors.js";
 import { useAuth } from "../../app/AuthProvider.js";
-import { EmptyState } from "../../components/StateViews.js";
+import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/StateViews.js";
 import { Dialog } from "../../app/Dialog.js";
 import { EntityForm, type EntityFormValues } from "../../app/EntityForm.js";
 import { SettingsIcon } from "../../components/Icon.js";
@@ -31,9 +32,7 @@ export function ConfigurationListPanel({
     setLoading(true);
     setError(null);
 
-    apiFetch(() =>
-      client.projects.listProjectConfigurations({ id: projectId }),
-    )
+    apiFetch(() => client.projects.listProjectConfigurations({ id: projectId }))
       .then((listed) => {
         if (!cancelled) {
           setConfigurations(listed as unknown as string[]);
@@ -73,19 +72,19 @@ export function ConfigurationListPanel({
   };
 
   return (
-    <div className="suite-tree">
-      <div className="suite-tree__header">
-        <h2 className="suite-tree__title">Configurations</h2>
-        <button
-          type="button"
-          className="btn btn-icon"
+    <Stack gap="xs">
+      <Group justify="space-between" px="sm" pt="sm">
+        <Text fw={700} size="sm">Configurations</Text>
+        <Button
+          size="compact-sm"
+          variant="subtle"
           title="New configuration"
           aria-label="New configuration"
           onClick={() => setCreating(true)}
         >
           +
-        </button>
-      </div>
+        </Button>
+      </Group>
 
       {creating && (
         <Dialog title="New configuration" onClose={() => setCreating(false)}>
@@ -101,36 +100,24 @@ export function ConfigurationListPanel({
       )}
 
       {loading ? (
-        <div className="loading" role="status">
-          <div className="loading__spinner" />
-          <span className="sr-only">Loading configurations…</span>
-        </div>
+        <LoadingSkeleton rows={4} columns={1} />
       ) : error ? (
-        <p className="suite-tree__error">{error.message}</p>
+        <ErrorState code={error.code} message={error.message} />
       ) : configurations.length === 0 ? (
         <EmptyState icon={<SettingsIcon />} message="No configurations yet" />
       ) : (
-        <div className="suite-tree__nodes" role="tree">
+        <Stack gap={2} px={4}>
           {configurations.map((configId) => (
-            <button
+            <NavLink
               key={configId}
-              type="button"
-              className={`suite-tree__node ${
-                selectedConfigId === configId
-                  ? "suite-tree__node--active"
-                  : ""
-              }`}
+              label={configId}
+              leftSection={<SettingsIcon />}
+              active={selectedConfigId === configId}
               onClick={() => onSelectConfiguration(configId)}
-              role="treeitem"
-            >
-              <span className="suite-tree__icon" aria-hidden="true">
-                <SettingsIcon />
-              </span>
-              <span className="suite-tree__label">{configId}</span>
-            </button>
+            />
           ))}
-        </div>
+        </Stack>
       )}
-    </div>
+    </Stack>
   );
 }

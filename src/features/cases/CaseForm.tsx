@@ -1,4 +1,5 @@
-import { useId, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { Button, NativeSelect, Textarea, TextInput } from "@mantine/core";
 import type { TestCase } from "../../api/generated/index.js";
 import type { ApiErrorInfo } from "../../api/errors.js";
 import { ApiErrorNotice } from "../../app/ApiErrorNotice.js";
@@ -58,7 +59,6 @@ export function CaseForm({
   onSubmit,
   onCancel,
 }: CaseFormProps) {
-  const fieldId = useId();
   const [testCaseId, setTestCaseId] = useState("");
   const [title, setTitle] = useState(initialValues?.title ?? "");
   const [expectedResult, setExpectedResult] = useState(
@@ -117,129 +117,90 @@ export function CaseForm({
           case by it.
         </p>
       ) : (
-        <div className="form-field">
-          <label htmlFor={`${fieldId}-id`}>Case ID</label>
-          <input
-            id={`${fieldId}-id`}
-            type="text"
-            value={testCaseId}
-            onChange={(event) => setTestCaseId(event.target.value)}
-            required
-            aria-required="true"
-            aria-describedby={`${fieldId}-id-hint`}
-          />
-          <p className="form-field__hint" id={`${fieldId}-id-hint`}>
-            An identifier such as TC-LOGIN-3. It is fixed once created.
-          </p>
-        </div>
+        <TextInput
+          label="Case ID"
+          value={testCaseId}
+          onChange={(event) => setTestCaseId(event.currentTarget.value)}
+          required
+          withAsterisk={false}
+          description="An identifier such as TC-LOGIN-3. It is fixed once created."
+        />
       )}
 
-      <div className="form-field">
-        <label htmlFor={`${fieldId}-title`}>Title</label>
-        <input
-          id={`${fieldId}-title`}
-          type="text"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          required
-          aria-required="true"
-        />
-      </div>
+      <TextInput
+        label="Title"
+        value={title}
+        onChange={(event) => setTitle(event.currentTarget.value)}
+        required
+        withAsterisk={false}
+      />
 
-      <div className="form-field">
-        <label htmlFor={`${fieldId}-expected`}>Expected result</label>
-        <textarea
-          id={`${fieldId}-expected`}
-          rows={2}
-          value={expectedResult}
-          onChange={(event) => setExpectedResult(event.target.value)}
-          required
-          aria-required="true"
-        />
-      </div>
+      <Textarea
+        label="Expected result"
+        value={expectedResult}
+        onChange={(event) => setExpectedResult(event.currentTarget.value)}
+        minRows={2}
+        required
+        withAsterisk={false}
+      />
 
-      <div className="form-field">
-        <label htmlFor={`${fieldId}-description`}>Description</label>
-        <textarea
-          id={`${fieldId}-description`}
-          rows={3}
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-        />
-      </div>
+      <Textarea
+        label="Description"
+        value={description}
+        onChange={(event) => setDescription(event.currentTarget.value)}
+        minRows={3}
+      />
 
-      <div className="form-field">
-        <label htmlFor={`${fieldId}-preconditions`}>Preconditions</label>
-        <textarea
-          id={`${fieldId}-preconditions`}
-          rows={2}
-          value={preconditions}
-          onChange={(event) => setPreconditions(event.target.value)}
-        />
-      </div>
+      <Textarea
+        label="Preconditions"
+        value={preconditions}
+        onChange={(event) => setPreconditions(event.currentTarget.value)}
+        minRows={2}
+      />
 
-      <div className="form-field">
-        <label htmlFor={`${fieldId}-priority`}>Priority</label>
-        <select
-          id={`${fieldId}-priority`}
-          value={priority}
-          onChange={(event) =>
-            setPriority(event.target.value as CasePriority | "")
-          }
-        >
-          {priorityOptional && <option value="">Not set</option>}
-          {CASE_PRIORITIES.map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </select>
-      </div>
+      <NativeSelect
+        label="Priority"
+        value={priority}
+        onChange={(event) =>
+          setPriority(event.currentTarget.value as CasePriority | "")
+        }
+        data={[
+          ...(priorityOptional ? [{ value: "", label: "Not set" }] : []),
+          ...CASE_PRIORITIES.map((value) => ({ value, label: value })),
+        ]}
+      />
 
-      <div className="form-field">
-        <label htmlFor={`${fieldId}-severity`}>Severity</label>
-        <select
-          id={`${fieldId}-severity`}
-          value={severity}
-          onChange={(event) =>
-            setSeverity(event.target.value as CaseSeverity | "")
-          }
-        >
-          {severityOptional && <option value="">Not set</option>}
-          {CASE_SEVERITIES.map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </select>
-      </div>
+      <NativeSelect
+        label="Severity"
+        value={severity}
+        onChange={(event) =>
+          setSeverity(event.currentTarget.value as CaseSeverity | "")
+        }
+        data={[
+          ...(severityOptional ? [{ value: "", label: "Not set" }] : []),
+          ...CASE_SEVERITIES.map((value) => ({ value, label: value })),
+        ]}
+      />
 
-      <div className="form-field">
-        <label htmlFor={`${fieldId}-tags`}>Tags</label>
-        <input
-          id={`${fieldId}-tags`}
-          type="text"
-          value={tags}
-          onChange={(event) => setTags(event.target.value)}
-          aria-describedby={`${fieldId}-tags-hint`}
-        />
-        <p className="form-field__hint" id={`${fieldId}-tags-hint`}>
-          Separate tags with commas.
-        </p>
-      </div>
+      <TextInput
+        label="Tags"
+        value={tags}
+        onChange={(event) => setTags(event.currentTarget.value)}
+        description="Separate tags with commas."
+      />
 
       <div className="dialog__actions">
-        <button
+        <Button
           type="button"
-          className="btn btn-ghost"
+          variant="subtle"
           onClick={onCancel}
           disabled={busy}
         >
           Cancel
-        </button>
-        <button type="submit" className="btn btn-primary" disabled={busy}>
+        </Button>
+        <Button type="submit" disabled={busy}>
           {busy ? `${submitLabel}…` : submitLabel}
-        </button>
+        </Button>
       </div>
     </form>
   );

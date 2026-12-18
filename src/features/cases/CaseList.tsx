@@ -1,3 +1,4 @@
+import { Badge, Button, Table } from "@mantine/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   LastCaseResult,
@@ -37,6 +38,14 @@ import {
  * two spacer rows so the scroll bar keeps its meaning. Below the threshold
  * nothing is windowed and the table is plain.
  */
+const STATUS_COLOR: Record<string, string> = {
+  passed: "green",
+  failed: "red",
+  blocked: "yellow",
+  untested: "gray",
+  retest: "blue",
+};
+
 const VIRTUALIZE_AT = 1000;
 /** The fixed pixel height of a list row in windowed mode (see styles.css). */
 const ROW_HEIGHT = 48;
@@ -594,7 +603,7 @@ export function CaseList({
           role={virtual ? "region" : undefined}
           aria-label={virtual ? "Test cases, scrollable" : undefined}
         >
-        <table className="case-table" role="grid" aria-label="Test cases">
+        <Table className="case-table" role="grid" aria-label="Test cases" striped highlightOnHover withRowBorders={false}>
           <thead>
             <tr>
               <th className="case-table__th case-table__th--check">
@@ -613,7 +622,7 @@ export function CaseList({
           </thead>
           <tbody>
             {virtual && padTop > 0 && (
-              <tr aria-hidden="true" style={{ height: padTop }}>
+              <tr aria-hidden="true" style={{ height: padTop, background: "transparent" }}>
                 <td colSpan={6} />
               </tr>
             )}
@@ -648,9 +657,9 @@ export function CaseList({
                           : row.parentPath
                       }
                     />
-                    <button
-                      type="button"
-                      className="btn btn-ghost case-table__place"
+                    <Button
+                      size="xs"
+                      variant="subtle"
                       aria-label={`Move/Copy ${testCase.testCaseId}`}
                       onClick={(event) => {
                         event.stopPropagation();
@@ -662,7 +671,7 @@ export function CaseList({
                       }}
                     >
                       Move/Copy
-                    </button>
+                    </Button>
                   </td>
                   <td className="case-table__td">
                     <span className="case-table__title">
@@ -680,12 +689,13 @@ export function CaseList({
                         (() => {
                           const last = lastResults.get(testCase.testCaseId)!;
                           return (
-                            <span
-                              className={`status-badge status-badge--${last.status.toLowerCase()}`}
+                            <Badge
+                              variant="light"
+                              color={STATUS_COLOR[last.status.toLowerCase()] ?? "gray"}
                               title={`Last recorded in ${last.runId} at ${formatTimestamp(last.timestamp)}`}
                             >
                               {last.status}
-                            </span>
+                            </Badge>
                           );
                         })()
                       ) : (
@@ -717,12 +727,12 @@ export function CaseList({
               );
             })}
             {virtual && padBottom > 0 && (
-              <tr aria-hidden="true" style={{ height: padBottom }}>
+              <tr aria-hidden="true" style={{ height: padBottom, background: "transparent" }}>
                 <td colSpan={6} />
               </tr>
             )}
           </tbody>
-        </table>
+        </Table>
         </div>
       )}
 

@@ -1,9 +1,9 @@
+import { Button, NativeSelect, Tabs, Textarea, TextInput } from "@mantine/core";
 import {
   useCallback,
   useEffect,
   useState,
   type FormEvent,
-  type KeyboardEvent,
 } from "react";
 import { useId } from "react";
 import type {
@@ -343,19 +343,6 @@ export function CaseDetail({
     }
   };
 
-  const onTabKeyDown = (event: KeyboardEvent, index: number) => {
-    let next: number | null = null;
-    if (event.key === "ArrowRight") next = (index + 1) % TABS.length;
-    if (event.key === "ArrowLeft") next = (index - 1 + TABS.length) % TABS.length;
-    if (event.key === "Home") next = 0;
-    if (event.key === "End") next = TABS.length - 1;
-    if (next !== null) {
-      event.preventDefault();
-      setActiveTab(TABS[next]!);
-      document.getElementById(`case-detail-tab-${TABS[next]}`)?.focus();
-    }
-  };
-
   if (loading) {
     return <LoadingSkeleton rows={4} columns={1} />;
   }
@@ -396,36 +383,36 @@ export function CaseDetail({
           {testCase.title}
         </h2>
         <div className="detail-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            size="xs"
             onClick={() => {
               setActionError(null);
               setMode("edit");
             }}
           >
             Edit
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost"
+          </Button>
+          <Button
+            size="xs"
+            variant="subtle"
             onClick={() => {
               setActionError(null);
               setMode("duplicate");
             }}
           >
             Duplicate
-          </button>
-          <button
-            type="button"
-            className="btn btn-danger"
+          </Button>
+          <Button
+            size="xs"
+            color="red"
+            variant="subtle"
             onClick={() => {
               setActionError(null);
               setMode("delete");
             }}
           >
             Delete
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -435,78 +422,62 @@ export function CaseDetail({
         </div>
       )}
 
-      <div className="case-detail__tabs" role="tablist" aria-label="Test case sections">
-        {TABS.map((tab, index) => (
-          <button
-            key={tab}
-            id={`case-detail-tab-${tab}`}
-            role="tab"
-            type="button"
-            tabIndex={activeTab === tab ? 0 : -1}
-            aria-selected={activeTab === tab}
-            aria-controls={`case-detail-panel-${tab}`}
-            className={`tab ${activeTab === tab ? "tab--active" : ""}`}
-            onClick={() => setActiveTab(tab)}
-            onKeyDown={(event) => onTabKeyDown(event, index)}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
-
-      <div
-        className="case-detail__content"
-        role="tabpanel"
-        id={`case-detail-panel-${activeTab}`}
-        aria-labelledby={`case-detail-tab-${activeTab}`}
-        tabIndex={0}
+      <Tabs
+        value={activeTab}
+        onChange={(value) => {
+          if (value) setActiveTab(value as TabName);
+        }}
+        style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}
       >
+        <Tabs.List aria-label="Test case sections">
+          {TABS.map((tab) => (
+            <Tabs.Tab key={tab} value={tab}>
+              {tab}
+            </Tabs.Tab>
+          ))}
+        </Tabs.List>
+        <Tabs.Panel value={activeTab} className="case-detail__content">
         {activeTab === "Details" && (
           <div className="case-detail__grid">
-            <label className="case-detail__field">
-              Priority
-              <select
-                value={testCase.priority ?? ""}
-                disabled={busy}
-                onChange={(event) =>
-                  void saveField({
-                    priority:
-                      (event.target.value as CasePriority) || undefined,
-                  })
-                }
-              >
-                <option value="">Unset</option>
-                {CASE_PRIORITIES.map((priority) => (
-                  <option key={priority} value={priority}>
-                    {priority}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="case-detail__field">
-              Severity
-              <select
-                value={testCase.severity ?? ""}
-                disabled={busy}
-                onChange={(event) =>
-                  void saveField({
-                    severity:
-                      (event.target.value as CaseSeverity) || undefined,
-                  })
-                }
-              >
-                <option value="">Unset</option>
-                {CASE_SEVERITIES.map((severity) => (
-                  <option key={severity} value={severity}>
-                    {severity}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="case-detail__field case-detail__field--wide">
-              Tags (comma-separated)
-              <input
-                type="text"
+            <NativeSelect
+              label="Priority"
+              value={testCase.priority ?? ""}
+              disabled={busy}
+              onChange={(event) =>
+                void saveField({
+                  priority:
+                    (event.currentTarget.value as CasePriority) || undefined,
+                })
+              }
+              data={[
+                { value: "", label: "Unset" },
+                ...CASE_PRIORITIES.map((priority) => ({
+                  value: priority,
+                  label: priority,
+                })),
+              ]}
+            />
+            <NativeSelect
+              label="Severity"
+              value={testCase.severity ?? ""}
+              disabled={busy}
+              onChange={(event) =>
+                void saveField({
+                  severity:
+                    (event.currentTarget.value as CaseSeverity) || undefined,
+                })
+              }
+              data={[
+                { value: "", label: "Unset" },
+                ...CASE_SEVERITIES.map((severity) => ({
+                  value: severity,
+                  label: severity,
+                })),
+              ]}
+            />
+            <div className="case-detail__field--wide">
+              <TextInput
+                label="Tags (comma-separated)"
                 defaultValue={tagValue}
                 disabled={busy}
                 key={`tags-${caseId}-${tagValue}`}
@@ -526,13 +497,14 @@ export function CaseDetail({
                   </span>
                 ))}
               </span>
-            </label>
-            <label className="case-detail__field case-detail__field--wide">
-              Precondition
-              <textarea
+            </div>
+            <div className="case-detail__field--wide">
+              <Textarea
+                label="Precondition"
                 defaultValue={testCase.preconditions ?? ""}
                 disabled={busy}
                 key={`pre-${caseId}-${testCase.preconditions ?? ""}`}
+                minRows={2}
                 onBlur={(event) => {
                   const next = event.target.value;
                   if (next !== (testCase.preconditions ?? "")) {
@@ -540,13 +512,14 @@ export function CaseDetail({
                   }
                 }}
               />
-            </label>
-            <label className="case-detail__field case-detail__field--wide">
-              Description
-              <textarea
+            </div>
+            <div className="case-detail__field--wide">
+              <Textarea
+                label="Description"
                 defaultValue={testCase.description ?? ""}
                 disabled={busy}
                 key={`desc-${caseId}-${testCase.description ?? ""}`}
+                minRows={2}
                 onBlur={(event) => {
                   const next = event.target.value;
                   if (next !== (testCase.description ?? "")) {
@@ -554,7 +527,7 @@ export function CaseDetail({
                   }
                 }}
               />
-            </label>
+            </div>
             {/* The case's own defect links (#460): written through the run
                 result routes, stored and read with the case. */}
             <div className="case-detail__field case-detail__field--wide">
@@ -579,12 +552,13 @@ export function CaseDetail({
                 </p>
               )}
             </div>
-            <label className="case-detail__field case-detail__field--wide">
-              Expected Result
-              <textarea
+            <div className="case-detail__field--wide">
+              <Textarea
+                label="Expected Result"
                 defaultValue={testCase.expectedResult ?? ""}
                 disabled={busy}
                 key={`exp-${caseId}-${testCase.expectedResult ?? ""}`}
+                minRows={2}
                 onBlur={(event) => {
                   const next = event.target.value;
                   if (next !== (testCase.expectedResult ?? "")) {
@@ -592,7 +566,7 @@ export function CaseDetail({
                   }
                 }}
               />
-            </label>
+            </div>
           </div>
         )}
 
@@ -634,7 +608,8 @@ export function CaseDetail({
         )}
 
         {activeTab === "History" && <HistoryTab caseId={caseId} />}
-      </div>
+        </Tabs.Panel>
+      </Tabs>
 
       {mode === "edit" && testCase && (
         <Dialog title="Edit case" onClose={() => setMode("view")}>

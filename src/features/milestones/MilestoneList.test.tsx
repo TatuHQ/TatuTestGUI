@@ -1,3 +1,4 @@
+import { MantineProvider } from "@mantine/core";
 import {
   fireEvent,
   render,
@@ -28,15 +29,17 @@ const PROGRESS = {
 
 function renderList(onSelect: (id: string) => void = () => {}) {
   return render(
-    <AuthProvider>
-      <ProjectProvider>
-        <MilestoneList
-          projectId="checkout"
-          selectedMilestoneId={null}
-          onSelectMilestone={onSelect}
-        />
-      </ProjectProvider>
-    </AuthProvider>,
+    <MantineProvider>
+      <AuthProvider>
+        <ProjectProvider>
+          <MilestoneList
+            projectId="checkout"
+            selectedMilestoneId={null}
+            onSelectMilestone={onSelect}
+          />
+        </ProjectProvider>
+      </AuthProvider>
+    </MantineProvider>,
   );
 }
 

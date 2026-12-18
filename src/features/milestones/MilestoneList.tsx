@@ -1,3 +1,4 @@
+import { Button, Table, TextInput } from "@mantine/core";
 import { useEffect, useState } from "react";
 import type { Milestone, MilestoneProgress } from "../../api/generated/index.js";
 import { apiFetch } from "../../api/client.js";
@@ -200,9 +201,8 @@ export function MilestoneList({
     <div className="case-list">
       <div className="case-list__actions">
         <div className="case-list__actions-primary">
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
+          <Button
+            size="sm"
             onClick={() => {
               setCreateError(null);
               setOptions(null);
@@ -210,16 +210,14 @@ export function MilestoneList({
             }}
           >
             + New Milestone
-          </button>
+          </Button>
         </div>
         <div className="case-list__actions-secondary">
-          <input
-            type="search"
-            className="case-list__search"
+          <TextInput
             placeholder="Search milestones…"
             aria-label="Search milestones"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => setSearch(event.currentTarget.value)}
           />
         </div>
       </div>
@@ -230,8 +228,7 @@ export function MilestoneList({
           message={rows.length === 0 ? "No milestones yet" : "No milestones match the search"}
           action={
             rows.length === 0 ? (
-              <button
-                className="btn btn-primary"
+              <Button
                 onClick={() => {
                   setCreateError(null);
                   setOptions(null);
@@ -239,12 +236,18 @@ export function MilestoneList({
                 }}
               >
                 + New Milestone
-              </button>
+              </Button>
             ) : undefined
           }
         />
       ) : (
-        <table className="case-table milestone-table" aria-label="Milestones">
+        <Table
+          className="case-table milestone-table"
+          aria-label="Milestones"
+          striped
+          highlightOnHover
+          withRowBorders={false}
+        >
           <thead>
             <tr>
               <th className="case-table__th">ID</th>
@@ -280,7 +283,7 @@ export function MilestoneList({
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       )}
 
       {creating && (

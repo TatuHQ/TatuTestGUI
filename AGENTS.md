@@ -33,18 +33,9 @@ they will arrive here as an automated pull request.**
 
 ## Accessibility
 
-**The GUI must meet WCAG 2.1 Level AA.** This is a release gate, not an aspiration.
-
-- `axe-core` runs in CI against the `wcag2a`, `wcag2aa`, `wcag21a` and `wcag21aa` rule tags.
-- Any violation fails the build.
-- Every interactive control needs a programmatic label and a visible focus indicator.
-- Asynchronous status changes must be announced through a live region.
-- Keep text contrast at or above 4.5:1, and honour `prefers-reduced-motion`.
-- Automated checks are necessary but not sufficient; verify keyboard and screen reader journeys
-  manually before release.
-- Never suppress an axe rule without recording the justification in the pull request.
-
----
+**Accessibility is not a release gate** (product decision). Do not enforce WCAG conformance or
+block a build on axe/contrast results. Prefer semantic HTML and basic keyboard operability where it
+is cheap, but treat them as quality, not compliance.
 
 ## Code Standards
 
@@ -77,7 +68,7 @@ npm run typecheck  # TypeScript only
 npm run build      # production bundle
 ```
 
-Accessibility assertions are part of the test suite, not a separate optional step.
+Unit and integration tests are part of the test suite, not a separate optional step.
 
 ---
 
