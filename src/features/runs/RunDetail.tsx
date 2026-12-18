@@ -1,3 +1,4 @@
+import { Button, NativeSelect, Table, Tabs, TextInput } from "@mantine/core";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type {
   DefectLink,
@@ -12,6 +13,7 @@ import { useAuth } from "../../app/AuthProvider.js";
 import { useProjectContext } from "../../app/ProjectContext.js";
 import { Dialog } from "../../app/Dialog.js";
 import { ApiErrorNotice } from "../../app/ApiErrorNotice.js";
+import { LoadingSkeleton } from "../../components/StateViews.js";
 import { toJsonKey } from "../../app/keys.js";
 import { echoedDocument, echoedResult } from "../../app/echo.js";
 import { formatTimestamp } from "../../app/format.js";
@@ -583,48 +585,41 @@ export function RunDetail({
       </div>
 
       <div className="detail-actions">
-        <button
-          type="button"
-          className="btn btn-primary"
+        <Button
+          size="xs"
           onClick={() => {
             void startEdit();
           }}
         >
           Edit
-        </button>
-        <button
-          type="button"
-          className="btn btn-ghost"
+        </Button>
+        <Button
+          size="xs"
+          variant="subtle"
           onClick={() => startAction("duplicate")}
         >
           Duplicate
-        </button>
-        <button
-          type="button"
-          className="btn btn-danger"
+        </Button>
+        <Button
+          size="xs"
+          color="red"
+          variant="subtle"
           onClick={() => startAction("delete")}
         >
           Delete
-        </button>
+        </Button>
       </div>
 
       {mode === "edit" ? (
         optionsLoading ? (
-          <div className="loading" role="status">
-            <div className="loading__spinner" />
-            <span className="sr-only">Loading configurations…</span>
-          </div>
+          <LoadingSkeleton rows={4} columns={1} />
         ) : configurations === null ? (
           <>
             {actionError && <ApiErrorNotice error={actionError} />}
             <div className="dialog__actions">
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={cancelAction}
-              >
+              <Button variant="subtle" onClick={cancelAction}>
                 Cancel
-              </button>
+              </Button>
             </div>
           </>
         ) : (
@@ -644,35 +639,20 @@ export function RunDetail({
         )
       ) : (
         <>
-          <div className="case-detail__tabs" role="tablist" aria-label="Run sections">
-            <button
-              type="button"
-              role="tab"
-              id={`run-tab-cases`}
-              aria-selected={activeTab === "cases"}
-              aria-controls="run-panel-cases"
-              tabIndex={activeTab === "cases" ? 0 : -1}
-              className={`tab ${activeTab === "cases" ? "tab--active" : ""}`}
-              onClick={() => setActiveTab("cases")}
-            >
-              Cases
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id={`run-tab-import`}
-              aria-selected={activeTab === "import"}
-              aria-controls="run-panel-import"
-              tabIndex={activeTab === "import" ? 0 : -1}
-              className={`tab ${activeTab === "import" ? "tab--active" : ""}`}
-              onClick={() => setActiveTab("import")}
-            >
-              Import
-            </button>
-          </div>
+          <Tabs
+            value={activeTab}
+            onChange={(value) => {
+              if (value) setActiveTab(value as "cases" | "import");
+            }}
+          >
+            <Tabs.List aria-label="Run sections">
+              <Tabs.Tab value="cases">Cases</Tabs.Tab>
+              <Tabs.Tab value="import">Import</Tabs.Tab>
+            </Tabs.List>
+            <Tabs.Panel value={activeTab}>
 
           {activeTab === "cases" && (
-            <div role="tabpanel" id="run-panel-cases" aria-labelledby="run-tab-cases">
+            <>
               {run.timestamp && (
                 <div className="detail-field">
                   <div className="detail-field__label">Timestamp</div>
@@ -763,7 +743,12 @@ export function RunDetail({
                   <div className="detail-field__label">
                     Results ({rows.length})
                   </div>
-                  <table className="data-table">
+                  <Table
+                    className="data-table"
+                    striped
+                    highlightOnHover
+                    withRowBorders={false}
+                  >
                     <caption className="sr-only">
                       Results by test case. Choose a status to record it for
                       the case; open a result to edit its comment, duration and
@@ -799,52 +784,51 @@ export function RunDetail({
                                     {row.status}
                                   </span>
                               ) : (
-                                <select
-                                  className="status-select"
+                                <NativeSelect
                                   aria-label={`Status for ${row.testCaseId}`}
                                   value={row.status}
                                   disabled={busy}
                                   onChange={(event) => {
                                     void setRowStatus(
                                       row.testCaseId,
-                                      event.target.value as ResultStatus,
+                                      event.currentTarget.value as ResultStatus,
                                     );
                                   }}
-                                >
-                                  {RESULT_STATUSES.map((status) => (
-                                    <option key={status} value={status}>
-                                      {status}
-                                    </option>
-                                  ))}
-                                </select>
+                                  data={RESULT_STATUSES.map((status) => ({
+                                    value: status,
+                                    label: status,
+                                  }))}
+                                />
                               )}
                             </td>
                             <td>{row.result?.notes ?? "—"}</td>
                             <td>{formatDuration(row.result?.durationMs)}</td>
                             <td>
-                              <button
-                                type="button"
-                                className="btn btn-ghost"
+                              <Button
+                                size="compact-xs"
+                                variant="subtle"
                                 onClick={() => startResult(row.testCaseId)}
                               >
                                 {row.result ? "Edit result" : "Record result"}
-                              </button>
+                              </Button>
                             </td>
                           </tr>
                         );
                       })}
                     </tbody>
-                  </table>
+                  </Table>
                 </div>
               )}
-            </div>
+            </>
           )}
 
           {activeTab === "import" && (
-            <div role="tabpanel" id="run-panel-import" aria-labelledby="run-tab-import">
+            <>
               <ImportSection busy={busy} onImport={importResults} />
-            </div>
+            </>
           )}
+            </Tabs.Panel>
+          </Tabs>
         </>
       )}
 
@@ -857,33 +841,21 @@ export function RunDetail({
           >
             {actionError && <ApiErrorNotice error={actionError} />}
             <div className="form-field">
-              <label htmlFor={`${fieldId}-new-id`}>New run ID</label>
-              <input
+              <TextInput
                 id={`${fieldId}-new-id`}
+                label="New run ID"
+                description="The copy keeps this run's name and drops its recorded results. Leave blank to derive the copy's ID from this one. A new ID is one name ending in .json, such as nightly-copy.json; the suffix is added for you if you leave it off."
                 value={newId}
-                onChange={(event) => setNewId(event.target.value)}
-                aria-describedby={`${fieldId}-new-id-hint`}
+                onChange={(event) => setNewId(event.currentTarget.value)}
               />
-              <p className="form-field__hint" id={`${fieldId}-new-id-hint`}>
-                The copy keeps this run&apos;s name and drops its recorded
-                results. Leave blank to derive the copy&apos;s ID from this one.
-                A new ID is one name ending in .json, such as
-                nightly-copy.json; the suffix is added for you if you leave it
-                off.
-              </p>
             </div>
             <div className="dialog__actions">
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={cancelAction}
-                disabled={busy}
-              >
+              <Button variant="subtle" onClick={cancelAction} disabled={busy}>
                 Cancel
-              </button>
-              <button type="submit" className="btn btn-primary" disabled={busy}>
+              </Button>
+              <Button type="submit" disabled={busy}>
                 {busy ? "Duplicating…" : "Duplicate run"}
-              </button>
+              </Button>
             </div>
           </form>
         </Dialog>
@@ -897,22 +869,12 @@ export function RunDetail({
           </p>
           {actionError && <ApiErrorNotice error={actionError} />}
           <div className="dialog__actions">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={cancelAction}
-              disabled={busy}
-            >
+            <Button variant="subtle" onClick={cancelAction} disabled={busy}>
               Cancel
-            </button>
-            <button
-              type="button"
-              className="btn btn-danger"
-              onClick={deleteRun}
-              disabled={busy}
-            >
+            </Button>
+            <Button color="red" onClick={deleteRun} disabled={busy}>
               {busy ? "Deleting…" : "Delete run"}
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}
