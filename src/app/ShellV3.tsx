@@ -27,6 +27,9 @@ import { RunDetail } from "../features/runs/RunDetail.js";
 import { MilestoneList } from "../features/milestones/MilestoneList.js";
 import { MilestoneListPanel } from "../features/milestones/MilestoneListPanel.js";
 import { MilestoneDetail } from "../features/milestones/MilestoneDetail.js";
+import { WorkflowList } from "../features/workflows/WorkflowList.js";
+import { WorkflowListPanel } from "../features/workflows/WorkflowListPanel.js";
+import { WorkflowDetail } from "../features/workflows/WorkflowDetail.js";
 import { ConfigurationList } from "../features/configurations/ConfigurationList.js";
 import { ConfigurationListPanel } from "../features/configurations/ConfigurationListPanel.js";
 import { ConfigurationDetail } from "../features/configurations/ConfigurationDetail.js";
@@ -36,19 +39,27 @@ import { Dashboard } from "./Dashboard.js";
 import {
   ChartIcon,
   ClipboardIcon,
+  ClockIcon,
   PlayIcon,
   SettingsIcon,
   TargetIcon,
 } from "../components/Icon.js";
 
 type ModuleId =
-  "dashboard" | "cases" | "runs" | "milestones" | "configurations" | "reports";
+  | "dashboard"
+  | "cases"
+  | "runs"
+  | "milestones"
+  | "workflows"
+  | "configurations"
+  | "reports";
 
 const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: ChartIcon },
   { id: "cases", label: "Test Cases", icon: ClipboardIcon },
   { id: "runs", label: "Test Runs", icon: PlayIcon },
   { id: "milestones", label: "Milestones", icon: TargetIcon },
+  { id: "workflows", label: "Workflows", icon: ClockIcon },
   { id: "configurations", label: "Configurations", icon: SettingsIcon },
   { id: "reports", label: "Reports", icon: ChartIcon },
 ] as const;
@@ -158,6 +169,22 @@ function ShellV3Content() {
             }
           />
         );
+      case "workflows":
+        return (
+          <WorkflowList
+            projectId={selectedProjectId}
+            selectedWorkflowId={
+              selection?.type === "workflow" ? selection.id : null
+            }
+            onSelectWorkflow={(workflowId) =>
+              setSelection({
+                type: "workflow",
+                id: workflowId,
+                projectId: selectedProjectId,
+              })
+            }
+          />
+        );
       case "configurations":
         return (
           <ConfigurationList
@@ -207,6 +234,13 @@ function ShellV3Content() {
         return (
           <MilestoneDetail
             milestoneId={selection.id}
+            projectId={selection.projectId}
+          />
+        );
+      case "workflow":
+        return (
+          <WorkflowDetail
+            workflowId={selection.id}
             projectId={selection.projectId}
           />
         );
@@ -271,6 +305,22 @@ function ShellV3Content() {
               setSelection({
                 type: "milestone",
                 id: milestoneId,
+                projectId: selectedProjectId,
+              })
+            }
+          />
+        );
+      case "workflows":
+        return (
+          <WorkflowListPanel
+            projectId={selectedProjectId}
+            selectedWorkflowId={
+              selection?.type === "workflow" ? selection.id : null
+            }
+            onSelectWorkflow={(workflowId) =>
+              setSelection({
+                type: "workflow",
+                id: workflowId,
                 projectId: selectedProjectId,
               })
             }

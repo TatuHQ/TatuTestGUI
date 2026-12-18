@@ -8,7 +8,13 @@ import {
 } from "react";
 
 export type EntityType =
-  "project" | "suite" | "case" | "run" | "milestone" | "configuration";
+  | "project"
+  | "suite"
+  | "case"
+  | "run"
+  | "milestone"
+  | "configuration"
+  | "workflow";
 
 interface Selection {
   type: EntityType;
