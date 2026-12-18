@@ -1,3 +1,4 @@
+import { MantineProvider } from "@mantine/core";
 import {
   fireEvent,
   render,
@@ -22,15 +23,17 @@ const CONFIG = {
 
 function renderList(onSelect: (id: string) => void = () => {}) {
   return render(
-    <AuthProvider>
-      <ProjectProvider>
-        <ConfigurationList
-          projectId="checkout"
-          selectedConfigId={null}
-          onSelectConfiguration={onSelect}
-        />
-      </ProjectProvider>
-    </AuthProvider>,
+    <MantineProvider>
+      <AuthProvider>
+        <ProjectProvider>
+          <ConfigurationList
+            projectId="checkout"
+            selectedConfigId={null}
+            onSelectConfiguration={onSelect}
+          />
+        </ProjectProvider>
+      </AuthProvider>
+    </MantineProvider>,
   );
 }
 

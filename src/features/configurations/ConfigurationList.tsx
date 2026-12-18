@@ -1,3 +1,4 @@
+import { Button, Table, TextInput } from "@mantine/core";
 import { useEffect, useState } from "react";
 import type { TestConfiguration } from "../../api/generated/index.js";
 import { apiFetch } from "../../api/client.js";
@@ -133,25 +134,22 @@ export function ConfigurationList({
     <div className="case-list">
       <div className="case-list__actions">
         <div className="case-list__actions-primary">
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
+          <Button
+            size="sm"
             onClick={() => {
               setCreateError(null);
               setCreating(true);
             }}
           >
             + New Configuration
-          </button>
+          </Button>
         </div>
         <div className="case-list__actions-secondary">
-          <input
-            type="search"
-            className="case-list__search"
+          <TextInput
             placeholder="Search configurations…"
             aria-label="Search configurations"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => setSearch(event.currentTarget.value)}
           />
         </div>
       </div>
@@ -166,20 +164,25 @@ export function ConfigurationList({
           }
           action={
             rows.length === 0 ? (
-              <button
-                className="btn btn-primary"
+              <Button
                 onClick={() => {
                   setCreateError(null);
                   setCreating(true);
                 }}
               >
                 + New Configuration
-              </button>
+              </Button>
             ) : undefined
           }
         />
       ) : (
-        <table className="case-table config-table" aria-label="Configurations">
+        <Table
+          className="case-table config-table"
+          aria-label="Configurations"
+          striped
+          highlightOnHover
+          withRowBorders={false}
+        >
           <thead>
             <tr>
               <th className="case-table__th">ID</th>
@@ -217,7 +220,7 @@ export function ConfigurationList({
               );
             })}
           </tbody>
-        </table>
+        </Table>
       )}
 
       {creating && (
