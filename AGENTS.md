@@ -57,10 +57,10 @@ is cheap, but treat them as quality, not compliance.
 ### Dependencies
 
 - `typescript` is aliased to `@typescript/typescript6` because typescript-eslint 8.76 requires the
-  JS-based TS ≤6.0 compiler API and hard-rejects the native TS 7 port, which ships no JS API
+  JS-based TS compiler API with a peer bound of `<6.1.0` and hard-rejects the native TS 7 port, which ships no JS API
   (upstream tracking for TS ≥7.1 support: typescript-eslint#10940).
 - `@typescript/native` (typescript@7) stays as the native `tsc` binary that `typecheck` and `build`
-  invoke, matching main's toolchain.
+  invoke, matching main's toolchain. The TS6 package's own `tsc6` bin is intentionally unused.
 
 ---
 
