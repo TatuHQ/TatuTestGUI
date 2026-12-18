@@ -1,3 +1,4 @@
+import { MantineProvider } from "@mantine/core";
 import {
   fireEvent,
   render,
@@ -391,11 +392,13 @@ function Harness({ runId }: { runId: string }) {
 
 function renderDetail(runId = "nightly.json") {
   return render(
-    <AuthProvider>
-      <ProjectProvider>
-        <Harness runId={runId} />
-      </ProjectProvider>
-    </AuthProvider>,
+    <MantineProvider>
+      <AuthProvider>
+        <ProjectProvider>
+          <Harness runId={runId} />
+        </ProjectProvider>
+      </AuthProvider>
+    </MantineProvider>,
   );
 }
 
@@ -1586,11 +1589,13 @@ describe("RunDetail", () => {
     // entity, so a run selected in its place has no document yet: the panel it
     // blanks is the previous run's, which must not stand in for the new one.
     view.rerender(
-      <AuthProvider>
-        <ProjectProvider>
-          <Harness runId="smoke.json" />
-        </ProjectProvider>
-      </AuthProvider>,
+      <MantineProvider>
+        <AuthProvider>
+          <ProjectProvider>
+            <Harness runId="smoke.json" />
+          </ProjectProvider>
+        </AuthProvider>
+      </MantineProvider>,
     );
 
     expect(screen.getByRole("status")).toBeInTheDocument();
