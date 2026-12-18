@@ -1,3 +1,4 @@
+import { Badge, Button, NativeSelect, Table, TextInput } from "@mantine/core";
 import { useEffect, useMemo, useState } from "react";
 import type { TestConfiguration, TestRun } from "../../api/generated/index.js";
 import { apiFetch } from "../../api/client.js";
@@ -29,6 +30,14 @@ interface RunListProps {
   selectedRunId: string | null;
   onSelectRun: (runId: string) => void;
 }
+
+const STATUS_COLOR: Record<string, string> = {
+  passed: "green",
+  failed: "red",
+  blocked: "yellow",
+  untested: "gray",
+  retest: "blue",
+};
 
 const STATUS_SUMMARY: { status: string; label: string }[] = [
   { status: "Passed", label: "passed" },
@@ -230,9 +239,8 @@ export function RunList({ projectId, selectedRunId, onSelectRun }: RunListProps)
     <div className="case-list">
       <div className="case-list__actions">
         <div className="case-list__actions-primary">
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
+          <Button
+            size="sm"
             onClick={() => {
               setCreateError(null);
               setRunOptions(null);
@@ -240,41 +248,34 @@ export function RunList({ projectId, selectedRunId, onSelectRun }: RunListProps)
             }}
           >
             + New Run
-          </button>
-          <label className="run-list__filter">
-            <span className="sr-only">Filter by configuration</span>
-            <select
-              className="run-list__select"
-              value={configurationFilter}
-              onChange={(event) =>
-                setConfigurationFilter(event.target.value)
-              }
-            >
-              <option value="">All configurations</option>
-              {configurationOptions.map((config) => (
-                <option key={config.configId} value={config.configId}>
-                  {config.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <input
-            type="text"
-            className="case-list__search"
+          </Button>
+          <NativeSelect
+            aria-label="Filter by configuration"
+            value={configurationFilter}
+            onChange={(event) =>
+              setConfigurationFilter(event.currentTarget.value)
+            }
+            data={[
+              { value: "", label: "All configurations" },
+              ...configurationOptions.map((config) => ({
+                value: config.configId,
+                label: config.name,
+              })),
+            ]}
+          />
+          <TextInput
             placeholder="Filter by tags…"
             aria-label="Filter runs by tags"
             value={tagFilter}
-            onChange={(event) => setTagFilter(event.target.value)}
+            onChange={(event) => setTagFilter(event.currentTarget.value)}
           />
         </div>
         <div className="case-list__actions-secondary">
-          <input
-            type="search"
-            className="case-list__search"
+          <TextInput
             placeholder="Search runs…"
             aria-label="Search runs"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => setSearch(event.currentTarget.value)}
           />
         </div>
       </div>
@@ -285,8 +286,7 @@ export function RunList({ projectId, selectedRunId, onSelectRun }: RunListProps)
           message={rows.length === 0 ? "No test runs yet" : "No runs match the filters"}
           action={
             rows.length === 0 ? (
-              <button
-                className="btn btn-primary"
+              <Button
                 onClick={() => {
                   setCreateError(null);
                   setRunOptions(null);
@@ -294,12 +294,18 @@ export function RunList({ projectId, selectedRunId, onSelectRun }: RunListProps)
                 }}
               >
                 + New Run
-              </button>
+              </Button>
             ) : undefined
           }
         />
       ) : (
-        <table className="case-table run-table" aria-label="Test runs">
+        <Table
+          className="case-table run-table"
+          aria-label="Test runs"
+          striped
+          highlightOnHover
+          withRowBorders={false}
+        >
           <thead>
             <tr>
               <th className="case-table__th">ID</th>
@@ -333,12 +339,13 @@ export function RunList({ projectId, selectedRunId, onSelectRun }: RunListProps)
                       const count = counts.get(status) ?? 0;
                       if (count === 0) return null;
                       return (
-                        <span
+                        <Badge
                           key={status}
-                          className={`status-badge status-badge--${label}`}
+                          variant="light"
+                          color={STATUS_COLOR[label] ?? "gray"}
                         >
                           {count} {label}
-                        </span>
+                        </Badge>
                       );
                     })}
                   </td>
@@ -349,7 +356,7 @@ export function RunList({ projectId, selectedRunId, onSelectRun }: RunListProps)
               );
             })}
           </tbody>
-        </table>
+        </Table>
       )}
 
       {creating && (

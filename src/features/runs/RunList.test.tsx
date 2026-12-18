@@ -1,3 +1,4 @@
+import { MantineProvider } from "@mantine/core";
 import {
   fireEvent,
   render,
@@ -54,11 +55,13 @@ const SMOKE = {
 
 function renderList(onSelectRun: (id: string) => void = () => {}) {
   return render(
-    <AuthProvider>
-      <ProjectProvider>
-        <RunList projectId="checkout" selectedRunId={null} onSelectRun={onSelectRun} />
-      </ProjectProvider>
-    </AuthProvider>,
+    <MantineProvider>
+      <AuthProvider>
+        <ProjectProvider>
+          <RunList projectId="checkout" selectedRunId={null} onSelectRun={onSelectRun} />
+        </ProjectProvider>
+      </AuthProvider>
+    </MantineProvider>,
   );
 }
 
