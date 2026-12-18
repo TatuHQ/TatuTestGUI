@@ -1,8 +1,9 @@
+import { Button, Group, NavLink, Stack, Text } from "@mantine/core";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../../api/client.js";
 import { readApiError, type ApiErrorInfo } from "../../api/errors.js";
 import { useAuth } from "../../app/AuthProvider.js";
-import { EmptyState } from "../../components/StateViews.js";
+import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/StateViews.js";
 import { Dialog } from "../../app/Dialog.js";
 import { EntityForm, type EntityFormValues } from "../../app/EntityForm.js";
 import { PlayIcon } from "../../components/Icon.js";
@@ -71,19 +72,19 @@ export function RunListPanel({
   };
 
   return (
-    <div className="suite-tree">
-      <div className="suite-tree__header">
-        <h2 className="suite-tree__title">Runs</h2>
-        <button
-          type="button"
-          className="btn btn-icon"
+    <Stack gap="xs">
+      <Group justify="space-between" px="sm" pt="sm">
+        <Text fw={700} size="sm">Runs</Text>
+        <Button
+          size="compact-sm"
+          variant="subtle"
           title="New run"
           aria-label="New run"
           onClick={() => setCreating(true)}
         >
           +
-        </button>
-      </div>
+        </Button>
+      </Group>
 
       {creating && (
         <Dialog title="New run" onClose={() => setCreating(false)}>
@@ -99,34 +100,24 @@ export function RunListPanel({
       )}
 
       {loading ? (
-        <div className="loading" role="status">
-          <div className="loading__spinner" />
-          <span className="sr-only">Loading runs…</span>
-        </div>
+        <LoadingSkeleton rows={4} columns={1} />
       ) : error ? (
-        <p className="suite-tree__error">{error.message}</p>
+        <ErrorState code={error.code} message={error.message} />
       ) : runs.length === 0 ? (
         <EmptyState icon={<PlayIcon />} message="No runs yet" />
       ) : (
-        <div className="suite-tree__nodes" role="tree">
+        <Stack gap={2} px={4}>
           {runs.map((runId) => (
-            <button
+            <NavLink
               key={runId}
-              type="button"
-              className={`suite-tree__node ${
-                selectedRunId === runId ? "suite-tree__node--active" : ""
-              }`}
+              label={runId}
+              leftSection={<PlayIcon />}
+              active={selectedRunId === runId}
               onClick={() => onSelectRun(runId)}
-              role="treeitem"
-            >
-              <span className="suite-tree__icon" aria-hidden="true">
-                <PlayIcon />
-              </span>
-              <span className="suite-tree__label">{runId}</span>
-            </button>
+            />
           ))}
-        </div>
+        </Stack>
       )}
-    </div>
+    </Stack>
   );
 }
