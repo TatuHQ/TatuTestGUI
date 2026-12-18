@@ -81,6 +81,31 @@ Unit and integration tests are part of the test suite, not a separate optional s
 
 ---
 
+## Issue templates and label policy
+
+Issue templates live in `.forgejo/ISSUE_TEMPLATE/` (feature, bug, accessibility,
+agent task, plus `config.yml`) and mirror the shared ticket template in
+`AgentRules/project-management/ticket-template.md`. Every issue — including agent
+tasks — uses that structure so the delivery pipeline can route it.
+
+The shared label vocabulary is defined in
+`AgentRules/project-management/workflow.md`; this repository uses a subset of it:
+
+| Dimension | Labels | Meaning |
+| --- | --- | --- |
+| Team | `team:dev`, `team:qa`, `team:pm`, `team:ux` | Owning discipline; an issue carries at most one. |
+| Complexity | `complexity:S`, `complexity:M`, `complexity:L` | Effort estimate; `L` issues should be split before being worked. |
+| Priority | `priority:P1`, `priority:P2`, `priority:P3` | P1 blocks releases; P3 is backlog. |
+| Status | `agent-ready` | Scoped and unblocked; safe for an agent to pick up. `in-review` is set automatically when a PR opens. |
+
+Rules:
+
+- Do not invent labels outside this vocabulary; raise a ticket against TatuAgentRules instead.
+- An issue is only `agent-ready` when its Definition of Done can be proven with the
+  commands in this file and no decision is left to the agent.
+- Label changes during implementation are allowed only to correct a mistake, never to
+  re-scope work.
+
 ## Documentation
 
 - Keep `README.md` current with the architecture, accessibility target, prerequisites and commands.

@@ -5,9 +5,10 @@ name: Container scan
 # Dockerfile fall back to a filesystem scan, so every repo in the organisation
 # is covered.
 #
-# Trivy runs inside the job container (tatuhq/ci-base ships the binary), so a
-# scan never creates a helper container on the UnRaid host; only docker build
-# and pull touch the daemon.
+# Trivy is installed into the job container from a checksummed upstream release,
+# so the scanner version is explicit in this file and a scan never creates a
+# helper container on the UnRaid host; only docker build and pull touch the
+# daemon.
 #
 # The org policy (see .forgejo/workflows/policy.yml) fails any repo where this
 # file is missing, which is how "scanning is required" is enforced.
@@ -45,6 +46,21 @@ jobs:
               fetch -q --no-tags --depth=1 origin "+$GITHUB_SHA:refs/remotes/origin/job"
           git checkout -q refs/remotes/origin/job
 
+      # The scanner comes from a pinned release, not from the job image: the
+      # version is explicit and checksummed, so a Trivy upgrade is a deliberate
+      # change instead of whatever ci-base happens to carry.
+      - name: Install the pinned Trivy
+        run: |
+          set -eu
+          version=0.77.0
+          base="https://github.com/aquasecurity/trivy/releases/download/v${version}"
+          tarball="trivy_${version}_Linux-64bit.tar.gz"
+          curl -fsSL "$base/$tarball" -o "/tmp/$tarball"
+          curl -fsSL "$base/trivy_${version}_checksums.txt" -o /tmp/trivy.sums
+          (cd /tmp && grep " $tarball$" trivy.sums | sha256sum -c -)
+          tar -xzf "/tmp/$tarball" -C /usr/local/bin trivy
+          trivy --version
+
       - name: Scan the image CI already built, or build it
         run: |
           set -eu
@@ -55,14 +71,18 @@ jobs:
             echo "using .trivyignore from the repository"
           fi
 
+          # The cache volume is shared by every repo on this runner, so two
+          # scans starting together collide on Trivy's cache lock. Serialize
+          # the scan itself (the same way the cargo jobs serialize the registry
+          # lock); the image build above stays parallel.
           scan_image() {
-            trivy image --image-src docker \
+            flock /root/.cache/trivy/.lock trivy image --image-src docker \
               --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 \
               $ignore_args --format table "$1"
           }
 
           if [ ! -f Dockerfile ]; then
-            trivy fs --scanners vuln \
+            flock /root/.cache/trivy/.lock trivy fs --scanners vuln \
               --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 \
               $ignore_args --format table .
             exit 0

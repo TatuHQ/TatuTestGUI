@@ -1,0 +1,9 @@
+# Issue template chooser configuration for this repository.
+# The shared ticket template and workflow live in the organisation-wide rules
+# synced from TatuAgentRules into AgentRules/ — they are the source of truth
+# for ticket structure and the ticket lifecycle.
+blank_issues_enabled: false
+contact_links:
+  - name: Shared ticket template (TatuAgentRules)
+    url: https://github.com/tatuhq/TatuAgentRules
+    about: The canonical ticket-template.md and workflow.md these templates mirror.
