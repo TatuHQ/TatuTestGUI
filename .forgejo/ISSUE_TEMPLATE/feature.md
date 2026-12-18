@@ -3,7 +3,7 @@ name: Feature
 about: New functionality, behaviour, or view change
 title: "[Feature]: "
 labels: enhancement, team:dev
-assignees: ''
+assignees: ""
 ---
 
 <!--

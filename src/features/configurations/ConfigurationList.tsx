@@ -13,7 +13,11 @@ import {
 import { buildConfigurationCreateRequest } from "./configurationRequests.js";
 import { SettingsIcon } from "../../components/Icon.js";
 import { RowBreadcrumb } from "../../components/RowBreadcrumb.js";
-import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/StateViews.js";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+} from "../../components/StateViews.js";
 
 interface ConfigurationListProps {
   projectId: string;
@@ -201,9 +205,7 @@ export function ConfigurationList({
                 <tr
                   key={key}
                   className={`case-table__row ${
-                    selectedConfigId === key
-                      ? "case-table__row--selected"
-                      : ""
+                    selectedConfigId === key ? "case-table__row--selected" : ""
                   }`}
                   onClick={() => onSelectConfiguration(key)}
                 >

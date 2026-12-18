@@ -72,10 +72,10 @@ pin and not a GUI gap.
 
 Creating and listing moved to the project that owns the configuration:
 
-| #54 asked for | Documented operation |
-| --- | --- |
-| `listConfigurations` | `listProjectConfigurations` — `GET /projects/{id}/configurations` |
-| `createConfiguration` | `addProjectConfiguration` — `POST /projects/{id}/configurations` |
+| #54 asked for         | Documented operation                                              |
+| --------------------- | ----------------------------------------------------------------- |
+| `listConfigurations`  | `listProjectConfigurations` — `GET /projects/{id}/configurations` |
+| `createConfiguration` | `addProjectConfiguration` — `POST /projects/{id}/configurations`  |
 
 `src/api/contract.test.ts` records the pairing in `RETIRED_GLOBAL_COLLECTIONS`
 and asserts both halves: the retired operations must stay absent from the
@@ -92,10 +92,10 @@ lists a resource lists it per project.
 The app shell's context bar offers a release and an environment selector. Neither
 can be populated from the contract as it stands:
 
-| Selector | Nearest contract model | What is missing |
-| --- | --- | --- |
-| Release | `Milestone` (`milestoneId`, `name`, `description`, `startDate`, `targetDate`, `status`, `testSuiteIds`, `testRunIds`) | a release field, and any route listing releases |
-| Environment | `TestConfiguration` (`configId`, `name`, `browser`, `os`, `device`, `resolution`) | an environment field, and any route listing environments |
+| Selector    | Nearest contract model                                                                                                | What is missing                                          |
+| ----------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Release     | `Milestone` (`milestoneId`, `name`, `description`, `startDate`, `targetDate`, `status`, `testSuiteIds`, `testRunIds`) | a release field, and any route listing releases          |
+| Environment | `TestConfiguration` (`configId`, `name`, `browser`, `os`, `device`, `resolution`)                                     | an environment field, and any route listing environments |
 
 `src/components/AppShell.tsx` therefore keeps its `RELEASES` and `ENVIRONMENTS`
 placeholders; the two selects hold local state and change nothing else. Deriving a

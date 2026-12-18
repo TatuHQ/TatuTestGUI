@@ -1,5 +1,11 @@
 import { MantineProvider } from "@mantine/core";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { AuthProvider } from "../../app/AuthProvider.js";
 import {
@@ -41,7 +47,11 @@ const COVERAGE = {
   totalCases: 4,
   suites: [
     { suiteId: "smoke.checkout.json", name: "smoke.checkout", caseCount: 3 },
-    { suiteId: "smoke.checkout-copy.json", name: "smoke.checkout", caseCount: 0 },
+    {
+      suiteId: "smoke.checkout-copy.json",
+      name: "smoke.checkout",
+      caseCount: 0,
+    },
   ],
 };
 
@@ -220,13 +230,17 @@ describe("ReportsView", () => {
       if (request.url === "/api/reports/coverage") {
         return jsonResponse(200, COVERAGE);
       }
-      if (request.url === `/api/reports/coverage?projectId=${PROJECT.projectId}`) {
+      if (
+        request.url === `/api/reports/coverage?projectId=${PROJECT.projectId}`
+      ) {
         return jsonResponse(200, SCOPED_COVERAGE);
       }
       if (request.url === "/api/reports/summary") {
         return jsonResponse(200, SUMMARY);
       }
-      if (request.url === `/api/reports/summary?projectId=${PROJECT.projectId}`) {
+      if (
+        request.url === `/api/reports/summary?projectId=${PROJECT.projectId}`
+      ) {
         return jsonResponse(200, SCOPED_SUMMARY);
       }
       throw new Error(`Unexpected request: ${request.method} ${request.url}`);
@@ -267,13 +281,17 @@ describe("ReportsView", () => {
       if (request.url === "/api/reports/coverage") {
         return jsonResponse(200, COVERAGE);
       }
-      if (request.url === `/api/reports/coverage?projectId=${PROJECT.projectId}`) {
+      if (
+        request.url === `/api/reports/coverage?projectId=${PROJECT.projectId}`
+      ) {
         return jsonResponse(200, SCOPED_COVERAGE);
       }
       if (request.url === "/api/reports/summary") {
         return jsonResponse(200, SUMMARY);
       }
-      if (request.url === `/api/reports/summary?projectId=${PROJECT.projectId}`) {
+      if (
+        request.url === `/api/reports/summary?projectId=${PROJECT.projectId}`
+      ) {
         return jsonResponse(200, SUMMARY);
       }
       if (
@@ -351,7 +369,9 @@ describe("ReportsView", () => {
 
     await waitFor(() => expect(configuration).toBeEnabled());
     expect(
-      screen.getByText("Narrows the summary report to the runs that reference it."),
+      screen.getByText(
+        "Narrows the summary report to the runs that reference it.",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -469,11 +489,11 @@ describe("ReportsView", () => {
 
     // #183: three independent reports now announce their own loading.
     expect(screen.getAllByRole("status")).toHaveLength(3);
-    expect(screen.getByText("Loading the coverage report…")).toBeInTheDocument();
-    expect(screen.getByText("Loading the summary report…")).toBeInTheDocument();
     expect(
-      screen.getByText("Loading the latest results…"),
+      screen.getByText("Loading the coverage report…"),
     ).toBeInTheDocument();
+    expect(screen.getByText("Loading the summary report…")).toBeInTheDocument();
+    expect(screen.getByText("Loading the latest results…")).toBeInTheDocument();
   });
 
   it("has no accessibility violations", async () => {
@@ -525,9 +545,9 @@ describe("ReportsView", () => {
     });
     fireEvent.change(milestoneSelect, { target: { value: "v1.0.json" } });
     await waitFor(() => {
-      expect(
-        reportUrls(requests, "summary").at(-1),
-      ).toContain("milestoneId=v1.0.json");
+      expect(reportUrls(requests, "summary").at(-1)).toContain(
+        "milestoneId=v1.0.json",
+      );
     });
 
     fireEvent.change(screen.getByLabelText("From"), {
@@ -572,7 +592,9 @@ describe("ReportsView", () => {
     });
 
     renderView();
-    const latest = await screen.findByRole("region", { name: "Latest results" });
+    const latest = await screen.findByRole("region", {
+      name: "Latest results",
+    });
     const table = within(latest).getByRole("table", {
       name: "Latest result per case",
     });
@@ -580,9 +602,9 @@ describe("ReportsView", () => {
     expect(
       within(table).getByRole("rowheader", { name: "TC-CART-1" }),
     ).toBeInTheDocument();
-    expect(within(table).getByRole("cell", { name: "Passed" })).toHaveTextContent(
-      "Passed",
-    );
+    expect(
+      within(table).getByRole("cell", { name: "Passed" }),
+    ).toHaveTextContent("Passed");
 
     fireEvent.click(
       within(table).getByRole("button", { name: "Open run weekly.json" }),

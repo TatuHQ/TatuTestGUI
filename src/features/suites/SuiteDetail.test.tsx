@@ -9,7 +9,10 @@ import {
 import { useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { AuthProvider } from "../../app/AuthProvider.js";
-import { ProjectProvider, useProjectContext } from "../../app/ProjectContext.js";
+import {
+  ProjectProvider,
+  useProjectContext,
+} from "../../app/ProjectContext.js";
 import {
   errorEnvelope,
   jsonResponse,
@@ -228,7 +231,9 @@ describe("SuiteDetail", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Delete suite" });
     expect(dialog).toHaveTextContent("Login");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Delete suite" }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Delete suite" }),
+    );
 
     await waitFor(() => {
       expect(screen.getByTestId("selection").textContent).toBe("none");
@@ -245,7 +250,10 @@ describe("SuiteDetail", () => {
 
   it("duplicates a suite under a new id and name and selects the copy", async () => {
     const requests = mockApi(({ url, method }) => {
-      if (url === "/api/test_suites/suite-login/duplicate" && method === "POST") {
+      if (
+        url === "/api/test_suites/suite-login/duplicate" &&
+        method === "POST"
+      ) {
         return jsonResponse(201, {
           message: "Suite duplicated",
           id: "suite-login-copy.json",
@@ -297,7 +305,10 @@ describe("SuiteDetail", () => {
 
   it("leaves an id that already ends in .json alone", async () => {
     const requests = mockApi(({ url, method }) => {
-      if (url === "/api/test_suites/suite-login/duplicate" && method === "POST") {
+      if (
+        url === "/api/test_suites/suite-login/duplicate" &&
+        method === "POST"
+      ) {
         return jsonResponse(201, {
           message: "Suite duplicated",
           id: "suite-login-copy.json",
@@ -360,9 +371,9 @@ describe("SuiteDetail", () => {
     expect(
       screen.getByRole("dialog", { name: "Duplicate suite" }),
     ).toBeInTheDocument();
-    expect(requests.filter((request) => request.method === "POST")).toHaveLength(
-      0,
-    );
+    expect(
+      requests.filter((request) => request.method === "POST"),
+    ).toHaveLength(0);
 
     fireEvent.change(idField, { target: { value: "team-copy.json" } });
     expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
@@ -374,7 +385,10 @@ describe("SuiteDetail", () => {
 
   it("omits both optional duplicate fields when they are left blank", async () => {
     const requests = mockApi(({ url, method }) => {
-      if (url === "/api/test_suites/suite-login/duplicate" && method === "POST") {
+      if (
+        url === "/api/test_suites/suite-login/duplicate" &&
+        method === "POST"
+      ) {
         return jsonResponse(201, {
           message: "Suite duplicated",
           id: "suite-login-copy.json",
@@ -414,7 +428,9 @@ describe("SuiteDetail", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 
     const dialog = await screen.findByRole("dialog", { name: "Delete suite" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Delete suite" }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Delete suite" }),
+    );
 
     const alert = await within(dialog).findByRole("alert");
     expect(alert).toHaveTextContent("conflict");
@@ -426,7 +442,10 @@ describe("SuiteDetail", () => {
 
   it("shows the API error envelope and keeps the dialog open when duplication is rejected", async () => {
     mockApi(({ url, method }) => {
-      if (url === "/api/test_suites/suite-login/duplicate" && method === "POST") {
+      if (
+        url === "/api/test_suites/suite-login/duplicate" &&
+        method === "POST"
+      ) {
         return errorEnvelope(400, "invalid_request", "Invalid request");
       }
       return suiteReader()({ url, method } as RecordedRequest);

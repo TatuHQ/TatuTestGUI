@@ -28,9 +28,7 @@ import { MilestoneList } from "../features/milestones/MilestoneList.js";
 import { MilestoneListPanel } from "../features/milestones/MilestoneListPanel.js";
 import { MilestoneDetail } from "../features/milestones/MilestoneDetail.js";
 import { ConfigurationList } from "../features/configurations/ConfigurationList.js";
-import {
-  ConfigurationListPanel,
-} from "../features/configurations/ConfigurationListPanel.js";
+import { ConfigurationListPanel } from "../features/configurations/ConfigurationListPanel.js";
 import { ConfigurationDetail } from "../features/configurations/ConfigurationDetail.js";
 import { ReportsView } from "../features/reports/ReportsView.js";
 import { GlobalSearch } from "./GlobalSearch.js";
@@ -44,12 +42,7 @@ import {
 } from "../components/Icon.js";
 
 type ModuleId =
-  | "dashboard"
-  | "cases"
-  | "runs"
-  | "milestones"
-  | "configurations"
-  | "reports";
+  "dashboard" | "cases" | "runs" | "milestones" | "configurations" | "reports";
 
 const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: ChartIcon },
@@ -64,12 +57,8 @@ const MODULE_SET = new Set<string>(NAV_ITEMS.map((item) => item.id));
 
 function ShellV3Content() {
   const { username, logout } = useAuth();
-  const {
-    selectedProjectId,
-    setSelectedProjectId,
-    selection,
-    setSelection,
-  } = useProjectContext();
+  const { selectedProjectId, setSelectedProjectId, selection, setSelection } =
+    useProjectContext();
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -145,7 +134,11 @@ function ShellV3Content() {
             projectId={selectedProjectId}
             selectedRunId={selection?.type === "run" ? selection.id : null}
             onSelectRun={(runId) =>
-              setSelection({ type: "run", id: runId, projectId: selectedProjectId })
+              setSelection({
+                type: "run",
+                id: runId,
+                projectId: selectedProjectId,
+              })
             }
           />
         );
@@ -203,9 +196,13 @@ function ShellV3Content() {
           <SuiteDetail suiteId={selection.id} projectId={selection.projectId} />
         );
       case "case":
-        return <CaseDetail caseId={selection.id} projectId={selection.projectId} />;
+        return (
+          <CaseDetail caseId={selection.id} projectId={selection.projectId} />
+        );
       case "run":
-        return <RunDetail runId={selection.id} projectId={selection.projectId} />;
+        return (
+          <RunDetail runId={selection.id} projectId={selection.projectId} />
+        );
       case "milestone":
         return (
           <MilestoneDetail
@@ -254,7 +251,11 @@ function ShellV3Content() {
             projectId={selectedProjectId}
             selectedRunId={selection?.type === "run" ? selection.id : null}
             onSelectRun={(runId) =>
-              setSelection({ type: "run", id: runId, projectId: selectedProjectId })
+              setSelection({
+                type: "run",
+                id: runId,
+                projectId: selectedProjectId,
+              })
             }
           />
         );
@@ -300,7 +301,11 @@ function ShellV3Content() {
   return (
     <AppShell
       header={{ height: 60 }}
-      navbar={{ width: 250, breakpoint: "sm", collapsed: { mobile: !sidebarOpen } }}
+      navbar={{
+        width: 250,
+        breakpoint: "sm",
+        collapsed: { mobile: !sidebarOpen },
+      }}
       padding={0}
     >
       <AppShell.Header>

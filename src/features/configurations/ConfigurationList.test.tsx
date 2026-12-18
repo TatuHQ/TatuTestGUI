@@ -1,10 +1,5 @@
 import { MantineProvider } from "@mantine/core";
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { jsonResponse, mockApi, resetTestApi } from "../../test-utils.js";
 import { AuthProvider } from "../../app/AuthProvider.js";
@@ -59,9 +54,7 @@ describe("ConfigurationList", () => {
     mockConfigsApi();
     renderList();
 
-    await waitFor(() =>
-      expect(screen.getAllByRole("row")).toHaveLength(2),
-    );
+    await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(2));
     // The ID column shows the key the project lists it under, not the
     // document's own `configId`.
     expect(screen.getByText("chrome.json")).toBeInTheDocument();
@@ -91,7 +84,9 @@ describe("ConfigurationList", () => {
     });
     renderList();
 
-    expect(await screen.findByText("No configurations yet")).toBeInTheDocument();
+    expect(
+      await screen.findByText("No configurations yet"),
+    ).toBeInTheDocument();
     expect(
       screen.getAllByRole("button", { name: "+ New Configuration" }).length,
     ).toBeGreaterThan(0);

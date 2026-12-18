@@ -25,5 +25,6 @@ if (typeof globalThis.ResizeObserver === "undefined") {
     unobserve() {}
     disconnect() {}
   }
-  globalThis.ResizeObserver = ResizeObserver as unknown as typeof ResizeObserver;
+  globalThis.ResizeObserver =
+    ResizeObserver as unknown as typeof ResizeObserver;
 }

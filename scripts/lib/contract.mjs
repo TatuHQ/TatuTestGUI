@@ -2,29 +2,33 @@
 // the single source of truth the generated client is built from, so its provenance
 // is recorded in `api/contract.lock.json` and verified before every generation.
 
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-export const REPO_ROOT = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
-export const CONTRACT_PATH = path.join(REPO_ROOT, 'api', 'openapi.json');
-export const LOCK_PATH = path.join(REPO_ROOT, 'api', 'contract.lock.json');
-export const GENERATED_DIR = path.join(REPO_ROOT, 'src', 'api', 'generated');
+export const REPO_ROOT = path.resolve(
+  fileURLToPath(new URL("../..", import.meta.url)),
+);
+export const CONTRACT_PATH = path.join(REPO_ROOT, "api", "openapi.json");
+export const LOCK_PATH = path.join(REPO_ROOT, "api", "contract.lock.json");
+export const GENERATED_DIR = path.join(REPO_ROOT, "src", "api", "generated");
 
 export function sha256(value) {
-  return createHash('sha256').update(value).digest('hex');
+  return createHash("sha256").update(value).digest("hex");
 }
 
 export function readLock() {
-  return JSON.parse(readFileSync(LOCK_PATH, 'utf8'));
+  return JSON.parse(readFileSync(LOCK_PATH, "utf8"));
 }
 
 export function countOperations(spec) {
   return Object.values(spec.paths ?? {}).reduce(
     (total, pathItem) =>
       total +
-      Object.keys(pathItem).filter((key) => key !== 'parameters' && key !== 'summary').length,
+      Object.keys(pathItem).filter(
+        (key) => key !== "parameters" && key !== "summary",
+      ).length,
     0,
   );
 }
@@ -46,11 +50,11 @@ export function verifyContract() {
         `  expected sha256 ${lock.sha256}`,
         `  actual   sha256 ${digest}`,
         `Run \`npm run sync:openapi\` to refresh both the spec and the lockfile.`,
-      ].join('\n'),
+      ].join("\n"),
     );
   }
 
-  const spec = JSON.parse(raw.toString('utf8'));
+  const spec = JSON.parse(raw.toString("utf8"));
   const operations = countOperations(spec);
 
   if (spec.openapi !== lock.openapi) {

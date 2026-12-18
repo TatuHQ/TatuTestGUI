@@ -14,7 +14,11 @@ interface IconProps extends Omit<SVGProps<SVGSVGElement>, "title"> {
   title?: string;
 }
 
-function Svg({ title, children, ...rest }: IconProps & { children: ReactNode }) {
+function Svg({
+  title,
+  children,
+  ...rest
+}: IconProps & { children: ReactNode }) {
   const labelled = title !== undefined && title.length > 0;
   return (
     <svg

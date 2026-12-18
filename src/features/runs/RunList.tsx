@@ -16,7 +16,11 @@ import {
 } from "./runSelection.js";
 import { PlayIcon } from "../../components/Icon.js";
 import { RowBreadcrumb } from "../../components/RowBreadcrumb.js";
-import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/StateViews.js";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+} from "../../components/StateViews.js";
 
 interface RunRow {
   /** The listing key: a run document need not carry a `testRunId`. */
@@ -58,11 +62,16 @@ function statusCounts(run: TestRun): Map<string, number> {
   const untested = (run.testCases ?? []).filter(
     (testCase) => !recorded.has(testCase.testCaseId),
   ).length;
-  if (untested > 0) counts.set("Untested", (counts.get("Untested") ?? 0) + untested);
+  if (untested > 0)
+    counts.set("Untested", (counts.get("Untested") ?? 0) + untested);
   return counts;
 }
 
-export function RunList({ projectId, selectedRunId, onSelectRun }: RunListProps) {
+export function RunList({
+  projectId,
+  selectedRunId,
+  onSelectRun,
+}: RunListProps) {
   const { client } = useAuth();
   const { refreshProjects, announce } = useProjectContext();
   const [rows, setRows] = useState<RunRow[]>([]);
@@ -77,7 +86,9 @@ export function RunList({ projectId, selectedRunId, onSelectRun }: RunListProps)
   const [creating, setCreating] = useState(false);
   const [createBusy, setCreateBusy] = useState(false);
   const [createError, setCreateError] = useState<ApiErrorInfo | null>(null);
-  const [runOptions, setRunOptions] = useState<RunSelectionOptions | null>(null);
+  const [runOptions, setRunOptions] = useState<RunSelectionOptions | null>(
+    null,
+  );
   const [optionsLoading, setOptionsLoading] = useState(false);
   const [optionsError, setOptionsError] = useState<ApiErrorInfo | null>(null);
   const [projectName, setProjectName] = useState(projectId);
@@ -103,7 +114,9 @@ export function RunList({ projectId, selectedRunId, onSelectRun }: RunListProps)
       .then(async (ids) => {
         const loaded = await Promise.all(
           ids.map(async (id) => {
-            const run = await apiFetch(() => client.testRuns.getTestRun({ id }));
+            const run = await apiFetch(() =>
+              client.testRuns.getTestRun({ id }),
+            );
             return { id, name: run.name ?? id, run };
           }),
         );
@@ -283,7 +296,9 @@ export function RunList({ projectId, selectedRunId, onSelectRun }: RunListProps)
       {visible.length === 0 ? (
         <EmptyState
           icon={<PlayIcon />}
-          message={rows.length === 0 ? "No test runs yet" : "No runs match the filters"}
+          message={
+            rows.length === 0 ? "No test runs yet" : "No runs match the filters"
+          }
           action={
             rows.length === 0 ? (
               <Button
@@ -364,7 +379,10 @@ export function RunList({ projectId, selectedRunId, onSelectRun }: RunListProps)
           {optionsLoading ? (
             <LoadingSkeleton rows={3} columns={1} />
           ) : optionsError ? (
-            <ErrorState code={optionsError.code} message={optionsError.message} />
+            <ErrorState
+              code={optionsError.code}
+              message={optionsError.message}
+            />
           ) : runOptions ? (
             <RunForm
               submitLabel="Create run"

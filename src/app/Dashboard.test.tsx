@@ -4,7 +4,12 @@ import { MantineProvider } from "@mantine/core";
 import { Dashboard } from "./Dashboard.js";
 import { AuthProvider } from "./AuthProvider.js";
 import { ProjectProvider } from "./ProjectContext.js";
-import { mockApi, jsonResponse, resetTestApi, bearerToken } from "../test-utils.js";
+import {
+  mockApi,
+  jsonResponse,
+  resetTestApi,
+  bearerToken,
+} from "../test-utils.js";
 import { setRefreshToken } from "../api/client.js";
 import type { Project } from "../api/generated/models/Project.js";
 
@@ -22,7 +27,12 @@ const PAYMENTS: Project = {
   tags: ["regression", "payments"],
 };
 
-const SESSION = { accessToken: "access-1", refreshToken: "refresh-2", tokenType: "Bearer", expiresIn: 900 };
+const SESSION = {
+  accessToken: "access-1",
+  refreshToken: "refresh-2",
+  tokenType: "Bearer",
+  expiresIn: 900,
+};
 
 const ACCOUNT = { id: "u1", username: "admin", systemAdmin: true, roles: {} };
 
@@ -58,10 +68,16 @@ function setupApi() {
     if (request.url === "/api/projects" && request.method === "GET") {
       return jsonResponse(200, [CHECKOUT.projectId, PAYMENTS.projectId]);
     }
-    if (request.url === "/api/projects/checkout.json" && request.method === "GET") {
+    if (
+      request.url === "/api/projects/checkout.json" &&
+      request.method === "GET"
+    ) {
       return jsonResponse(200, CHECKOUT);
     }
-    if (request.url === "/api/projects/payments.json" && request.method === "GET") {
+    if (
+      request.url === "/api/projects/payments.json" &&
+      request.method === "GET"
+    ) {
       return jsonResponse(200, PAYMENTS);
     }
     throw new Error(`Unexpected request: ${request.method} ${request.url}`);
@@ -126,7 +142,9 @@ describe("Dashboard", () => {
     const onNavigate = vi.fn();
     renderDashboard(onNavigate);
     await screen.findByText("Payments");
-    const request = requests.find((recorded) => recorded.url === "/api/projects");
+    const request = requests.find(
+      (recorded) => recorded.url === "/api/projects",
+    );
     expect(request).toBeDefined();
     expect(bearerToken(request!)).toBeTruthy();
   });

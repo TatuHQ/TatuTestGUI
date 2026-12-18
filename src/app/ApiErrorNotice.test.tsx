@@ -10,7 +10,9 @@ describe("ApiErrorNotice", () => {
   });
 
   it("shows both code and message when code is set", () => {
-    render(<ApiErrorNotice error={{ code: "invalid_id", message: "Bad id" }} />);
+    render(
+      <ApiErrorNotice error={{ code: "invalid_id", message: "Bad id" }} />,
+    );
 
     expect(screen.getByText("invalid_id")).toBeDefined();
     expect(screen.getByText("Bad id")).toBeDefined();

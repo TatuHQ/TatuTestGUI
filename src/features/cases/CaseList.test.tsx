@@ -13,11 +13,7 @@ import {
   ProjectProvider,
   useProjectContext,
 } from "../../app/ProjectContext.js";
-import {
-  jsonResponse,
-  mockApi,
-  resetTestApi,
-} from "../../test-utils.js";
+import { jsonResponse, mockApi, resetTestApi } from "../../test-utils.js";
 import { CaseList } from "./CaseList.js";
 
 const CART: TestCase = {
@@ -40,9 +36,7 @@ const PROJECT = {
   projectId: "checkout",
   name: "Checkout",
   testCases: [DIRECT],
-  testSuites: [
-    { suiteId: "smoke.checkout", name: "Smoke", testCases: [CART] },
-  ],
+  testSuites: [{ suiteId: "smoke.checkout", name: "Smoke", testCases: [CART] }],
 };
 
 function Harness({
@@ -66,11 +60,13 @@ function Harness({
   );
 }
 
-function renderList(props: {
-  suiteFilter?: string | null;
-  onSelectCase?: (id: string) => void;
-  onCreateRun?: () => void;
-} = {}) {
+function renderList(
+  props: {
+    suiteFilter?: string | null;
+    onSelectCase?: (id: string) => void;
+    onCreateRun?: () => void;
+  } = {},
+) {
   const onSelectCase = props.onSelectCase ?? (() => {});
   const onCreateRun = props.onCreateRun ?? (() => {});
   return render(
@@ -135,7 +131,10 @@ function mockListApi() {
     if (url === "/api/projects/checkout/test_runs" && method === "GET") {
       return jsonResponse(200, ["nightly.json"]);
     }
-    if (url === "/api/reports/last-results?projectId=checkout" && method === "GET") {
+    if (
+      url === "/api/reports/last-results?projectId=checkout" &&
+      method === "GET"
+    ) {
       return jsonResponse(200, {
         projectId: "checkout",
         cases: [
@@ -204,7 +203,9 @@ describe("CaseList", () => {
     expect(
       screen.getByRole("button", { name: "Create test run" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "+ New Case" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "+ New Case" }),
+    ).toBeInTheDocument();
 
     // The ID column carries the identifier and the parent path; the version
     // rides beside the title so the revision a run pins is visible (#162).
@@ -218,9 +219,8 @@ describe("CaseList", () => {
     // a fabricated Untested.
     expect(screen.getByText("Failed")).toBeInTheDocument();
     expect(
-      within(screen.getByRole("grid", { name: "Test cases" })).getAllByText(
-        "—",
-      ).length,
+      within(screen.getByRole("grid", { name: "Test cases" })).getAllByText("—")
+        .length,
     ).toBeGreaterThanOrEqual(1);
 
     // Selecting a row reports the case to the shell.
@@ -260,7 +260,9 @@ describe("CaseList", () => {
       "case-list__crumb--current",
     );
     await waitFor(() => expect(rows()).toHaveLength(2));
-    expect(screen.queryByText("Reach the checkout page")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Reach the checkout page"),
+    ).not.toBeInTheDocument();
   });
 
   it("shows only project-level cases for the direct scope", async () => {
@@ -283,7 +285,9 @@ describe("CaseList", () => {
     });
     expect(rows()).toHaveLength(2);
     expect(screen.getByText("Add an item to the cart")).toBeInTheDocument();
-    expect(screen.queryByText("Reach the checkout page")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Reach the checkout page"),
+    ).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Search cases"), {
       target: { value: "nothing matches" },
@@ -291,9 +295,9 @@ describe("CaseList", () => {
     expect(
       screen.getByText("No test cases match the search"),
     ).toBeInTheDocument();
-    expect(
-      requests.filter((request) => request.method !== "GET"),
-    ).toHaveLength(0);
+    expect(requests.filter((request) => request.method !== "GET")).toHaveLength(
+      0,
+    );
   });
 
   it("creates a case through the project composition route", async () => {
@@ -351,9 +355,7 @@ describe("CaseList", () => {
       ).toHaveLength(1);
     });
     expect(state.cases[0]?.tags).toEqual(["smoke", "regression"]);
-    expect(
-      await screen.findByText(/Tagged 1 of 1 cases/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Tagged 1 of 1 cases/)).toBeInTheDocument();
   });
 
   it("select all checks every visible row and clear empties the toolbar", async () => {
@@ -437,7 +439,9 @@ describe("CaseList", () => {
     resetTestApi();
 
     mockApi(() =>
-      jsonResponse(404, { error: { code: "not_found", message: "no project" } }),
+      jsonResponse(404, {
+        error: { code: "not_found", message: "no project" },
+      }),
     );
     renderList();
     const alert = await screen.findByRole("alert");
@@ -469,7 +473,10 @@ describe("CaseList", () => {
           ],
         });
       }
-      if (url === "/api/reports/last-results?projectId=checkout" && method === "GET") {
+      if (
+        url === "/api/reports/last-results?projectId=checkout" &&
+        method === "GET"
+      ) {
         return jsonResponse(500, {
           error: { code: "internal", message: "report offline" },
         });
@@ -508,9 +515,7 @@ describe("CaseList", () => {
     // The second report read picks up the recorded status: the store flips
     // TC-CART-1 to Passed when the record POST lands, and the report answers
     // from the same store.
-    await waitFor(() =>
-      expect(screen.getByText("Passed")).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByText("Passed")).toBeInTheDocument());
   });
 
   it("has no accessibility violations on the populated table", async () => {

@@ -1,15 +1,15 @@
 import { Button, Table, TextInput } from "@mantine/core";
 import { useEffect, useState } from "react";
-import type { Milestone, MilestoneProgress } from "../../api/generated/index.js";
+import type {
+  Milestone,
+  MilestoneProgress,
+} from "../../api/generated/index.js";
 import { apiFetch } from "../../api/client.js";
 import { readApiError, type ApiErrorInfo } from "../../api/errors.js";
 import { useAuth } from "../../app/AuthProvider.js";
 import { useProjectContext } from "../../app/ProjectContext.js";
 import { Dialog } from "../../app/Dialog.js";
-import {
-  MilestoneForm,
-  type MilestoneFormValues,
-} from "./MilestoneForm.js";
+import { MilestoneForm, type MilestoneFormValues } from "./MilestoneForm.js";
 import {
   buildMilestoneCreateRequest,
   buildMilestoneSelectionOptions,
@@ -17,7 +17,11 @@ import {
 } from "./milestoneSelection.js";
 import { TargetIcon } from "../../components/Icon.js";
 import { RowBreadcrumb } from "../../components/RowBreadcrumb.js";
-import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/StateViews.js";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+} from "../../components/StateViews.js";
 import { ProgressBar } from "../../components/ProgressBar.js";
 
 interface MilestoneRow {
@@ -55,7 +59,9 @@ export function MilestoneList({
   const [creating, setCreating] = useState(false);
   const [createBusy, setCreateBusy] = useState(false);
   const [createError, setCreateError] = useState<ApiErrorInfo | null>(null);
-  const [options, setOptions] = useState<MilestoneSelectionOptions | null>(null);
+  const [options, setOptions] = useState<MilestoneSelectionOptions | null>(
+    null,
+  );
   const [optionsLoading, setOptionsLoading] = useState(false);
   const [optionsError, setOptionsError] = useState<ApiErrorInfo | null>(null);
   const [projectName, setProjectName] = useState(projectId);
@@ -225,7 +231,11 @@ export function MilestoneList({
       {visible.length === 0 ? (
         <EmptyState
           icon={<TargetIcon />}
-          message={rows.length === 0 ? "No milestones yet" : "No milestones match the search"}
+          message={
+            rows.length === 0
+              ? "No milestones yet"
+              : "No milestones match the search"
+          }
           action={
             rows.length === 0 ? (
               <Button
@@ -272,13 +282,11 @@ export function MilestoneList({
                   <RowBreadcrumb projectName={projectName} />
                 </td>
                 <td className="case-table__td">{row.milestone.name}</td>
-                <td className="case-table__td">{row.milestone.status ?? "—"}</td>
                 <td className="case-table__td">
-                  {row.progress ? (
-                    <ProgressBar progress={row.progress} />
-                  ) : (
-                    "—"
-                  )}
+                  {row.milestone.status ?? "—"}
+                </td>
+                <td className="case-table__td">
+                  {row.progress ? <ProgressBar progress={row.progress} /> : "—"}
                 </td>
               </tr>
             ))}
@@ -291,7 +299,10 @@ export function MilestoneList({
           {optionsLoading ? (
             <LoadingSkeleton rows={3} columns={1} />
           ) : optionsError ? (
-            <ErrorState code={optionsError.code} message={optionsError.message} />
+            <ErrorState
+              code={optionsError.code}
+              message={optionsError.message}
+            />
           ) : options ? (
             <MilestoneForm
               submitLabel="Create milestone"

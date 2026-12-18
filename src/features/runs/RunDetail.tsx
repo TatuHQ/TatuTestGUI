@@ -47,9 +47,9 @@ export function RunDetail({
   const { setSelection, refreshProjects, announce } = useProjectContext();
   const fieldId = useId();
   const [run, setRun] = useState<TestRun | null>(null);
-  const [configurations, setConfigurations] = useState<TestConfiguration[] | null>(
-    null,
-  );
+  const [configurations, setConfigurations] = useState<
+    TestConfiguration[] | null
+  >(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiErrorInfo | null>(null);
   const [mode, setMode] = useState<Mode>("view");
@@ -150,7 +150,9 @@ export function RunDetail({
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setActionError(readApiError(err, "Failed to load the project's cases and suites"));
+          setActionError(
+            readApiError(err, "Failed to load the project's cases and suites"),
+          );
         }
       });
     return () => {
@@ -468,9 +470,7 @@ export function RunDetail({
     testCaseId: string,
     status: ResultStatus,
   ): Promise<void> => {
-    const row = buildResultRows(run).find(
-      (r) => r.testCaseId === testCaseId,
-    );
+    const row = buildResultRows(run).find((r) => r.testCaseId === testCaseId);
     setBusy(true);
     setActionError(null);
     try {
@@ -650,183 +650,198 @@ export function RunDetail({
               <Tabs.Tab value="import">Import</Tabs.Tab>
             </Tabs.List>
             <Tabs.Panel value={activeTab}>
-
-          {activeTab === "cases" && (
-            <>
-              {run.timestamp && (
-                <div className="detail-field">
-                  <div className="detail-field__label">Timestamp</div>
-                  <div className="detail-field__value">
-                    {formatTimestamp(run.timestamp)}
-                  </div>
-                </div>
-              )}
-
-              {run.tags && run.tags.length > 0 && (
-                <div className="detail-field">
-                  <div className="detail-field__label">Tags</div>
-                  <div className="tag-list">
-                    {run.tags.map((tag) => (
-                      <span key={tag} className="tag">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <RunConfigurationsSection
-                runConfigurations={run.configurations ?? []}
-                availableConfigurations={configurations ?? []}
-                homeProjectId={homeProjectId}
-                linkConfigId={linkConfigId}
-                onLinkConfigIdChange={setLinkConfigId}
-                onLink={linkConfiguration}
-                onUnlink={unlinkConfiguration}
-                busy={busy}
-                loading={optionsLoading}
-              />
-
-              {run.projects && run.projects.length > 0 && (
-                <div className="detail-field">
-                  <div className="detail-field__label">
-                    Projects ({run.projects.length})
-                  </div>
-                  <ul className="entity-list">
-                    {run.projects.map((p) => (
-                      <li key={p.projectId} className="entity-list__item">
-                        <span className="entity-list__name">{p.name}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {run.testSuites && run.testSuites.length > 0 && (
-                <div className="detail-field">
-                  <div className="detail-field__label">
-                    Suites ({run.testSuites.length})
-                  </div>
-                  <ul className="entity-list">
-                    {run.testSuites.map((s) => (
-                      <li key={s.suiteId} className="entity-list__item">
-                        <span className="entity-list__name">{s.name}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {homeProjectId && (
-                <RunMembershipSection
-                  projectCaseIds={projectCaseIds}
-                  projectSuiteIds={projectSuiteIds}
-                  heldCaseIds={new Set<string>([
-                    ...(run.testCases ?? []).map((entry) => entry.testCaseId ?? ""),
-                    ...(run.results ?? []).map((entry) => entry.testCaseId ?? ""),
-                  ])}
-                  heldSuiteIds={new Set(
-                    (run.testSuites ?? []).map((entry) => entry.suiteId ?? ""),
+              {activeTab === "cases" && (
+                <>
+                  {run.timestamp && (
+                    <div className="detail-field">
+                      <div className="detail-field__label">Timestamp</div>
+                      <div className="detail-field__value">
+                        {formatTimestamp(run.timestamp)}
+                      </div>
+                    </div>
                   )}
-                  addCaseId={addCaseId}
-                  addSuiteId={addSuiteId}
-                  onAddCaseIdChange={setAddCaseId}
-                  onAddSuiteIdChange={setAddSuiteId}
-                  onAddCase={addCaseToRun}
-                  onAddSuite={addSuiteToRun}
-                  busy={busy || mode !== "view"}
-                />
-              )}
 
-              {rows.length > 0 && (
-                <div className="detail-field">
-                  <div className="detail-field__label">
-                    Results ({rows.length})
-                  </div>
-                  <Table
-                    className="data-table"
-                    striped
-                    highlightOnHover
-                    withRowBorders={false}
-                  >
-                    <caption className="sr-only">
-                      Results by test case. Choose a status to record it for
-                      the case; open a result to edit its comment, duration and
-                      defects.
-                    </caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Case ID</th>
-                        <th scope="col">Title</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Comment</th>
-                        <th scope="col">Duration</th>
-                        <th scope="col">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((row) => {
-                        return (
-                          <tr key={row.testCaseId}>
-                            <td className="data-table__id">{row.testCaseId}</td>
-                            <td>{row.title ?? "—"}</td>
-                            <td>
-                              {
-                                !(RESULT_STATUSES as readonly string[]).includes(
-                                  row.status,
-                                ) ? (
-                                  // A status outside the recorded five — storage
-                                  // a hand-edit reaches — is shown as it stands,
-                                  // and only the dialog can change it.
-                                  <span
-                                    className={`status-badge status-badge--${row.status.toLowerCase()}`}
-                                  >
-                                    {row.status}
-                                  </span>
-                              ) : (
-                                <NativeSelect
-                                  aria-label={`Status for ${row.testCaseId}`}
-                                  value={row.status}
-                                  disabled={busy}
-                                  onChange={(event) => {
-                                    void setRowStatus(
-                                      row.testCaseId,
-                                      event.currentTarget.value as ResultStatus,
-                                    );
-                                  }}
-                                  data={RESULT_STATUSES.map((status) => ({
-                                    value: status,
-                                    label: status,
-                                  }))}
-                                />
-                              )}
-                            </td>
-                            <td>{row.result?.notes ?? "—"}</td>
-                            <td>{formatDuration(row.result?.durationMs)}</td>
-                            <td>
-                              <Button
-                                size="compact-xs"
-                                variant="subtle"
-                                onClick={() => startResult(row.testCaseId)}
-                              >
-                                {row.result ? "Edit result" : "Record result"}
-                              </Button>
-                            </td>
+                  {run.tags && run.tags.length > 0 && (
+                    <div className="detail-field">
+                      <div className="detail-field__label">Tags</div>
+                      <div className="tag-list">
+                        {run.tags.map((tag) => (
+                          <span key={tag} className="tag">
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <RunConfigurationsSection
+                    runConfigurations={run.configurations ?? []}
+                    availableConfigurations={configurations ?? []}
+                    homeProjectId={homeProjectId}
+                    linkConfigId={linkConfigId}
+                    onLinkConfigIdChange={setLinkConfigId}
+                    onLink={linkConfiguration}
+                    onUnlink={unlinkConfiguration}
+                    busy={busy}
+                    loading={optionsLoading}
+                  />
+
+                  {run.projects && run.projects.length > 0 && (
+                    <div className="detail-field">
+                      <div className="detail-field__label">
+                        Projects ({run.projects.length})
+                      </div>
+                      <ul className="entity-list">
+                        {run.projects.map((p) => (
+                          <li key={p.projectId} className="entity-list__item">
+                            <span className="entity-list__name">{p.name}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {run.testSuites && run.testSuites.length > 0 && (
+                    <div className="detail-field">
+                      <div className="detail-field__label">
+                        Suites ({run.testSuites.length})
+                      </div>
+                      <ul className="entity-list">
+                        {run.testSuites.map((s) => (
+                          <li key={s.suiteId} className="entity-list__item">
+                            <span className="entity-list__name">{s.name}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {homeProjectId && (
+                    <RunMembershipSection
+                      projectCaseIds={projectCaseIds}
+                      projectSuiteIds={projectSuiteIds}
+                      heldCaseIds={
+                        new Set<string>([
+                          ...(run.testCases ?? []).map(
+                            (entry) => entry.testCaseId ?? "",
+                          ),
+                          ...(run.results ?? []).map(
+                            (entry) => entry.testCaseId ?? "",
+                          ),
+                        ])
+                      }
+                      heldSuiteIds={
+                        new Set(
+                          (run.testSuites ?? []).map(
+                            (entry) => entry.suiteId ?? "",
+                          ),
+                        )
+                      }
+                      addCaseId={addCaseId}
+                      addSuiteId={addSuiteId}
+                      onAddCaseIdChange={setAddCaseId}
+                      onAddSuiteIdChange={setAddSuiteId}
+                      onAddCase={addCaseToRun}
+                      onAddSuite={addSuiteToRun}
+                      busy={busy || mode !== "view"}
+                    />
+                  )}
+
+                  {rows.length > 0 && (
+                    <div className="detail-field">
+                      <div className="detail-field__label">
+                        Results ({rows.length})
+                      </div>
+                      <Table
+                        className="data-table"
+                        striped
+                        highlightOnHover
+                        withRowBorders={false}
+                      >
+                        <caption className="sr-only">
+                          Results by test case. Choose a status to record it for
+                          the case; open a result to edit its comment, duration
+                          and defects.
+                        </caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Case ID</th>
+                            <th scope="col">Title</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Comment</th>
+                            <th scope="col">Duration</th>
+                            <th scope="col">Actions</th>
                           </tr>
-                        );
-                      })}
-                    </tbody>
-                  </Table>
-                </div>
+                        </thead>
+                        <tbody>
+                          {rows.map((row) => {
+                            return (
+                              <tr key={row.testCaseId}>
+                                <td className="data-table__id">
+                                  {row.testCaseId}
+                                </td>
+                                <td>{row.title ?? "—"}</td>
+                                <td>
+                                  {!(
+                                    RESULT_STATUSES as readonly string[]
+                                  ).includes(row.status) ? (
+                                    // A status outside the recorded five — storage
+                                    // a hand-edit reaches — is shown as it stands,
+                                    // and only the dialog can change it.
+                                    <span
+                                      className={`status-badge status-badge--${row.status.toLowerCase()}`}
+                                    >
+                                      {row.status}
+                                    </span>
+                                  ) : (
+                                    <NativeSelect
+                                      aria-label={`Status for ${row.testCaseId}`}
+                                      value={row.status}
+                                      disabled={busy}
+                                      onChange={(event) => {
+                                        void setRowStatus(
+                                          row.testCaseId,
+                                          event.currentTarget
+                                            .value as ResultStatus,
+                                        );
+                                      }}
+                                      data={RESULT_STATUSES.map((status) => ({
+                                        value: status,
+                                        label: status,
+                                      }))}
+                                    />
+                                  )}
+                                </td>
+                                <td>{row.result?.notes ?? "—"}</td>
+                                <td>
+                                  {formatDuration(row.result?.durationMs)}
+                                </td>
+                                <td>
+                                  <Button
+                                    size="compact-xs"
+                                    variant="subtle"
+                                    onClick={() => startResult(row.testCaseId)}
+                                  >
+                                    {row.result
+                                      ? "Edit result"
+                                      : "Record result"}
+                                  </Button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </Table>
+                    </div>
+                  )}
+                </>
               )}
-            </>
-          )}
 
-          {activeTab === "import" && (
-            <>
-              <ImportSection busy={busy} onImport={importResults} />
-            </>
-          )}
+              {activeTab === "import" && (
+                <>
+                  <ImportSection busy={busy} onImport={importResults} />
+                </>
+              )}
             </Tabs.Panel>
           </Tabs>
         </>

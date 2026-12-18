@@ -62,7 +62,8 @@ function pinnedVersions(options: RunSelectionOptions, values: RunFormValues) {
   for (const suite of options.suites) {
     if (!values.suiteIds.includes(suite.suiteId)) continue;
     for (const testCase of suite.testCases ?? []) {
-      if (testCase.testCaseId) versions[testCase.testCaseId] = testCase.version ?? 1;
+      if (testCase.testCaseId)
+        versions[testCase.testCaseId] = testCase.version ?? 1;
     }
   }
 

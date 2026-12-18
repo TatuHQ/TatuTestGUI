@@ -8,7 +8,10 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { AuthProvider } from "../../app/AuthProvider.js";
-import { ProjectProvider, useProjectContext } from "../../app/ProjectContext.js";
+import {
+  ProjectProvider,
+  useProjectContext,
+} from "../../app/ProjectContext.js";
 import {
   errorEnvelope,
   jsonResponse,

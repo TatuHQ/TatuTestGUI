@@ -9,7 +9,10 @@ import {
 import { useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { AuthProvider } from "../../app/AuthProvider.js";
-import { ProjectProvider, useProjectContext } from "../../app/ProjectContext.js";
+import {
+  ProjectProvider,
+  useProjectContext,
+} from "../../app/ProjectContext.js";
 import {
   errorEnvelope,
   jsonResponse,
@@ -134,16 +137,10 @@ function checkoutApi(store: ApiStore) {
         configMatch[1] === "firefox-win.json" ? FIREFOX : CONFIGURATION,
       );
     }
-    if (
-      url === "/api/projects/checkout.json/test_cases" &&
-      method === "GET"
-    ) {
+    if (url === "/api/projects/checkout.json/test_cases" && method === "GET") {
       return jsonResponse(200, store.projectCaseIds);
     }
-    if (
-      url === "/api/projects/checkout.json/test_suites" &&
-      method === "GET"
-    ) {
+    if (url === "/api/projects/checkout.json/test_suites" && method === "GET") {
       return jsonResponse(200, store.projectSuiteIds);
     }
     if (url === "/api/test_runs/nightly.json/test_cases" && method === "POST") {
@@ -152,8 +149,11 @@ function checkoutApi(store: ApiStore) {
       store.run = {
         ...store.run,
         testCases: [
-          ...(((store.run.testCases as Record<string, unknown>[]) ?? [])),
-          { testCaseId: posted.testCaseId, title: `Added ${posted.testCaseId}` },
+          ...((store.run.testCases as Record<string, unknown>[]) ?? []),
+          {
+            testCaseId: posted.testCaseId,
+            title: `Added ${posted.testCaseId}`,
+          },
         ],
       };
       return jsonResponse(201, {
@@ -161,13 +161,16 @@ function checkoutApi(store: ApiStore) {
         id: posted.testCaseId,
       });
     }
-    if (url === "/api/test_runs/nightly.json/test_suites" && method === "POST") {
+    if (
+      url === "/api/test_runs/nightly.json/test_suites" &&
+      method === "POST"
+    ) {
       const posted = body as { suiteId: string };
       store.addSuitePosts.push(body);
       store.run = {
         ...store.run,
         testSuites: [
-          ...(((store.run.testSuites as Record<string, unknown>[]) ?? [])),
+          ...((store.run.testSuites as Record<string, unknown>[]) ?? []),
           { suiteId: posted.suiteId, name: `Added ${posted.suiteId}` },
         ],
       };
@@ -185,7 +188,7 @@ function checkoutApi(store: ApiStore) {
       store.run = {
         ...store.run,
         configurations: [
-          ...(((store.run.configurations as Record<string, unknown>[]) ?? [])),
+          ...((store.run.configurations as Record<string, unknown>[]) ?? []),
           posted.configId === "firefox-win.json" ? FIREFOX : CONFIGURATION,
         ],
       };
@@ -211,7 +214,10 @@ function checkoutApi(store: ApiStore) {
       store.puts.push(body);
       store.run = { ...store.run, ...(body as Record<string, unknown>) };
       // #459: the stored document rides back.
-      return jsonResponse(200, { message: "Resource updated", document: store.run });
+      return jsonResponse(200, {
+        message: "Resource updated",
+        document: store.run,
+      });
     }
     if (url === "/api/test_runs/nightly.json/duplicate" && method === "POST") {
       if (store.refusal) return store.refusal;
@@ -251,11 +257,10 @@ function checkoutApi(store: ApiStore) {
           },
         ],
       };
-      const stored = (
+      const stored =
         (store.run.results as Record<string, unknown>[]).find(
           (result) => result.testCaseId === posted.testCaseId,
-        ) ?? {}
-      );
+        ) ?? {};
       return jsonResponse(200, {
         message: "Test result recorded in run",
         result: stored,
@@ -492,9 +497,7 @@ describe("RunDetail", () => {
     // The list names what the run stored — the snapshot's own name, read
     // without re-fetching the configuration document.
     expect(screen.getByText("chrome-linux")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Unlink" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Unlink" })).toBeInTheDocument();
     expect(screen.getByText("Projects (1)")).toBeInTheDocument();
     expect(screen.getByText("Suites (1)")).toBeInTheDocument();
     expect(screen.getByText("Results (1)")).toBeInTheDocument();
@@ -530,7 +533,9 @@ describe("RunDetail", () => {
 
   it("falls back to the listing key when the run carries no identifier", async () => {
     mockApi(
-      checkoutApi(emptyStore({ ...RUN, name: undefined, testRunId: undefined })),
+      checkoutApi(
+        emptyStore({ ...RUN, name: undefined, testRunId: undefined }),
+      ),
     );
 
     renderDetail();
@@ -789,7 +794,9 @@ describe("RunDetail", () => {
     expect(
       screen.getByRole("dialog", { name: "Delete test run" }),
     ).toBeInTheDocument();
-    expect(screen.getByTestId("selection")).toHaveTextContent("run:nightly.json");
+    expect(screen.getByTestId("selection")).toHaveTextContent(
+      "run:nightly.json",
+    );
     expect(store.deletes).toEqual([]);
   });
 
@@ -818,7 +825,9 @@ describe("RunDetail", () => {
     ).toHaveValue("Failed");
     expect(screen.getByText("lock message missing")).toBeInTheDocument();
     expect(screen.getByText("800 ms")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Edit result" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Edit result" }),
+    ).toBeInTheDocument();
     // …and the second is untested, with nothing recorded to edit.
     expect(
       screen.getByRole("combobox", { name: "Status for TC-LOGIN-2" }),
@@ -878,7 +887,12 @@ describe("RunDetail", () => {
         emptyStore({
           ...RUN,
           results: [
-            { ...RECORDED_RESULT, status: "passed", defectLinks: [], attachments: [] },
+            {
+              ...RECORDED_RESULT,
+              status: "passed",
+              defectLinks: [],
+              attachments: [],
+            },
           ],
         }),
       ),
@@ -971,7 +985,9 @@ describe("RunDetail", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Edit result" }));
     const dialog = await screen.findByRole("dialog", { name: "Edit result" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Pass & next" }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Pass & next" }),
+    );
 
     await waitFor(() => {
       expect(store.resultPosts).toHaveLength(1);
@@ -1107,12 +1123,16 @@ describe("RunDetail", () => {
 
     // Suites the same way: the run holds smoke, so regress is the offer.
     const suiteSelect = screen.getByLabelText("Add suite");
-    fireEvent.change(suiteSelect, { target: { value: "regress.checkout.json" } });
+    fireEvent.change(suiteSelect, {
+      target: { value: "regress.checkout.json" },
+    });
     fireEvent.click(
       screen.getByRole("button", { name: "Add suite to the run" }),
     );
     await waitFor(() => {
-      expect(store.addSuitePosts).toEqual([{ suiteId: "regress.checkout.json" }]);
+      expect(store.addSuitePosts).toEqual([
+        { suiteId: "regress.checkout.json" },
+      ]);
     });
     await waitFor(() => {
       expect(screen.getByText("Suites (2)")).toBeInTheDocument();
@@ -1233,7 +1253,9 @@ describe("RunDetail", () => {
     const dialog = await screen.findByRole("dialog", { name: "Edit result" });
 
     expect(
-      await within(dialog).findByRole("heading", { name: "Linked defects (1)" }),
+      await within(dialog).findByRole("heading", {
+        name: "Linked defects (1)",
+      }),
     ).toBeInTheDocument();
     expect(within(dialog).getByText("OPS-1")).toBeInTheDocument();
     expect(
@@ -1312,7 +1334,9 @@ describe("RunDetail", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Edit result" }));
     const dialog = await screen.findByRole("dialog", { name: "Edit result" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Unlink OPS-1" }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Unlink OPS-1" }),
+    );
 
     await waitFor(() => {
       expect(store.deletes).toEqual([
@@ -1343,7 +1367,9 @@ describe("RunDetail", () => {
     fireEvent.change(within(dialog).getByLabelText("Status"), {
       target: { value: "Passed" },
     });
-    fireEvent.submit(within(dialog).getByRole("form", { name: "Save result form" }));
+    fireEvent.submit(
+      within(dialog).getByRole("form", { name: "Save result form" }),
+    );
 
     await waitFor(() => {
       expect(store.resultPosts).toHaveLength(1);
@@ -1456,9 +1482,7 @@ describe("RunDetail", () => {
         },
       ]);
     });
-    expect(
-      await importedSection("nightly-junit.xml"),
-    ).toBeInTheDocument();
+    expect(await importedSection("nightly-junit.xml")).toBeInTheDocument();
   });
 
   it("refuses a picked file that is not JSON without reaching the API", async () => {
@@ -1508,7 +1532,9 @@ describe("RunDetail", () => {
     expect(
       screen.queryByText("Imported from nightly-results.json"),
     ).not.toBeInTheDocument();
-    expect(screen.queryByText("Imported from second.json")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Imported from second.json"),
+    ).not.toBeInTheDocument();
   });
 
   it("has no accessibility violations with an import summary on screen", async () => {
@@ -1568,7 +1594,9 @@ describe("RunDetail", () => {
     const section = await importedSection("nightly-results.json");
     await screen.findByRole("heading", { name: "Nightly run again" });
 
-    expect(screen.getByText("Imported from nightly-results.json")).toBeInTheDocument();
+    expect(
+      screen.getByText("Imported from nightly-results.json"),
+    ).toBeInTheDocument();
     expect(summaryRows(section)).toEqual([
       ["Imported", "3"],
       ["Skipped", "3"],

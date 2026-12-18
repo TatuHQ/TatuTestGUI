@@ -17,7 +17,9 @@ describe("EmptyState", () => {
       />,
     );
     expect(screen.getByText("No test cases found")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "+ Create" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "+ Create" }),
+    ).toBeInTheDocument();
     // The icon is decoration, never an announcement: the SVG is hidden and
     // the message text carries the meaning (#180).
     const icon = document.querySelector(".state-view__icon svg");
@@ -57,6 +59,8 @@ describe("ErrorState", () => {
   it("omits the code line and the retry button when there is none", () => {
     render(<ErrorState code={null} message="generic failure" />);
     expect(screen.queryByText(/Error code/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Retry" }),
+    ).not.toBeInTheDocument();
   });
 });

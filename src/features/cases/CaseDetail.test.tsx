@@ -94,7 +94,13 @@ function projectWith(testCases: TestCase[]) {
  * deleting a case clears the selection, and the probe reports what the panel
  * announced and what is selected now.
  */
-function Harness({ caseId, projectId }: { caseId: string; projectId?: string }) {
+function Harness({
+  caseId,
+  projectId,
+}: {
+  caseId: string;
+  projectId?: string;
+}) {
   const { selection, setSelection, announcement } = useProjectContext();
 
   useEffect(() => {
@@ -286,7 +292,10 @@ function mockCaseApi(initial: TestCase[] = [CASE]) {
         if (index !== 0) return testCase;
         const steps = (testCase.steps ?? []).map((step, stepIndex) =>
           stepIndex === 0 && typeof step !== "string"
-            ? { ...step, attachments: [...(step.attachments ?? []), attachment] }
+            ? {
+                ...step,
+                attachments: [...(step.attachments ?? []), attachment],
+              }
             : step,
         );
         return { ...testCase, steps };
@@ -345,7 +354,9 @@ if (typeof Blob.prototype.stream !== "function") {
 let objectUrlCount = 0;
 // The mock parameter types matter: the download test reads
 // createObjectURL.mock.calls[0] and asserts on the Blob's bytes.
-const createObjectURL = vi.fn((_blob: Blob) => `blob:attachment-${++objectUrlCount}`);
+const createObjectURL = vi.fn(
+  (_blob: Blob) => `blob:attachment-${++objectUrlCount}`,
+);
 const revokeObjectURL = vi.fn((_url: string) => {});
 /** The anchors the download path clicked; jsdom has nowhere to navigate to. */
 const anchorClicks: Array<{ href: string; download: string }> = [];
@@ -389,17 +400,20 @@ describe("CaseDetail", () => {
     ).toBeInTheDocument();
 
     // The four panels are tabs, and the whole document is reachable from them.
-    expect(
-      screen.getAllByRole("tab").map((tab) => tab.textContent),
-    ).toEqual(["Details", "Steps", "Attachments", "History"]);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Details",
+      "Steps",
+      "Attachments",
+      "History",
+    ]);
 
     openTab("Details");
-    expect(
-      screen.getByRole("combobox", { name: /Priority/ }),
-    ).toHaveValue("Critical");
-    expect(
-      screen.getByRole("combobox", { name: /Severity/ }),
-    ).toHaveValue("Major");
+    expect(screen.getByRole("combobox", { name: /Priority/ })).toHaveValue(
+      "Critical",
+    );
+    expect(screen.getByRole("combobox", { name: /Severity/ })).toHaveValue(
+      "Major",
+    );
     expect(screen.getByLabelText(/Description/)).toHaveValue(
       "A registered shopper signs in.",
     );
@@ -531,10 +545,12 @@ describe("CaseDetail", () => {
     });
     const [put] = requests.filter((request) => request.method === "PUT");
     // A field resent unchanged would still spend a revision on the case.
-    expect(put?.body).toEqual({ description: "A signed-out shopper signs in." });
-    expect(
-      await screen.findByLabelText(/Description/),
-    ).toHaveValue("A signed-out shopper signs in.");
+    expect(put?.body).toEqual({
+      description: "A signed-out shopper signs in.",
+    });
+    expect(await screen.findByLabelText(/Description/)).toHaveValue(
+      "A signed-out shopper signs in.",
+    );
   });
 
   it("sends the parsed tag list when the tags field loses focus changed", async () => {
@@ -571,9 +587,9 @@ describe("CaseDetail", () => {
     fireEvent.blur(heading);
 
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(
-      requests.filter((request) => request.method !== "GET"),
-    ).toHaveLength(0);
+    expect(requests.filter((request) => request.method !== "GET")).toHaveLength(
+      0,
+    );
   });
 
   it("duplicates a case under a new id and title and selects the copy", async () => {
@@ -649,7 +665,9 @@ describe("CaseDetail", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Delete case" });
     expect(dialog).toHaveTextContent("Sign in with a registered account");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Delete case" }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Delete case" }),
+    );
 
     await waitFor(() => {
       expect(screen.getByTestId("selection").textContent).toBe("none");
@@ -679,7 +697,9 @@ describe("CaseDetail", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 
     const dialog = await screen.findByRole("dialog", { name: "Delete case" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Delete case" }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Delete case" }),
+    );
 
     const alert = await within(dialog).findByRole("alert");
     expect(alert).toHaveTextContent("forbidden");
@@ -858,12 +878,16 @@ describe("CaseDetail", () => {
         },
       ],
     });
-    expect(await screen.findByText("Open the sign-in page")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Open the sign-in page"),
+    ).toBeInTheDocument();
     // The step list re-renders from the PUT response: wait for the removed
     // step to leave the DOM instead of reading it in the same tick the dialog
     // closes (React 19.3 under a loaded CI runner made that race visible).
     await waitFor(() =>
-      expect(screen.queryByText("Enter the credentials")).not.toBeInTheDocument(),
+      expect(
+        screen.queryByText("Enter the credentials"),
+      ).not.toBeInTheDocument(),
     );
   });
 
@@ -959,7 +983,10 @@ describe("CaseDetail", () => {
       if (!preview) throw new Error("the preview has not rendered yet");
       return preview;
     });
-    expect(image).toHaveAttribute("src", createObjectURL.mock.results[0]?.value);
+    expect(image).toHaveAttribute(
+      "src",
+      createObjectURL.mock.results[0]?.value,
+    );
     expect(requests.map((request) => request.url)).toEqual([
       "/api/projects/checkout",
       `${CASE_ATTACHMENTS}/${IMAGE_ATTACHMENT.filename}`,
@@ -981,7 +1008,9 @@ describe("CaseDetail", () => {
 
     await openDetail({ caseId: "TC-LOGIN-1", projectId: "checkout" });
     openTab("Attachments");
-    fireEvent.click(screen.getByRole("button", { name: "Download manual.pdf" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Download manual.pdf" }),
+    );
 
     await waitFor(() => {
       expect(anchorClicks).toEqual([
@@ -1062,7 +1091,9 @@ describe("CaseDetail", () => {
     const caseSection = screen
       .getByLabelText("Upload attachment to this case")
       .closest(".attachment-section") as HTMLElement;
-    expect(within(caseSection).getByText("Attachments (0)")).toBeInTheDocument();
+    expect(
+      within(caseSection).getByText("Attachments (0)"),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("announcement")).toHaveTextContent(
       "File deleted successfully",
     );
@@ -1093,9 +1124,9 @@ describe("CaseDetail", () => {
     expect(alert.closest(".attachment-section")).not.toBeNull();
     expect(screen.queryByText("evidence.txt")).not.toBeInTheDocument();
     expect(screen.getByText("Attachments (1)")).toBeInTheDocument();
-    expect(requests.filter((request) => request.method === "POST")).toHaveLength(
-      1,
-    );
+    expect(
+      requests.filter((request) => request.method === "POST"),
+    ).toHaveLength(1);
   });
 
   it("uploads and deletes a step attachment on the step's own route", async () => {
@@ -1243,9 +1274,7 @@ describe("CaseDetail", () => {
     const row = await screen.findByText("v1");
     expect(row).toBeInTheDocument();
     // A snapshot's own stamp is displayed formatted, not as the raw ISO string.
-    expect(
-      screen.getByRole("button", { name: "View" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "View" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "View" }));
     const dialog = await screen.findByRole("dialog", {

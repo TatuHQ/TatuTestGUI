@@ -100,9 +100,7 @@ describe("PlacementDialog (#181)", () => {
     });
     fireEvent.change(suiteSelect, { target: { value: "smoke.json" } });
 
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Copy here" }),
-    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "Copy here" }));
 
     await waitFor(() => {
       expect(posts).toEqual([
@@ -113,9 +111,9 @@ describe("PlacementDialog (#181)", () => {
       ]);
     });
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(
-      await screen.findByTestId("announcement"),
-    ).toHaveTextContent("TC-CART-1 copied to smoke.json.");
+    expect(await screen.findByTestId("announcement")).toHaveTextContent(
+      "TC-CART-1 copied to smoke.json.",
+    );
   });
 
   it("moves a case into a project's direct scope when no suite is chosen", async () => {
@@ -135,9 +133,7 @@ describe("PlacementDialog (#181)", () => {
       ]);
     });
     // The direct scope is the suite select's own first option, stated as such.
-    expect(
-      within(dialog).queryByText(/preview/),
-    ).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/preview/)).not.toBeInTheDocument();
   });
 
   it("offers only a destination project for a suite", async () => {

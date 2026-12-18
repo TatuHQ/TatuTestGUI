@@ -114,8 +114,6 @@ describe("GlobalSearch", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "Global search" }), {
       target: { value: "zzzz" },
     });
-    expect(
-      await screen.findByText(/No matches for/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/No matches for/)).toBeInTheDocument();
   });
 });

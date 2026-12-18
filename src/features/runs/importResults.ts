@@ -35,7 +35,10 @@ export function buildImportRequest(
     throw new ImportFileError("The file is not valid JSON.");
   }
 
-  return { format: "json", body: parsed as ImportEntry[] | { results: ImportEntry[] } };
+  return {
+    format: "json",
+    body: parsed as ImportEntry[] | { results: ImportEntry[] },
+  };
 }
 
 /** What an import did, in one sentence for the live region. */

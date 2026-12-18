@@ -205,11 +205,7 @@ export function PlacementDialog({
             className="btn btn-primary"
             disabled={busy || !projectId}
           >
-            {busy
-              ? "Placing…"
-              : mode === "move"
-                ? "Move here"
-                : "Copy here"}
+            {busy ? "Placing…" : mode === "move" ? "Move here" : "Copy here"}
           </button>
         </div>
       </form>

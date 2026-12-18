@@ -6,7 +6,9 @@ describe("RowBreadcrumb", () => {
   it("renders the project name on its own when no suite is given", () => {
     const { container } = render(<RowBreadcrumb projectName="Checkout API" />);
     expect(screen.getByText("Checkout API")).toBeInTheDocument();
-    expect(container.querySelectorAll(".row-breadcrumb__crumb")).toHaveLength(1);
+    expect(container.querySelectorAll(".row-breadcrumb__crumb")).toHaveLength(
+      1,
+    );
     expect(container.querySelector(".row-breadcrumb__sep")).toBeNull();
     expect(screen.getByLabelText("Checkout API")).toBeInTheDocument();
   });
@@ -21,15 +23,21 @@ describe("RowBreadcrumb", () => {
     const sep = container.querySelector(".row-breadcrumb__sep");
     expect(sep).not.toBeNull();
     expect(sep).toHaveAttribute("aria-hidden", "true");
-    expect(screen.getByLabelText("Checkout API / Smoke suite")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Checkout API / Smoke suite"),
+    ).toBeInTheDocument();
   });
 
   it("reflects a changed name when the props update", () => {
     const { rerender } = render(<RowBreadcrumb projectName="Old project" />);
     expect(screen.getByText("Old project")).toBeInTheDocument();
-    rerender(<RowBreadcrumb projectName="New project" suiteName="Regression" />);
+    rerender(
+      <RowBreadcrumb projectName="New project" suiteName="Regression" />,
+    );
     expect(screen.getByText("New project")).toBeInTheDocument();
     expect(screen.getByText("Regression")).toBeInTheDocument();
-    expect(screen.getByLabelText("New project / Regression")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("New project / Regression"),
+    ).toBeInTheDocument();
   });
 });

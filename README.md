@@ -30,13 +30,13 @@ Every read and write goes through the documented API. The GUI never reads the st
 
 The shell lays out as a top bar (brand, project switcher, global search, account), an icon nav rail, and three panes — suite tree on the left, the active module's list in the centre, the selected entity's detail on the right.
 
-| Module | Centre pane | Detail |
-| --- | --- | --- |
-| Test cases | `src/features/cases/CaseList.tsx` — table scoped by the tree node, with search, bulk tag/status operations, JSON export and case creation; the Last Results column reads `GET /reports/last-results` | `CaseDetail.tsx` — inline-editable header plus Details / Steps / Attachments / History tabs; Details shows the case's read-only defect list |
-| Test runs | `src/features/runs/RunList.tsx` — status-summary badges with configuration and tag filters | `RunDetail.tsx` — Cases tab with inline status recording (the record echoes the stored result, painted in place) and the result dialog — where the case's own defect links are fetched from the defects route (TatuTestAPI#460) — and an Import tab for JUnit/JSON |
-| Milestones | `src/features/milestones/MilestoneList.tsx` — five-segment progress bars | `MilestoneDetail.tsx` — edit, duplicate, delete, linked suites/runs |
-| Configurations | `src/features/configurations/ConfigurationList.tsx` | `ConfigurationDetail.tsx` |
-| Reports | `src/features/reports/ReportsView.tsx` — coverage and summary panels with scope filters | — |
+| Module         | Centre pane                                                                                                                                                                                          | Detail                                                                                                                                                                                                                                                             |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Test cases     | `src/features/cases/CaseList.tsx` — table scoped by the tree node, with search, bulk tag/status operations, JSON export and case creation; the Last Results column reads `GET /reports/last-results` | `CaseDetail.tsx` — inline-editable header plus Details / Steps / Attachments / History tabs; Details shows the case's read-only defect list                                                                                                                        |
+| Test runs      | `src/features/runs/RunList.tsx` — status-summary badges with configuration and tag filters                                                                                                           | `RunDetail.tsx` — Cases tab with inline status recording (the record echoes the stored result, painted in place) and the result dialog — where the case's own defect links are fetched from the defects route (TatuTestAPI#460) — and an Import tab for JUnit/JSON |
+| Milestones     | `src/features/milestones/MilestoneList.tsx` — five-segment progress bars                                                                                                                             | `MilestoneDetail.tsx` — edit, duplicate, delete, linked suites/runs                                                                                                                                                                                                |
+| Configurations | `src/features/configurations/ConfigurationList.tsx`                                                                                                                                                  | `ConfigurationDetail.tsx`                                                                                                                                                                                                                                          |
+| Reports        | `src/features/reports/ReportsView.tsx` — coverage and summary panels with scope filters                                                                                                              | —                                                                                                                                                                                                                                                                  |
 
 Every list and panel renders the same three non-content states from
 `src/components/StateViews.tsx`: `LoadingSkeleton` (a shimmer that respects
@@ -67,11 +67,11 @@ component styles landing in the design-system tickets that follow. See
 
 ## Prerequisites
 
-| Requirement | Version | Purpose |
-| --- | --- | --- |
-| Node.js | 26 or newer | Build and test the application |
-| npm | 11 or newer | Dependency management |
-| Docker Engine | 24 or newer | Build and run the container |
+| Requirement   | Version     | Purpose                        |
+| ------------- | ----------- | ------------------------------ |
+| Node.js       | 26 or newer | Build and test the application |
+| npm           | 11 or newer | Dependency management          |
+| Docker Engine | 24 or newer | Build and run the container    |
 
 ## Local development
 

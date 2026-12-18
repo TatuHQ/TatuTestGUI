@@ -70,12 +70,10 @@ describe("EntityForm", () => {
     fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "a/b" },
     });
-    expect(
-      screen.getByRole("alert").textContent ?? "",
-    ).toMatch(/not a single path component/);
-    expect(
-      screen.getByRole("button", { name: "Create suite" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("alert").textContent ?? "").toMatch(
+      /not a single path component/,
+    );
+    expect(screen.getByRole("button", { name: "Create suite" })).toBeDisabled();
   });
 
   it("calls onCancel when Cancel is clicked", () => {

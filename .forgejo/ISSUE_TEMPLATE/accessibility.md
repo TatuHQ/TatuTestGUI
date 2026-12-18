@@ -3,7 +3,7 @@ name: Accessibility
 about: A WCAG 2.1 AA gap or assistive-technology problem
 title: "[Accessibility]: "
 labels: accessibility, team:qa
-assignees: ''
+assignees: ""
 ---
 
 <!--

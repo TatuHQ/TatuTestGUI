@@ -32,9 +32,7 @@ export function ConfigurationForm({
   const [browser, setBrowser] = useState(initialValues?.browser ?? "");
   const [os, setOs] = useState(initialValues?.os ?? "");
   const [device, setDevice] = useState(initialValues?.device ?? "");
-  const [resolution, setResolution] = useState(
-    initialValues?.resolution ?? "",
-  );
+  const [resolution, setResolution] = useState(initialValues?.resolution ?? "");
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

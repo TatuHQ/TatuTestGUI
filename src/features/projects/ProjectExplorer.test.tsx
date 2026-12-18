@@ -1,10 +1,19 @@
 import { MantineProvider } from "@mantine/core";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { MeResponse } from "../../api/generated/index.js";
 import { setRefreshToken } from "../../api/client.js";
 import { AuthProvider, useAuth } from "../../app/AuthProvider.js";
-import { ProjectProvider, useProjectContext } from "../../app/ProjectContext.js";
+import {
+  ProjectProvider,
+  useProjectContext,
+} from "../../app/ProjectContext.js";
 import {
   errorEnvelope,
   jsonResponse,
@@ -185,8 +194,7 @@ describe("ProjectExplorer", () => {
     expect(await screen.findByText("Checkout")).toBeInTheDocument();
 
     const posts = requests.filter(
-      (request) =>
-        request.url === "/api/projects" && request.method === "POST",
+      (request) => request.url === "/api/projects" && request.method === "POST",
     );
     expect(posts).toHaveLength(1);
     expect(posts[0]?.body).toEqual({
@@ -349,9 +357,7 @@ describe("ProjectExplorer", () => {
     });
 
     // A suite keeps nesting its own cases under itself.
-    fireEvent.click(
-      within(tree).getByRole("button", { name: /^Smoke\s*1$/ }),
-    );
+    fireEvent.click(within(tree).getByRole("button", { name: /^Smoke\s*1$/ }));
     fireEvent.click(
       within(tree).getByRole("button", { name: "Cart survives a refresh" }),
     );
@@ -392,9 +398,11 @@ describe("ProjectExplorer", () => {
     );
 
     await waitFor(() => {
-      expect(requests.some((request) => request.url === "/api/projects?tags=web%2Csmoke")).toBe(
-        true,
-      );
+      expect(
+        requests.some(
+          (request) => request.url === "/api/projects?tags=web%2Csmoke",
+        ),
+      ).toBe(true);
     });
   });
 
@@ -454,7 +462,9 @@ describe("ProjectExplorer", () => {
       screen.getByRole("form", { name: "Filter projects by tags" }),
     );
 
-    expect(await screen.findByText("No projects carry “web”")).toBeInTheDocument();
+    expect(
+      await screen.findByText("No projects carry “web”"),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
 
@@ -485,7 +495,9 @@ describe("ProjectExplorer", () => {
     // The account is settled — the stored session was restored, roles and all —
     // before the toolbar is judged, so the absence below is not just the
     // render that precedes the restore.
-    expect(await screen.findByText("viewer:not-system-admin")).toBeInTheDocument();
+    expect(
+      await screen.findByText("viewer:not-system-admin"),
+    ).toBeInTheDocument();
     expect(await screen.findByText("Checkout")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "+ New Project" }),
@@ -556,7 +568,9 @@ describe("ProjectExplorer", () => {
     );
 
     const { baseElement } = renderExplorer(VIEWER_ME);
-    expect(await screen.findByText("viewer:not-system-admin")).toBeInTheDocument();
+    expect(
+      await screen.findByText("viewer:not-system-admin"),
+    ).toBeInTheDocument();
     expect(await screen.findByText("Checkout")).toBeInTheDocument();
 
     const { default: axe } = await import("axe-core");

@@ -46,9 +46,10 @@ const server = createServer(async (req, res) => {
 
   const pathname = decodeURIComponent(url.pathname);
   const candidate = join(DIST, pathname === "/" ? "index.html" : pathname);
-  let file = existsSync(candidate) && statSync(candidate).isFile()
-    ? candidate
-    : join(DIST, "index.html"); // SPA fallback
+  let file =
+    existsSync(candidate) && statSync(candidate).isFile()
+      ? candidate
+      : join(DIST, "index.html"); // SPA fallback
 
   res.writeHead(200, {
     "content-type": TYPES[extname(file)] ?? "application/octet-stream",

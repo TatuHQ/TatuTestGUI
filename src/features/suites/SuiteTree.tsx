@@ -21,7 +21,11 @@ import {
   FileIcon,
   FolderIcon,
 } from "../../components/Icon.js";
-import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/StateViews.js";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+} from "../../components/StateViews.js";
 
 /**
  * Selection sentinel for the "Directly in project" node: the cases the project
@@ -94,7 +98,15 @@ function SuiteTreeNode({
         }}
       >
         <span className="suite-tree__icon" aria-hidden="true">
-          {hasCases ? (expanded ? <ChevronDownIcon /> : <ChevronRightIcon />) : <FolderIcon />}
+          {hasCases ? (
+            expanded ? (
+              <ChevronDownIcon />
+            ) : (
+              <ChevronRightIcon />
+            )
+          ) : (
+            <FolderIcon />
+          )}
         </span>
         <span className="suite-tree__label">{suite.name}</span>
         <span className="suite-tree__count">{cases.length}</span>
@@ -374,11 +386,7 @@ export function SuiteTree({
                 <EmptyState
                   icon={<FolderIcon />}
                   message="No suites yet"
-                  action={
-                    <Button onClick={openCreate}>
-                      + New Suite
-                    </Button>
-                  }
+                  action={<Button onClick={openCreate}>+ New Suite</Button>}
                 />
               ) : (
                 `No suites match “${filter.trim()}”`

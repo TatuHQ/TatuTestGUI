@@ -101,12 +101,12 @@ tasks — uses that structure so the delivery pipeline can route it.
 The shared label vocabulary is defined in
 `AgentRules/project-management/workflow.md`; this repository uses a subset of it:
 
-| Dimension | Labels | Meaning |
-| --- | --- | --- |
-| Team | `team:dev`, `team:qa`, `team:pm`, `team:ux` | Owning discipline; an issue carries at most one. |
-| Complexity | `complexity:S`, `complexity:M`, `complexity:L` | Effort estimate; `L` issues should be split before being worked. |
-| Priority | `priority:P1`, `priority:P2`, `priority:P3` | P1 blocks releases; P3 is backlog. |
-| Status | `agent-ready` | Scoped and unblocked; safe for an agent to pick up. `in-review` is set automatically when a PR opens. |
+| Dimension  | Labels                                         | Meaning                                                                                               |
+| ---------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Team       | `team:dev`, `team:qa`, `team:pm`, `team:ux`    | Owning discipline; an issue carries at most one.                                                      |
+| Complexity | `complexity:S`, `complexity:M`, `complexity:L` | Effort estimate; `L` issues should be split before being worked.                                      |
+| Priority   | `priority:P1`, `priority:P2`, `priority:P3`    | P1 blocks releases; P3 is backlog.                                                                    |
+| Status     | `agent-ready`                                  | Scoped and unblocked; safe for an agent to pick up. `in-review` is set automatically when a PR opens. |
 
 Rules:
 
@@ -122,19 +122,21 @@ Rules:
 - Record any accessibility exception, with justification, in both the pull request and the README.
 
 <!-- shared-rules-table:begin -->
-| Area | Rules |
-| --- | --- |
-| API & data contracts | [`AgentRules/coding/api-and-data-contracts.md`](AgentRules/coding/api-and-data-contracts.md) |
-| Branching & git | [`AgentRules/coding/branching-and-git.md`](AgentRules/coding/branching-and-git.md) |
-| Code review | [`AgentRules/coding/code-review.md`](AgentRules/coding/code-review.md) |
-| Dependencies | [`AgentRules/coding/dependencies.md`](AgentRules/coding/dependencies.md) |
-| Peak-hour warnings | [`AgentRules/generic/peak-hours.md`](AgentRules/generic/peak-hours.md) |
-| Principles | [`AgentRules/generic/principles.md`](AgentRules/generic/principles.md) |
-| Ticket template | [`AgentRules/project-management/ticket-template.md`](AgentRules/project-management/ticket-template.md) |
-| Ticket workflow | [`AgentRules/project-management/workflow.md`](AgentRules/project-management/workflow.md) |
-| Security | [`AgentRules/security/security.md`](AgentRules/security/security.md) |
-| Contract tests | [`AgentRules/test/contract.md`](AgentRules/test/contract.md) |
-| Performance tests | [`AgentRules/test/performance.md`](AgentRules/test/performance.md) |
-| Browser & end-to-end tests | [`AgentRules/test/ui.md`](AgentRules/test/ui.md) |
-| Unit tests | [`AgentRules/test/unit.md`](AgentRules/test/unit.md) |
+
+| Area                       | Rules                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------ |
+| API & data contracts       | [`AgentRules/coding/api-and-data-contracts.md`](AgentRules/coding/api-and-data-contracts.md)           |
+| Branching & git            | [`AgentRules/coding/branching-and-git.md`](AgentRules/coding/branching-and-git.md)                     |
+| Code review                | [`AgentRules/coding/code-review.md`](AgentRules/coding/code-review.md)                                 |
+| Dependencies               | [`AgentRules/coding/dependencies.md`](AgentRules/coding/dependencies.md)                               |
+| Peak-hour warnings         | [`AgentRules/generic/peak-hours.md`](AgentRules/generic/peak-hours.md)                                 |
+| Principles                 | [`AgentRules/generic/principles.md`](AgentRules/generic/principles.md)                                 |
+| Ticket template            | [`AgentRules/project-management/ticket-template.md`](AgentRules/project-management/ticket-template.md) |
+| Ticket workflow            | [`AgentRules/project-management/workflow.md`](AgentRules/project-management/workflow.md)               |
+| Security                   | [`AgentRules/security/security.md`](AgentRules/security/security.md)                                   |
+| Contract tests             | [`AgentRules/test/contract.md`](AgentRules/test/contract.md)                                           |
+| Performance tests          | [`AgentRules/test/performance.md`](AgentRules/test/performance.md)                                     |
+| Browser & end-to-end tests | [`AgentRules/test/ui.md`](AgentRules/test/ui.md)                                                       |
+| Unit tests                 | [`AgentRules/test/unit.md`](AgentRules/test/unit.md)                                                   |
+
 <!-- shared-rules-table:end -->

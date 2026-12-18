@@ -3,7 +3,7 @@ name: Agent task
 about: A ticket scoped for autonomous implementation by an agent
 title: "[Agent]: "
 labels: agent-ready, team:dev
-assignees: ''
+assignees: ""
 ---
 
 <!--

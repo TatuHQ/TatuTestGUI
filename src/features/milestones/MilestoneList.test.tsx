@@ -1,10 +1,5 @@
 import { MantineProvider } from "@mantine/core";
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { jsonResponse, mockApi, resetTestApi } from "../../test-utils.js";
 import { AuthProvider } from "../../app/AuthProvider.js";
@@ -73,9 +68,7 @@ describe("MilestoneList", () => {
     mockMilestonesApi();
     renderList();
 
-    await waitFor(() =>
-      expect(screen.getAllByRole("row")).toHaveLength(2),
-    );
+    await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(2));
     expect(screen.getByText("v1.0")).toBeInTheDocument();
     // The listing key is shown next to the name.
     expect(screen.getByText("v1.0.json")).toBeInTheDocument();
@@ -91,9 +84,7 @@ describe("MilestoneList", () => {
     mockMilestonesApi(true);
     renderList();
 
-    await waitFor(() =>
-      expect(screen.getAllByRole("row")).toHaveLength(2),
-    );
+    await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(2));
     expect(screen.getByText("v1.0")).toBeInTheDocument();
     // The cell carries a dash rather than a bar: a failed count is not zero.
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);

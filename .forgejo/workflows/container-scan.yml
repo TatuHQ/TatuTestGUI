@@ -19,7 +19,7 @@ on:
   # reports would block merges forever.
   pull_request:
   schedule:
-    - cron: '0 4 * * 1'
+    - cron: "0 4 * * 1"
   workflow_dispatch:
 
 env:

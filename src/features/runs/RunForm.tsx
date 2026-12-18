@@ -34,9 +34,7 @@ interface RunFormProps {
 }
 
 function toggleId(ids: string[], id: string): string[] {
-  return ids.includes(id)
-    ? ids.filter((entry) => entry !== id)
-    : [...ids, id];
+  return ids.includes(id) ? ids.filter((entry) => entry !== id) : [...ids, id];
 }
 
 export function RunForm({
@@ -176,7 +174,9 @@ export function RunForm({
         >
           <legend>Test cases</legend>
           {caseOptions.length === 0 ? (
-            <p className="form-field__hint">This project holds no test cases.</p>
+            <p className="form-field__hint">
+              This project holds no test cases.
+            </p>
           ) : (
             <ul className="option-list">
               {caseOptions.map((option) => (

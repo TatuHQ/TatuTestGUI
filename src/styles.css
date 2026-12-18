@@ -49,7 +49,8 @@
   --space-12: 48px;
 
   /* Typography */
-  --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-size-sm: 12px;
   --font-size-base: 13px;
   --font-size-md: 14px;
@@ -75,9 +76,9 @@
      (hover). The two layers make the lift read as depth, not a smudge. */
   --shadow-rest: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 8px rgba(0, 0, 0, 0.04);
   --shadow-raise: 0 2px 4px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.08);
-  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
-  --shadow-md: 0 2px 8px rgba(0,0,0,0.08);
-  --shadow-lg: 0 4px 16px rgba(0,0,0,0.12);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.12);
 
   /* Layout */
   --topbar-height: 48px;
@@ -358,7 +359,9 @@ textarea {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   color: var(--color-text);
-  transition: background var(--transition-fast), border-color var(--transition-fast);
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
 }
 
 .btn:disabled {
@@ -760,7 +763,9 @@ textarea {
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .form-field input:focus,
@@ -869,7 +874,9 @@ textarea {
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-md);
   text-align: left;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .entity-list__item:hover {
@@ -2234,7 +2241,9 @@ textarea {
 }
 
 .case-table__row {
-  transition: background var(--transition-fast), box-shadow var(--transition-fast);
+  transition:
+    background var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .case-table__row:hover {
@@ -2242,7 +2251,9 @@ textarea {
 }
 
 .entity-list__item {
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .entity-list__item:hover {
@@ -2255,15 +2266,13 @@ textarea {
    the gradient, and secondary on primary-light is a measured pairing in
    styles.test.ts (≥ 4.5:1). */
 .state-view--empty {
-  background:
-    radial-gradient(
-      110% 80% at 50% 0%,
-      var(--color-primary-light) 0%,
-      transparent 62%
-    );
+  background: radial-gradient(
+    110% 80% at 50% 0%,
+    var(--color-primary-light) 0%,
+    transparent 62%
+  );
   border-radius: var(--radius-lg);
 }
-
 
 /* ------------------------------------------------------------------ */
 /* File drop zones (#186, #187)                                        */

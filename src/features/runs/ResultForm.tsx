@@ -206,11 +206,7 @@ export function ResultForm({
           >
             Cancel
           </button>
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={busy}
-          >
+          <button type="submit" className="btn btn-primary" disabled={busy}>
             {busy ? `${submitLabel}…` : submitLabel}
           </button>
           <button
@@ -229,7 +225,10 @@ export function ResultForm({
       </form>
 
       {existing && (
-        <section className="detail-field" aria-labelledby={`${fieldId}-defects`}>
+        <section
+          className="detail-field"
+          aria-labelledby={`${fieldId}-defects`}
+        >
           <h3 className="detail-field__label" id={`${fieldId}-defects`}>
             Linked defects{defects === null ? "" : ` (${defects.length})`}
           </h3>
@@ -244,7 +243,9 @@ export function ResultForm({
               {defects!.map((defect) => (
                 <li key={defect.linkId} className="entity-list__item">
                   <span className="entity-list__name">{defect.defectId}</span>
-                  <span className="entity-list__meta">{defect.trackerType}</span>
+                  <span className="entity-list__meta">
+                    {defect.trackerType}
+                  </span>
                   <button
                     type="button"
                     className="btn btn-ghost"
@@ -270,7 +271,9 @@ export function ResultForm({
                 id={`${fieldId}-tracker`}
                 value={trackerType}
                 onChange={(event) =>
-                  setTrackerType(event.target.value as DefectLink["trackerType"])
+                  setTrackerType(
+                    event.target.value as DefectLink["trackerType"],
+                  )
                 }
               >
                 {TRACKER_TYPES.map((value) => (

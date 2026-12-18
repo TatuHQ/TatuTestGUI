@@ -106,9 +106,10 @@ export function CaseList({
   // (GET /reports/last-results, TatuTestAPI#457). Null while loading; a
   // failed read leaves the column on its fallback rather than lying about
   // every case as untested.
-  const [lastResults, setLastResults] = useState<Map<string, LastCaseResult> | null>(
-    null,
-  );
+  const [lastResults, setLastResults] = useState<Map<
+    string,
+    LastCaseResult
+  > | null>(null);
   const [lastResultsFailed, setLastResultsFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiErrorInfo | null>(null);
@@ -123,9 +124,7 @@ export function CaseList({
   const [viewHeight, setViewHeight] = useState(0);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   // #181: the row action's dialog state; one placement at a time.
-  const [placement, setPlacement] = useState<PlacementTarget | null>(
-    null,
-  );
+  const [placement, setPlacement] = useState<PlacementTarget | null>(null);
   const [bulkTagValue, setBulkTagValue] = useState("");
   const [bulkRunId, setBulkRunId] = useState("");
   const [bulkStatus, setBulkStatus] = useState<ResultStatus>("Passed");
@@ -151,7 +150,9 @@ export function CaseList({
     // same way a failed bulk count does — so its rejection is converted at
     // creation: even when the project read fails first, no rejected promise
     // is left unhandled.
-    const project = apiFetch(() => client.projects.getProject({ id: projectId }));
+    const project = apiFetch(() =>
+      client.projects.getProject({ id: projectId }),
+    );
     const results = apiFetch(() =>
       client.reports.getLastResultsReport({ projectId }),
     ).then(
@@ -235,7 +236,10 @@ export function CaseList({
     ? Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN)
     : 0;
   const windowEnd = virtual
-    ? Math.min(visible.length, Math.ceil((scrollTop + viewHeight) / ROW_HEIGHT) + OVERSCAN)
+    ? Math.min(
+        visible.length,
+        Math.ceil((scrollTop + viewHeight) / ROW_HEIGHT) + OVERSCAN,
+      )
     : visible.length;
   const window = visible.slice(windowStart, windowEnd);
   const padTop = windowStart * ROW_HEIGHT;
@@ -257,7 +261,8 @@ export function CaseList({
   };
 
   const allChecked =
-    visible.length > 0 && visible.every((row) => checked.has(row.testCase.testCaseId));
+    visible.length > 0 &&
+    visible.every((row) => checked.has(row.testCase.testCaseId));
 
   const toggleRow = (caseId: string) => {
     setBulkResult(null);
@@ -271,7 +276,11 @@ export function CaseList({
 
   const toggleAll = () => {
     setBulkResult(null);
-    setChecked(allChecked ? new Set() : new Set(visible.map((r) => r.testCase.testCaseId)));
+    setChecked(
+      allChecked
+        ? new Set()
+        : new Set(visible.map((r) => r.testCase.testCaseId)),
+    );
   };
 
   const reload = () => setReloadToken((token) => token + 1);
@@ -422,11 +431,7 @@ export function CaseList({
 
   if (error) {
     return (
-      <ErrorState
-        code={error.code}
-        message={error.message}
-        onRetry={reload}
-      />
+      <ErrorState code={error.code} message={error.message} onRetry={reload} />
     );
   }
 
@@ -434,16 +439,18 @@ export function CaseList({
     <div className="case-list">
       <nav className="case-list__breadcrumb" aria-label="Breadcrumb">
         <span className="case-list__crumb">{projectName}</span>
-        {suiteFilter !== null && suiteFilter !== DIRECT_SUITE_ID && suiteName && (
-          <>
-            <span className="case-list__crumb-sep" aria-hidden="true">
-              /
-            </span>
-            <span className="case-list__crumb case-list__crumb--current">
-              {suiteName}
-            </span>
-          </>
-        )}
+        {suiteFilter !== null &&
+          suiteFilter !== DIRECT_SUITE_ID &&
+          suiteName && (
+            <>
+              <span className="case-list__crumb-sep" aria-hidden="true">
+                /
+              </span>
+              <span className="case-list__crumb case-list__crumb--current">
+                {suiteName}
+              </span>
+            </>
+          )}
         {suiteFilter === DIRECT_SUITE_ID && (
           <>
             <span className="case-list__crumb-sep" aria-hidden="true">
@@ -491,7 +498,11 @@ export function CaseList({
       </div>
 
       {checked.size > 0 && (
-        <div className="bulk-toolbar" role="toolbar" aria-label="Bulk case operations">
+        <div
+          className="bulk-toolbar"
+          role="toolbar"
+          aria-label="Bulk case operations"
+        >
           <span className="bulk-toolbar__count">{checked.size} selected</span>
           <input
             className="bulk-toolbar__tags"
@@ -533,7 +544,9 @@ export function CaseList({
             <select
               className="bulk-toolbar__select"
               value={bulkStatus}
-              onChange={(event) => setBulkStatus(event.target.value as ResultStatus)}
+              onChange={(event) =>
+                setBulkStatus(event.target.value as ResultStatus)
+              }
               aria-label="Status to record"
             >
               {RESULT_STATUSES.map((status) => (
@@ -603,136 +616,157 @@ export function CaseList({
           role={virtual ? "region" : undefined}
           aria-label={virtual ? "Test cases, scrollable" : undefined}
         >
-        <Table className="case-table" role="grid" aria-label="Test cases" striped highlightOnHover withRowBorders={false}>
-          <thead>
-            <tr>
-              <th className="case-table__th case-table__th--check">
-                <input
-                  type="checkbox"
-                  aria-label="Select all"
-                  checked={allChecked}
-                  onChange={toggleAll}
-                />
-              </th>
-              <th className="case-table__th">ID</th>
-              <th className="case-table__th">Title</th>
-              <th className="case-table__th">Last Results</th>
-              <th className="case-table__th">Updated</th>
-            </tr>
-          </thead>
-          <tbody>
-            {virtual && padTop > 0 && (
-              <tr aria-hidden="true" style={{ height: padTop, background: "transparent" }}>
-                <td colSpan={6} />
+          <Table
+            className="case-table"
+            role="grid"
+            aria-label="Test cases"
+            striped
+            highlightOnHover
+            withRowBorders={false}
+          >
+            <thead>
+              <tr>
+                <th className="case-table__th case-table__th--check">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all"
+                    checked={allChecked}
+                    onChange={toggleAll}
+                  />
+                </th>
+                <th className="case-table__th">ID</th>
+                <th className="case-table__th">Title</th>
+                <th className="case-table__th">Last Results</th>
+                <th className="case-table__th">Updated</th>
               </tr>
-            )}
-            {window.map((row) => {
-              const { testCase } = row;
-              return (
+            </thead>
+            <tbody>
+              {virtual && padTop > 0 && (
                 <tr
-                  key={`${row.suiteId ?? "direct"}/${testCase.testCaseId}`}
-                  className={`case-table__row ${
-                    selectedCaseId === testCase.testCaseId
-                      ? "case-table__row--selected"
-                      : ""
-                  }`}
-                  onClick={() => onSelectCase(testCase.testCaseId)}
+                  aria-hidden="true"
+                  style={{ height: padTop, background: "transparent" }}
                 >
-                  <td className="case-table__td">
-                    <input
-                      type="checkbox"
-                      aria-label={`Select ${testCase.testCaseId}`}
-                      checked={checked.has(testCase.testCaseId)}
-                      onClick={(event) => event.stopPropagation()}
-                      onChange={() => toggleRow(testCase.testCaseId)}
-                    />
-                  </td>
-                  <td className="case-table__td case-table__td--id">
-                    <span className="case-table__id">{testCase.testCaseId}</span>
-                    <RowBreadcrumb
-                      projectName={projectName}
-                      suiteName={
-                        row.parentPath === "project root"
-                          ? undefined
-                          : row.parentPath
-                      }
-                    />
-                    <Button
-                      size="xs"
-                      variant="subtle"
-                      aria-label={`Move/Copy ${testCase.testCaseId}`}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setPlacement({
-                          kind: "case",
-                          resourceId: testCase.testCaseId ?? "",
-                          label: testCase.testCaseId ?? "",
-                        });
-                      }}
-                    >
-                      Move/Copy
-                    </Button>
-                  </td>
-                  <td className="case-table__td">
-                    <span className="case-table__title">
-                      {testCase.title}
-                      {testCase.version !== undefined && (
-                        <span className="case-table__version">
-                          {` (v${testCase.version})`}
-                        </span>
-                      )}
-                    </span>
-                  </td>
-                  <td className="case-table__td">
-                    {lastResults ? (
-                      lastResults.get(testCase.testCaseId) ? (
-                        (() => {
-                          const last = lastResults.get(testCase.testCaseId)!;
-                          return (
-                            <Badge
-                              variant="light"
-                              color={STATUS_COLOR[last.status.toLowerCase()] ?? "gray"}
-                              title={`Last recorded in ${last.runId} at ${formatTimestamp(last.timestamp)}`}
-                            >
-                              {last.status}
-                            </Badge>
-                          );
-                        })()
-                      ) : (
-                        <span className="case-table__uncovered" title="No run in scope has recorded a result for this case">
-                          —
-                        </span>
-                      )
-                    ) : lastResultsFailed ? (
-                      // The report failed: fall back to priority rather than
-                      // painting every case as if nothing had been recorded.
-                      testCase.priority ? (
-                        <span
-                          className={`status-badge status-badge--priority status-badge--${testCase.priority.toLowerCase()}`}
-                          title="Priority — last results could not be loaded"
-                        >
-                          {testCase.priority}
-                        </span>
-                      ) : (
-                        "—"
-                      )
-                    ) : (
-                      <span className="skeleton-cell case-table__skeleton" />
-                    )}
-                  </td>
-                  <td className="case-table__td case-table__td--date">
-                    {formatTimestamp(testCase.lastModified)}
-                  </td>
+                  <td colSpan={6} />
                 </tr>
-              );
-            })}
-            {virtual && padBottom > 0 && (
-              <tr aria-hidden="true" style={{ height: padBottom, background: "transparent" }}>
-                <td colSpan={6} />
-              </tr>
-            )}
-          </tbody>
-        </Table>
+              )}
+              {window.map((row) => {
+                const { testCase } = row;
+                return (
+                  <tr
+                    key={`${row.suiteId ?? "direct"}/${testCase.testCaseId}`}
+                    className={`case-table__row ${
+                      selectedCaseId === testCase.testCaseId
+                        ? "case-table__row--selected"
+                        : ""
+                    }`}
+                    onClick={() => onSelectCase(testCase.testCaseId)}
+                  >
+                    <td className="case-table__td">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${testCase.testCaseId}`}
+                        checked={checked.has(testCase.testCaseId)}
+                        onClick={(event) => event.stopPropagation()}
+                        onChange={() => toggleRow(testCase.testCaseId)}
+                      />
+                    </td>
+                    <td className="case-table__td case-table__td--id">
+                      <span className="case-table__id">
+                        {testCase.testCaseId}
+                      </span>
+                      <RowBreadcrumb
+                        projectName={projectName}
+                        suiteName={
+                          row.parentPath === "project root"
+                            ? undefined
+                            : row.parentPath
+                        }
+                      />
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        aria-label={`Move/Copy ${testCase.testCaseId}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setPlacement({
+                            kind: "case",
+                            resourceId: testCase.testCaseId ?? "",
+                            label: testCase.testCaseId ?? "",
+                          });
+                        }}
+                      >
+                        Move/Copy
+                      </Button>
+                    </td>
+                    <td className="case-table__td">
+                      <span className="case-table__title">
+                        {testCase.title}
+                        {testCase.version !== undefined && (
+                          <span className="case-table__version">
+                            {` (v${testCase.version})`}
+                          </span>
+                        )}
+                      </span>
+                    </td>
+                    <td className="case-table__td">
+                      {lastResults ? (
+                        lastResults.get(testCase.testCaseId) ? (
+                          (() => {
+                            const last = lastResults.get(testCase.testCaseId)!;
+                            return (
+                              <Badge
+                                variant="light"
+                                color={
+                                  STATUS_COLOR[last.status.toLowerCase()] ??
+                                  "gray"
+                                }
+                                title={`Last recorded in ${last.runId} at ${formatTimestamp(last.timestamp)}`}
+                              >
+                                {last.status}
+                              </Badge>
+                            );
+                          })()
+                        ) : (
+                          <span
+                            className="case-table__uncovered"
+                            title="No run in scope has recorded a result for this case"
+                          >
+                            —
+                          </span>
+                        )
+                      ) : lastResultsFailed ? (
+                        // The report failed: fall back to priority rather than
+                        // painting every case as if nothing had been recorded.
+                        testCase.priority ? (
+                          <span
+                            className={`status-badge status-badge--priority status-badge--${testCase.priority.toLowerCase()}`}
+                            title="Priority — last results could not be loaded"
+                          >
+                            {testCase.priority}
+                          </span>
+                        ) : (
+                          "—"
+                        )
+                      ) : (
+                        <span className="skeleton-cell case-table__skeleton" />
+                      )}
+                    </td>
+                    <td className="case-table__td case-table__td--date">
+                      {formatTimestamp(testCase.lastModified)}
+                    </td>
+                  </tr>
+                );
+              })}
+              {virtual && padBottom > 0 && (
+                <tr
+                  aria-hidden="true"
+                  style={{ height: padBottom, background: "transparent" }}
+                >
+                  <td colSpan={6} />
+                </tr>
+              )}
+            </tbody>
+          </Table>
         </div>
       )}
 
