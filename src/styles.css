@@ -602,6 +602,29 @@ textarea {
 }
 
 /* ---------------------------------------------------------------------------
+   Connection notice (#239)
+--------------------------------------------------------------------------- */
+
+/* Persistent polite live region: it stays mounted for the app's lifetime so
+   text changes (offline → online) are announced. The empty state is hidden
+   with a modifier class so the region never paints an empty bar. */
+.connection-notice {
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-warning-light);
+  color: var(--color-text-warning);
+  border-bottom: 1px solid var(--color-warning);
+  font-size: var(--font-size-sm);
+}
+
+.connection-notice--empty {
+  display: none;
+}
+
+.connection-notice__message {
+  margin: 0;
+}
+
+/* ---------------------------------------------------------------------------
    Badges and tags
 --------------------------------------------------------------------------- */
 

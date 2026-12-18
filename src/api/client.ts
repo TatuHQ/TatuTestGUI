@@ -1,5 +1,11 @@
 import type { ApiClient } from "./configure.js";
 import { API_BASE_URL, createApiClient } from "./configure.js";
+import {
+  MAX_RETRIES,
+  isRetryable,
+  observeFetch,
+  waitForRetry,
+} from "./retry.js";
 
 let _client: ApiClient | null = null;
 let _token: string | null = null;
@@ -114,19 +120,64 @@ export async function refreshSession(): Promise<boolean> {
   return _refreshPromise;
 }
 
+export interface ApiFetchOptions {
+  /**
+   * Opt in to retrying a non-idempotent write (POST/PUT/PATCH/DELETE) on 502/
+   * 503/504 or a network failure. Only set this when the caller knows the
+   * operation is safe to replay — an upsert PUT, say. GET/HEAD/OPTIONS are
+   * retried without it; everything else is never retried automatically.
+   */
+  retryWrites?: boolean;
+}
+
+/**
+ * Runs a client call, with two retry rules stacked:
+ *
+ * - 401: one refresh-and-replay via `refreshSession()` (unchanged behaviour).
+ * - 502/503/504 and network failures: bounded exponential backoff (#239),
+ *   guarded by method idempotency (`isRetryable`). At most `MAX_RETRIES`
+ *   extra attempts, so a failing sequence produces ONE outcome, quickly.
+ *
+ * When retries are exhausted the error that escapes is the last attempt's
+ * REAL error — the server's `{ error: { code, message } }` envelope when the
+ * server kept answering — never a synthetic "network" message, so
+ * `readApiError` still sees the truth.
+ */
 export async function apiFetch<T>(
   fn: (client: ApiClient) => Promise<T>,
+  options: ApiFetchOptions = {},
 ): Promise<T> {
+  // Tag network TypeErrors with the method that failed, so the idempotency
+  // guard below has something to judge. Installs at most one wrapper.
+  observeFetch();
+
   const client = getApiClient();
   try {
     return await fn(client);
   } catch (error: unknown) {
     const status = (error as { status?: number })?.status;
-    if (status !== 401) throw error;
+    if (status === 401) {
+      if (!(await refreshSession())) throw error;
+      // The retry goes through the same client, whose token provider now reads
+      // the pair this refresh just stored.
+      return fn(client);
+    }
 
-    if (!(await refreshSession())) throw error;
-    // The retry goes through the same client, whose token provider now reads
-    // the pair this refresh just stored.
-    return fn(client);
+    if (!isRetryable(error, options.retryWrites)) throw error;
+
+    // Bounded backoff: at most `MAX_RETRIES` extra attempts (4 calls total),
+    // waiting 200, 400, 800 ms before each. The error thrown on exhaustion is
+    // the last attempt's own error.
+    let lastError = error;
+    for (let retry = 1; retry <= MAX_RETRIES; retry++) {
+      await waitForRetry(retry - 1);
+      try {
+        return await fn(client);
+      } catch (retryError: unknown) {
+        lastError = retryError;
+        if (!isRetryable(retryError, options.retryWrites)) throw retryError;
+      }
+    }
+    throw lastError;
   }
 }

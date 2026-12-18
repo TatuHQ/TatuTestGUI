@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { App } from "./App.js";
 
@@ -31,5 +31,20 @@ describe("App", () => {
       rules: { "color-contrast": { enabled: false } },
     });
     expect(results.violations).toEqual([]);
+  });
+
+  it("mounts exactly one connection notice, announced when going offline", () => {
+    render(<App />);
+
+    // One live region for the whole app, present on the login screen too.
+    const regions = screen.getAllByRole("status");
+    expect(regions).toHaveLength(1);
+    expect(regions[0]).toHaveAttribute("aria-live", "polite");
+    expect(regions[0]!.textContent).toBe("");
+
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+    });
+    expect(screen.getByRole("status").textContent).toContain("offline");
   });
 });
