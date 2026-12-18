@@ -1,0 +1,79 @@
+name: Performance budgets
+
+# Issue #245 — performance budget gate.
+#
+# Fails the run when the production bundle grows past its budgets or the
+# Lighthouse scores drop below their floors (scripts/perf-budgets.json), and
+# publishes the run's reports as an artifact (retention-days: 30 >= the 30-day
+# DoD floor; the Forgejo server default is ARTIFACT_RETENTION_DAYS = 90, so the
+# explicit value only pins the guarantee, it does not shorten anything).
+#
+# Gated categories: performance and best-practices. Accessibility is measured
+# and reported but NOT gated — it is not a release gate (org decision; AGENTS.md
+# and PR #258; the category carries "enforce": false in the budget file).
+#
+# Browser strategy: ci-base ships Firefox ESR only (no Chrome/Chromium), so the
+# job installs Debian's Chromium into the job container on every run. That is
+# self-contained and behaves identically on both runner hosts; the sibling-
+# container / host-Playwright alternatives were rejected because host paths and
+# libraries differ between unraid and pop-os. The exact install + gate path was
+# verified by running this image locally (Chromium 156 on trixie-slim, Node 24).
+#
+# Artifact upload: actions/upload-artifact@v4 is broken on this Forgejo
+# instance; @v3 works (mirrored at actions/upload-artifact and
+# tatuhq/actions-upload-artifact, tag v3 present). No continue-on-error, so an
+# upload failure surfaces in the run instead of hiding the report loss.
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - develop
+      - "feature/**"
+      - "release/**"
+      - "hotfix/**"
+
+permissions:
+  contents: read
+
+jobs:
+  perf-budgets:
+    runs-on: [self-hosted, Linux, X64]
+    container:
+      image: forge.ciurleo.com/tatuhq/ci-base:latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" \
+              fetch -q --no-tags --depth=1 origin "+$GITHUB_SHA:refs/remotes/origin/job"
+          git checkout -q refs/remotes/origin/job
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Chromium
+        # See the browser-strategy note at the top of this file.
+        run: |
+          set -eu
+          apt-get update -qq
+          apt-get install -y --no-install-recommends chromium
+          chromium --version
+      - name: Build production bundle
+        run: npm run build
+      - name: Performance budget gate
+        # Exits non-zero on a budget breach; prints a delta table and writes
+        # ::error:: annotations for the breached budgets.
+        run: npm run perf
+      - name: Upload perf report
+        # Runs even when the gate fails, so the report exists on red runs too.
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: perf-report
+          path: perf-report/
+          retention-days: 30

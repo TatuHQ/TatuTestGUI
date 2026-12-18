@@ -1,0 +1,31 @@
+{
+  "baseline": {
+    "captured": "2026-12-18",
+    "source": "issue #245, fresh `npm run build` on main (a0b86b0)",
+    "bundle": {
+      "js": { "rawKb": 817.88, "gzipKb": 179.46 },
+      "css": { "rawKb": 306.83, "gzipKb": 45.31 }
+    },
+    "note": "gzip figures are Vite's reporter estimates from the issue. scripts/perf-budget.mjs measures gzip level 9 (174.15 / 44.91 kB on the same build); budgets carry 10% headroom over the baseline, so both methods stay under them."
+  },
+  "measurements": {
+    "note": "Local dev-host runs (pop-os, Google Chrome 159.0.8154.58, Lighthouse 13.9.0 mobile preset), 3 consecutive runs. Lighthouse budgets are set below these minima with margin for CI host/browser variance (CI uses Debian's Chromium in the ci-base job container).",
+    "lighthouse": {
+      "performance": [96, 96, 96],
+      "accessibility": [98, 98, 98],
+      "best-practices": [100, 100, 100]
+    }
+  },
+  "budgets": {
+    "bundle": {
+      "js": { "rawKb": 899.7, "gzipKb": 197.4 },
+      "css": { "rawKb": 337.5, "gzipKb": 49.8 }
+    },
+    "lighthouse": {
+      "preset": "mobile (Lighthouse default)",
+      "performance": { "minScore": 90, "enforce": true },
+      "best-practices": { "minScore": 95, "enforce": true },
+      "accessibility": { "minScore": 90, "enforce": false }
+    }
+  }
+}
