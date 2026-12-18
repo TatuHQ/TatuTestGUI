@@ -155,7 +155,9 @@ describe("AuthProvider", () => {
       );
     });
     expect(screen.getByTestId("state")).toHaveTextContent("signed-in:viewer");
-    expect(screen.getByTestId("roles")).toHaveTextContent("checkout.json=owner");
+    expect(screen.getByTestId("roles")).toHaveTextContent(
+      "checkout.json=owner",
+    );
   });
 
   it("keeps the authority a stored session is restored with", async () => {
@@ -178,9 +180,7 @@ describe("AuthProvider", () => {
     renderProbe();
 
     await waitFor(() => {
-      expect(screen.getByTestId("authority")).toHaveTextContent(
-        "system-admin",
-      );
+      expect(screen.getByTestId("authority")).toHaveTextContent("system-admin");
     });
     expect(screen.getByTestId("state")).toHaveTextContent("signed-in:admin");
     // The administrator reaches every project holding no role in any of them,
@@ -241,7 +241,9 @@ describe("AuthProvider", () => {
     expect(screen.getByTestId("authority")).toHaveTextContent("none");
     expect(screen.getByTestId("roles")).toBeEmptyDOMElement();
 
-    const logout = requests.find((request) => request.url === "/api/auth/logout");
+    const logout = requests.find(
+      (request) => request.url === "/api/auth/logout",
+    );
     expect(logout!.body).toEqual({ refreshToken: "refresh-1" });
     expect(logout!.headers["authorization"]).toBe("Bearer access-1");
     expect(localStorage.getItem("refreshToken")).toBeNull();

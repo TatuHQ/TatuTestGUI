@@ -1,7 +1,12 @@
 import { Button, TextInput } from "@mantine/core";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import type { Project } from "../../api/generated/index.js";
-import { ChevronDownIcon, ChevronRightIcon, FileIcon, FolderIcon } from "../../components/Icon.js";
+import {
+  ChevronDownIcon,
+  ChevronRightIcon,
+  FileIcon,
+  FolderIcon,
+} from "../../components/Icon.js";
 import { apiFetch } from "../../api/client.js";
 import { readApiError, type ApiErrorInfo } from "../../api/errors.js";
 import { useAuth } from "../../app/AuthProvider.js";
@@ -49,9 +54,7 @@ export function ProjectExplorer() {
     )
       .then(async (ids) => {
         const docs = await Promise.all(
-          ids.map((id) =>
-            apiFetch(() => client.projects.getProject({ id })),
-          ),
+          ids.map((id) => apiFetch(() => client.projects.getProject({ id }))),
         );
         if (!cancelled) {
           setProjects(docs);
@@ -226,6 +229,7 @@ export function ProjectExplorer() {
                 key={project.projectId}
                 role="treeitem"
                 aria-expanded={isExpanded}
+                aria-selected={isActive ? true : undefined}
               >
                 <div className="tree-node-row">
                   {/* The disclosure and the selection are separate controls:
@@ -241,12 +245,13 @@ export function ProjectExplorer() {
                       toggleExpand(project.projectId);
                     }}
                   >
-                    <span aria-hidden="true">{isExpanded ? <ChevronDownIcon /> : <ChevronRightIcon />}</span>
+                    <span aria-hidden="true">
+                      {isExpanded ? <ChevronDownIcon /> : <ChevronRightIcon />}
+                    </span>
                   </button>
                   <button
                     className={`tree-node ${isActive ? "tree-node--active" : ""}`}
                     onClick={() => selectProject(project.projectId)}
-                    aria-current={isActive ? "true" : undefined}
                     aria-label={`${project.name} ${project.projectId} ${childCount} items`}
                   >
                     <span className="tree-node__label">
@@ -272,6 +277,7 @@ export function ProjectExplorer() {
                           aria-expanded={
                             suite.testCases ? suiteExpanded : undefined
                           }
+                          aria-selected={isSuiteActive ? true : undefined}
                         >
                           <button
                             className={`tree-node tree-node--child ${isSuiteActive ? "tree-node--active" : ""}`}
@@ -284,17 +290,20 @@ export function ProjectExplorer() {
                               }
                               selectSuite(suite.suiteId, project.projectId);
                             }}
-                            aria-current={isSuiteActive ? "true" : undefined}
                           >
                             <span
                               className="tree-node__icon"
                               aria-hidden="true"
                             >
-                              {suite.testCases && suite.testCases.length > 0
-                                ? suiteExpanded
-                                  ? <ChevronDownIcon />
-                                  : <ChevronRightIcon />
-                                : <FolderIcon />}
+                              {suite.testCases && suite.testCases.length > 0 ? (
+                                suiteExpanded ? (
+                                  <ChevronDownIcon />
+                                ) : (
+                                  <ChevronRightIcon />
+                                )
+                              ) : (
+                                <FolderIcon />
+                              )}
                             </span>
                             <span className="tree-node__label">
                               {suite.name}
@@ -313,7 +322,13 @@ export function ProjectExplorer() {
                                   selection?.id === tc.testCaseId;
 
                                 return (
-                                  <li key={tc.testCaseId} role="treeitem">
+                                  <li
+                                    key={tc.testCaseId}
+                                    role="treeitem"
+                                    aria-selected={
+                                      isCaseActive ? true : undefined
+                                    }
+                                  >
                                     <button
                                       className={`tree-node tree-node--grandchild ${isCaseActive ? "tree-node--active" : ""}`}
                                       onClick={() =>
@@ -321,9 +336,6 @@ export function ProjectExplorer() {
                                           tc.testCaseId,
                                           project.projectId,
                                         )
-                                      }
-                                      aria-current={
-                                        isCaseActive ? "true" : undefined
                                       }
                                     >
                                       <span
@@ -348,15 +360,21 @@ export function ProjectExplorer() {
                       const isCaseActive = selection?.id === tc.testCaseId;
 
                       return (
-                        <li key={tc.testCaseId} role="treeitem">
+                        <li
+                          key={tc.testCaseId}
+                          role="treeitem"
+                          aria-selected={isCaseActive ? true : undefined}
+                        >
                           <button
                             className={`tree-node tree-node--grandchild ${isCaseActive ? "tree-node--active" : ""}`}
                             onClick={() =>
                               selectCase(tc.testCaseId, project.projectId)
                             }
-                            aria-current={isCaseActive ? "true" : undefined}
                           >
-                            <span className="tree-node__icon" aria-hidden="true">
+                            <span
+                              className="tree-node__icon"
+                              aria-hidden="true"
+                            >
                               <FileIcon />
                             </span>
                             <span className="tree-node__label">{tc.title}</span>

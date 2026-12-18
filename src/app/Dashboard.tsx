@@ -23,16 +23,45 @@ import {
 } from "../components/Icon.js";
 
 const MODULES = [
-  { id: "cases", label: "Test Cases", icon: ClipboardIcon, hint: "Manage cases and steps" },
-  { id: "runs", label: "Test Runs", icon: PlayIcon, hint: "Execute and record results" },
-  { id: "milestones", label: "Milestones", icon: TargetIcon, hint: "Track release progress" },
-  { id: "configurations", label: "Configurations", icon: SettingsIcon, hint: "Environment setups" },
-  { id: "reports", label: "Reports", icon: ChartIcon, hint: "Coverage and summary" },
+  {
+    id: "cases",
+    label: "Test Cases",
+    icon: ClipboardIcon,
+    hint: "Manage cases and steps",
+  },
+  {
+    id: "runs",
+    label: "Test Runs",
+    icon: PlayIcon,
+    hint: "Execute and record results",
+  },
+  {
+    id: "milestones",
+    label: "Milestones",
+    icon: TargetIcon,
+    hint: "Track release progress",
+  },
+  {
+    id: "configurations",
+    label: "Configurations",
+    icon: SettingsIcon,
+    hint: "Environment setups",
+  },
+  {
+    id: "reports",
+    label: "Reports",
+    icon: ChartIcon,
+    hint: "Coverage and summary",
+  },
 ] as const;
 
 type NavTarget = "cases" | "runs" | "milestones" | "configurations" | "reports";
 
-export function Dashboard({ onNavigate }: { onNavigate: (m: NavTarget) => void }) {
+export function Dashboard({
+  onNavigate,
+}: {
+  onNavigate: (m: NavTarget) => void;
+}) {
   const { client } = useAuth();
   const { setSelectedProjectId, setSelection } = useProjectContext();
   const [projects, setProjects] = useState<Project[]>([]);

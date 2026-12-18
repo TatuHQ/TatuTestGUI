@@ -1,5 +1,11 @@
 import { MantineProvider } from "@mantine/core";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../../app/AuthProvider.js";
 import {
@@ -155,7 +161,9 @@ describe("SuiteTree", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Login/ }));
     expect(onSelectSuite).toHaveBeenLastCalledWith("suite-login");
 
-    fireEvent.click(screen.getByRole("button", { name: /Directly in project/ }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Directly in project/ }),
+    );
     expect(onSelectSuite).toHaveBeenLastCalledWith(DIRECT_SUITE_ID);
 
     fireEvent.click(screen.getByRole("button", { name: /All test cases/ }));
@@ -199,7 +207,9 @@ describe("SuiteTree", () => {
     });
 
     fireEvent.change(input, { target: { value: "sea" } });
-    expect(screen.queryByRole("button", { name: /Login/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Login/ }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Search/ })).toBeInTheDocument();
 
     fireEvent.change(input, { target: { value: "nothing" } });
@@ -218,14 +228,11 @@ describe("SuiteTree", () => {
     });
 
     renderTree();
-    expect(
-      await screen.findByText("No suites yet"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("No suites yet")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "+ New Suite" }),
     ).toBeInTheDocument();
   });
-
 
   it("a case leaf is a button that scopes the suite and picks the case (#178)", async () => {
     mockApi(({ url, method }) => {

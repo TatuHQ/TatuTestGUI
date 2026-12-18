@@ -26,9 +26,12 @@ export function Dialog({ title, onClose, children }: DialogProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   // The listener is installed once, so it reads the close callback through a
-  // ref rather than closing over the first render's `onClose`.
+  // ref rather than closing over the first render's `onClose`. The write is
+  // refreshed from an effect so it stays out of the render pass.
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -98,6 +101,9 @@ export function Dialog({ title, onClose, children }: DialogProps) {
   }, []);
 
   return createPortal(
+    // Click-outside dismisses the dialog: a mouse-only convenience — Escape
+    // and the panel's own close control cover keyboard users.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
       className="dialog-backdrop"
       onMouseDown={(event) => {

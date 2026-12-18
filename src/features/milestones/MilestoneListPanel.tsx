@@ -3,7 +3,11 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "../../api/client.js";
 import { readApiError, type ApiErrorInfo } from "../../api/errors.js";
 import { useAuth } from "../../app/AuthProvider.js";
-import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/StateViews.js";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+} from "../../components/StateViews.js";
 import { Dialog } from "../../app/Dialog.js";
 import { EntityForm, type EntityFormValues } from "../../app/EntityForm.js";
 import { TargetIcon } from "../../components/Icon.js";
@@ -74,7 +78,9 @@ export function MilestoneListPanel({
   return (
     <Stack gap="xs">
       <Group justify="space-between" px="sm" pt="sm">
-        <Text fw={700} size="sm">Milestones</Text>
+        <Text fw={700} size="sm">
+          Milestones
+        </Text>
         <Button
           size="compact-sm"
           variant="subtle"

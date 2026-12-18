@@ -40,7 +40,8 @@ export function buildMilestoneSelectionOptions(
 
 function sameIds(stored: string[], selected: string[]): boolean {
   return (
-    stored.length === selected.length && selected.every((id) => stored.includes(id))
+    stored.length === selected.length &&
+    selected.every((id) => stored.includes(id))
   );
 }
 

@@ -9,7 +9,9 @@ describe("formatTimestamp", () => {
   });
 
   it("reads epoch milliseconds", () => {
-    expect(formatTimestamp("1757800000000")).toBe(formatTimestamp("1757800000"));
+    expect(formatTimestamp("1757800000000")).toBe(
+      formatTimestamp("1757800000"),
+    );
   });
 
   it("reads an ISO string, the form a case lastModified takes", () => {

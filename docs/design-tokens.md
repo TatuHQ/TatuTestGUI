@@ -42,17 +42,17 @@ rules that land in later tickets, so an unreferenced token is expected state her
 
 ## Token groups
 
-| Group | Tokens | Notes |
-| --- | --- | --- |
-| Neutrals | `--color-bg`, `--color-surface`, `--color-surface-hover`, `--color-surface-active`, `--color-border`, `--color-border-light`, `--color-text`, `--color-text-secondary`, `--color-text-muted` | Surfaces, dividers and the three text weights |
-| Brand | `--color-primary`, `--color-primary-hover`, `--color-primary-light`, `--color-primary-text` | `--color-primary-text` is the label colour on a filled primary control |
-| Semantic | `--color-{success,warning,danger,info}` and their `-light` backgrounds | Status and feedback. The API's status and priority vocabularies map onto these rather than getting tokens of their own |
-| Spacing | `--space-1` … `--space-12` | 4px base: 4, 8, 12, 16, 20, 24, 32, 40, 48 |
-| Typography | `--font-family`, `--font-size-sm` … `--font-size-2xl`, `--font-weight-{normal,medium,semibold,bold}`, `--line-height-{tight,normal}` | 12–24px. #180 retired `--font-size-xs` (11px) — the floor is 12px — and date/ID/code cells carry `font-variant-numeric: tabular-nums` |
-| Borders | `--radius-{sm,md,lg,full}` | 6/8/12px + pill (#180 re-scale; formerly 3/6/8) |
-| Shadows | `--shadow-{rest,raise,sm,md,lg}` | `rest`/`raise` (#180) are the two-tier pair cards use at rest and on hover; the hover lift is a `transform`, so `prefers-reduced-motion` pins it flat |
-| Layout | `--topbar-height`, `--navrail-width`, `--leftpane-width`, `--rightpane-width` | The shell geometry shared by the three-pane layout |
-| Transitions | `--transition-{fast,normal}` | |
+| Group       | Tokens                                                                                                                                                                                       | Notes                                                                                                                                                 |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Neutrals    | `--color-bg`, `--color-surface`, `--color-surface-hover`, `--color-surface-active`, `--color-border`, `--color-border-light`, `--color-text`, `--color-text-secondary`, `--color-text-muted` | Surfaces, dividers and the three text weights                                                                                                         |
+| Brand       | `--color-primary`, `--color-primary-hover`, `--color-primary-light`, `--color-primary-text`                                                                                                  | `--color-primary-text` is the label colour on a filled primary control                                                                                |
+| Semantic    | `--color-{success,warning,danger,info}` and their `-light` backgrounds                                                                                                                       | Status and feedback. The API's status and priority vocabularies map onto these rather than getting tokens of their own                                |
+| Spacing     | `--space-1` … `--space-12`                                                                                                                                                                   | 4px base: 4, 8, 12, 16, 20, 24, 32, 40, 48                                                                                                            |
+| Typography  | `--font-family`, `--font-size-sm` … `--font-size-2xl`, `--font-weight-{normal,medium,semibold,bold}`, `--line-height-{tight,normal}`                                                         | 12–24px. #180 retired `--font-size-xs` (11px) — the floor is 12px — and date/ID/code cells carry `font-variant-numeric: tabular-nums`                 |
+| Borders     | `--radius-{sm,md,lg,full}`                                                                                                                                                                   | 6/8/12px + pill (#180 re-scale; formerly 3/6/8)                                                                                                       |
+| Shadows     | `--shadow-{rest,raise,sm,md,lg}`                                                                                                                                                             | `rest`/`raise` (#180) are the two-tier pair cards use at rest and on hover; the hover lift is a `transform`, so `prefers-reduced-motion` pins it flat |
+| Layout      | `--topbar-height`, `--navrail-width`, `--leftpane-width`, `--rightpane-width`                                                                                                                | The shell geometry shared by the three-pane layout                                                                                                    |
+| Transitions | `--transition-{fast,normal}`                                                                                                                                                                 |                                                                                                                                                       |
 
 ## Global resets
 

@@ -244,10 +244,26 @@ describe("buildRunUpdateRequest", () => {
 
   it("sends only the fields that differ", () => {
     expect(
-      buildRunUpdateRequest(RUN, values({ name: "Nightly v2", tags: ["nightly"], configId: "chrome-linux.json" }), CONFIGURATIONS),
+      buildRunUpdateRequest(
+        RUN,
+        values({
+          name: "Nightly v2",
+          tags: ["nightly"],
+          configId: "chrome-linux.json",
+        }),
+        CONFIGURATIONS,
+      ),
     ).toEqual({ name: "Nightly v2" });
     expect(
-      buildRunUpdateRequest(RUN, values({ name: "Nightly run", tags: ["smoke"], configId: "chrome-linux.json" }), CONFIGURATIONS),
+      buildRunUpdateRequest(
+        RUN,
+        values({
+          name: "Nightly run",
+          tags: ["smoke"],
+          configId: "chrome-linux.json",
+        }),
+        CONFIGURATIONS,
+      ),
     ).toEqual({ tags: ["smoke"] });
   });
 
@@ -255,7 +271,11 @@ describe("buildRunUpdateRequest", () => {
     const run: TestRun = { ...RUN, tags: ["web", "smoke"] };
 
     expect(
-      buildRunUpdateRequest(run, values({ name: run.name, tags: ["smoke", "web"] }), []),
+      buildRunUpdateRequest(
+        run,
+        values({ name: run.name, tags: ["smoke", "web"] }),
+        [],
+      ),
     ).toEqual({ tags: ["smoke", "web"] });
     expect(
       buildRunUpdateRequest(run, values({ name: run.name, tags: [] }), []),

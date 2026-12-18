@@ -24,11 +24,12 @@ export type RequestHandler = (
 function readHeaders(init?: RequestInit): Record<string, string> {
   const headers = init?.headers;
   if (!headers) return {};
-  const entries = headers instanceof Headers
-    ? [...headers.entries()]
-    : Array.isArray(headers)
-      ? headers
-      : Object.entries(headers);
+  const entries =
+    headers instanceof Headers
+      ? [...headers.entries()]
+      : Array.isArray(headers)
+        ? headers
+        : Object.entries(headers);
   return Object.fromEntries(
     entries.map(([name, value]) => [name.toLowerCase(), String(value)]),
   );

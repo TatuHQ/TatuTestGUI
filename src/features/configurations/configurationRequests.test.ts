@@ -88,10 +88,16 @@ describe("buildConfigurationUpdateRequest", () => {
 
   it("sends only the fields that differ", () => {
     expect(
-      buildConfigurationUpdateRequest(CONFIG, values({ browser: "Chrome 141" })),
+      buildConfigurationUpdateRequest(
+        CONFIG,
+        values({ browser: "Chrome 141" }),
+      ),
     ).toEqual({ browser: "Chrome 141" });
     expect(
-      buildConfigurationUpdateRequest(CONFIG, values({ resolution: "2560x1440" })),
+      buildConfigurationUpdateRequest(
+        CONFIG,
+        values({ resolution: "2560x1440" }),
+      ),
     ).toEqual({ resolution: "2560x1440" });
   });
 
@@ -108,10 +114,7 @@ describe("buildConfigurationUpdateRequest", () => {
     const config: TestConfiguration = { configId: "bare", name: "Bare" };
 
     expect(
-      buildConfigurationUpdateRequest(
-        config,
-        createValues({ name: "Bare" }),
-      ),
+      buildConfigurationUpdateRequest(config, createValues({ name: "Bare" })),
     ).toEqual({});
   });
 
@@ -134,8 +137,8 @@ describe("buildConfigurationUpdateRequest", () => {
     // Even a document id that differs from the stored one changes nothing: the
     // builder compares only the fields the form owns.
     expect(request).toEqual({});
-    expect("configId" in buildConfigurationUpdateRequest(config, values())).toBe(
-      false,
-    );
+    expect(
+      "configId" in buildConfigurationUpdateRequest(config, values()),
+    ).toBe(false);
   });
 });

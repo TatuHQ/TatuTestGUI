@@ -40,12 +40,14 @@ describe("design tokens", () => {
   it("no colour literal outside :root", () => {
     const rootMatch = css.match(/:root\s*\{[^}]+\}/s);
     const rootBlock = rootMatch ? rootMatch[0] : "";
-    const darkBlock = css.match(/:root\[data-theme="dark"\]\s*\{[^}]+\}/s)?.[0] ?? "";
+    const darkBlock =
+      css.match(/:root\[data-theme="dark"\]\s*\{[^}]+\}/s)?.[0] ?? "";
     // Comments carry issue citations like `#173`, which are hex literals to a
     // naive scan and never to a renderer; strip comment blocks before asking
     // what colours the rules themselves declare.
     // Also strip dark theme component overrides (after the dark token block).
-    const darkComponentOverrides = css.match(/\/\* Dark theme overrides[\s\S]*$/s)?.[0] ?? "";
+    const darkComponentOverrides =
+      css.match(/\/\* Dark theme overrides[\s\S]*$/s)?.[0] ?? "";
     const outsideRoot = css
       .replace(rootBlock, "")
       .replace(darkBlock, "")
@@ -106,9 +108,7 @@ describe("design tokens", () => {
     const linear = channels.map((c) =>
       c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
     );
-    return (
-      0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]!
-    );
+    return 0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]!;
   }
 
   function contrastRatio(fgHex: string, bgHex: string): number {
@@ -180,7 +180,8 @@ describe("design tokens", () => {
     }
   });
 
-  const DARK_BLOCK = css.match(/:root\[data-theme="dark"\]\s*\{[^}]+\}/s)?.[0] ?? "";
+  const DARK_BLOCK =
+    css.match(/:root\[data-theme="dark"\]\s*\{[^}]+\}/s)?.[0] ?? "";
   const darkTokenValues = new Map<string, string>();
   for (const match of DARK_BLOCK.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
     darkTokenValues.set(match[1]!, match[2]!.trim());
@@ -500,7 +501,9 @@ function conditionMatches(
   viewportWidth: number,
 ): boolean {
   if (condition === null) return true;
-  const width = condition.match(/^@media \((max|min)-width: (\d+(?:\.\d+)?)px\)$/);
+  const width = condition.match(
+    /^@media \((max|min)-width: (\d+(?:\.\d+)?)px\)$/,
+  );
   if (!width) {
     throw new Error(
       `styles.test.ts cannot evaluate the at-rule "${condition}" for a viewport of ${viewportWidth}px`,
@@ -620,8 +623,12 @@ describe("responsive shell layout", () => {
 
   it("stacks the panes and keeps the detail panel on screen below the three-pane width", () => {
     expect(
-      winningRule(rules, panesChain, "grid-template-columns", narrow)
-        ?.declarations.get("grid-template-columns"),
+      winningRule(
+        rules,
+        panesChain,
+        "grid-template-columns",
+        narrow,
+      )?.declarations.get("grid-template-columns"),
     ).toBe("1fr");
     expect(
       winningRule(rules, detailChain, "display", narrow)?.declarations.get(
@@ -642,9 +649,12 @@ describe("responsive shell layout", () => {
       ),
     ).toBe("none");
     expect(
-      winningRule(rules, openExplorerChain, "display", narrow)?.declarations.get(
+      winningRule(
+        rules,
+        openExplorerChain,
         "display",
-      ),
+        narrow,
+      )?.declarations.get("display"),
     ).toBe("block");
   });
 });

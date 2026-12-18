@@ -8,12 +8,7 @@ import {
 } from "react";
 
 export type EntityType =
-  | "project"
-  | "suite"
-  | "case"
-  | "run"
-  | "milestone"
-  | "configuration";
+  "project" | "suite" | "case" | "run" | "milestone" | "configuration";
 
 interface Selection {
   type: EntityType;
@@ -50,9 +45,9 @@ export function useProjectContext(): ProjectContextValue {
 }
 
 export function ProjectProvider({ children }: { children: ReactNode }) {
-  const [selectedProjectId, setSelectedProjectIdState] = useState<string | null>(
-    () => sessionStorage.getItem("selectedProjectId"),
-  );
+  const [selectedProjectId, setSelectedProjectIdState] = useState<
+    string | null
+  >(() => sessionStorage.getItem("selectedProjectId"));
   const [selection, setSelection] = useState<Selection | null>(null);
   const [projectsVersion, setProjectsVersion] = useState(0);
   const [announcement, setAnnouncement] = useState<Announcement | null>(null);

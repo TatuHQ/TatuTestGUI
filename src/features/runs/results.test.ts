@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type {
-  TestCaseResult,
-  TestRun,
-} from "../../api/generated/index.js";
+import type { TestCaseResult, TestRun } from "../../api/generated/index.js";
 import {
   buildResultRequest,
   buildResultRows,
@@ -55,7 +52,10 @@ describe("buildResultRows", () => {
   it("carries a result the run records for a case it does not hold", () => {
     const rows = buildResultRows({
       ...RUN,
-      results: [RESULT, { ...RESULT, testCaseId: "TC-GONE-1", status: "Passed" }],
+      results: [
+        RESULT,
+        { ...RESULT, testCaseId: "TC-GONE-1", status: "Passed" },
+      ],
     });
 
     expect(rows.map((row) => [row.testCaseId, row.title, row.status])).toEqual([
@@ -79,7 +79,11 @@ describe("buildResultRows", () => {
     const rows = buildResultRows({
       ...RUN,
       testCases: [
-        { testCaseId: "TC-LOGIN-1", title: "Log in", expectedResult: "It opens" },
+        {
+          testCaseId: "TC-LOGIN-1",
+          title: "Log in",
+          expectedResult: "It opens",
+        },
         {
           testCaseId: "TC-LOGIN-1",
           title: "Log in, again",
@@ -232,8 +236,6 @@ describe("buildResultRequest", () => {
     });
   });
 });
-
-
 
 describe("nextPendingRow (#184)", () => {
   const row = (testCaseId: string, status: string): ResultRow =>

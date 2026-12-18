@@ -1,5 +1,11 @@
 import { MantineProvider } from "@mantine/core";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { setRefreshToken } from "../api/client.js";
 import { jsonResponse, mockApi, resetTestApi } from "../test-utils.js";
@@ -30,9 +36,7 @@ const ACCOUNT = {
 /** The seeded project behind the suite tree: one direct case, three in a suite. */
 const CHECKOUT_TREE = {
   ...CHECKOUT,
-  testCases: [
-    { testCaseId: "TC-PROJECT-1", title: "Reach the checkout page" },
-  ],
+  testCases: [{ testCaseId: "TC-PROJECT-1", title: "Reach the checkout page" }],
   testSuites: [
     {
       suiteId: "smoke.checkout.json",
@@ -77,7 +81,9 @@ describe("AppShell", () => {
     expect(
       screen.getByRole("combobox", { name: "Active project" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Sign out" }),
+    ).toBeInTheDocument();
 
     // Nav rail: one control per module, the first active.
     const navrail = screen.getByRole("navigation", {
@@ -190,7 +196,9 @@ describe("AppShell", () => {
     expect(
       await within(pane).findByRole("heading", { name: "Coverage" }),
     ).toBeInTheDocument();
-    expect(within(pane).getByRole("heading", { name: "Summary" })).toBeInTheDocument();
+    expect(
+      within(pane).getByRole("heading", { name: "Summary" }),
+    ).toBeInTheDocument();
     expect(
       within(pane).getByRole("group", { name: "Report filters" }),
     ).toBeInTheDocument();
@@ -217,9 +225,7 @@ describe("AppShell", () => {
     fireEvent.change(switcher, { target: { value: CHECKOUT.projectId } });
 
     // The centre pane is the case list: its breadcrumb names the project.
-    expect(
-      await screen.findByText("No test cases found"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("No test cases found")).toBeInTheDocument();
     const pane = screen.getByRole("main", { name: "Test Cases" });
     expect(within(pane).getByText("Checkout")).toBeInTheDocument();
     expect(
@@ -270,7 +276,9 @@ describe("AppShell", () => {
     expect(
       screen.queryByRole("complementary", { name: "Project explorer" }),
     ).not.toBeInTheDocument();
-    expect(within(pane).getByRole("heading", { name: "Suites" })).toBeInTheDocument();
+    expect(
+      within(pane).getByRole("heading", { name: "Suites" }),
+    ).toBeInTheDocument();
     expect(
       await within(pane).findByRole("button", { name: /All test cases/ }),
     ).toBeInTheDocument();
@@ -298,7 +306,10 @@ describe("AppShell", () => {
       if (url === "/api/projects/checkout" && method === "GET") {
         return jsonResponse(200, CHECKOUT_TREE);
       }
-      if (url === "/api/reports/last-results?projectId=checkout" && method === "GET") {
+      if (
+        url === "/api/reports/last-results?projectId=checkout" &&
+        method === "GET"
+      ) {
         return jsonResponse(200, { cases: [] });
       }
       if (url === "/api/test_suites/smoke.checkout.json" && method === "GET") {
@@ -350,7 +361,9 @@ describe("AppShell", () => {
       await screen.findByRole("heading", { level: 2, name: "smoke.checkout" }),
     ).toBeInTheDocument();
 
-    fireEvent.click(within(tree).getByRole("button", { name: /All test cases/ }));
+    fireEvent.click(
+      within(tree).getByRole("button", { name: /All test cases/ }),
+    );
     expect(rows()).toHaveLength(5);
 
     expect(
@@ -416,82 +429,93 @@ describe("AppShell", () => {
   });
 });
 
-  it("switches the left panel navigator when the active module changes (#195)", async () => {
-    mockApi(({ url, method }) => {
-      if (url === "/api/projects" && method === "GET") {
-        return jsonResponse(200, [CHECKOUT.projectId]);
-      }
-      if (url === "/api/projects/checkout" && method === "GET") {
-        return jsonResponse(200, {
-          ...CHECKOUT,
-          testSuites: [
-            {
-              suiteId: "suite-login",
-              name: "Login",
-              testCases: [{ testCaseId: "case-signin", title: "Signs in" }],
-            },
-          ],
-        });
-      }
-      if (url === "/api/projects/checkout/test_cases" && method === "GET") {
-        return jsonResponse(200, []);
-      }
-      if (url === "/api/test_suites/suite-login" && method === "GET") {
-        return jsonResponse(200, { suiteId: "suite-login", name: "Login" });
-      }
-      if (url === "/api/projects/checkout/test_runs" && method === "GET") {
-        return jsonResponse(200, ["run-1"]);
-      }
-      if (url === "/api/projects/checkout/milestones" && method === "GET") {
-        return jsonResponse(200, ["milestone-1"]);
-      }
-      if (url === "/api/projects/checkout/configurations" && method === "GET") {
-        return jsonResponse(200, ["config-1"]);
-      }
-      if (url === "/api/test_runs/run-1" && method === "GET") {
-        return jsonResponse(200, { testRunId: "run-1", name: "Run 1" });
-      }
-      if (url === "/api/milestones/milestone-1" && method === "GET") {
-        return jsonResponse(200, { milestoneId: "milestone-1", name: "Milestone 1" });
-      }
-      if (url === "/api/configurations/config-1" && method === "GET") {
-        return jsonResponse(200, { configId: "config-1", name: "Config 1" });
-      }
-      throw new Error(`Unexpected request: ${method} ${url}`);
-    });
-
-    renderShell();
-    await screen.findByRole("option", { name: "Checkout (checkout)" });
-
-    // Select the project to activate the left panel
-    fireEvent.change(screen.getByRole("combobox", { name: "Active project" }), {
-      target: { value: CHECKOUT.projectId },
-    });
-
-    // Cases module shows the suite tree
-    await screen.findByRole("complementary", { name: "Suite tree" });
-
-    // Switch to Runs - left panel should show "Runs"
-    fireEvent.click(screen.getByRole("button", { name: "Test Runs" }));
-    await waitFor(() => {
-      expect(screen.getByRole("complementary", { name: "Runs" })).toBeInTheDocument();
-    });
-
-    // Switch to Milestones - left panel should show "Milestones"
-    fireEvent.click(screen.getByRole("button", { name: "Milestones" }));
-    await waitFor(() => {
-      expect(screen.getByRole("complementary", { name: "Milestones" })).toBeInTheDocument();
-    });
-
-    // Switch to Configurations - left panel should show "Configurations"
-    fireEvent.click(screen.getByRole("button", { name: "Configurations" }));
-    await waitFor(() => {
-      expect(screen.getByRole("complementary", { name: "Configurations" })).toBeInTheDocument();
-    });
-
-    // Switch back to Cases - left panel should show "Suite tree" again
-    fireEvent.click(screen.getByRole("button", { name: "Test Cases" }));
-    await waitFor(() => {
-      expect(screen.getByRole("complementary", { name: "Suite tree" })).toBeInTheDocument();
-    });
+it("switches the left panel navigator when the active module changes (#195)", async () => {
+  mockApi(({ url, method }) => {
+    if (url === "/api/projects" && method === "GET") {
+      return jsonResponse(200, [CHECKOUT.projectId]);
+    }
+    if (url === "/api/projects/checkout" && method === "GET") {
+      return jsonResponse(200, {
+        ...CHECKOUT,
+        testSuites: [
+          {
+            suiteId: "suite-login",
+            name: "Login",
+            testCases: [{ testCaseId: "case-signin", title: "Signs in" }],
+          },
+        ],
+      });
+    }
+    if (url === "/api/projects/checkout/test_cases" && method === "GET") {
+      return jsonResponse(200, []);
+    }
+    if (url === "/api/test_suites/suite-login" && method === "GET") {
+      return jsonResponse(200, { suiteId: "suite-login", name: "Login" });
+    }
+    if (url === "/api/projects/checkout/test_runs" && method === "GET") {
+      return jsonResponse(200, ["run-1"]);
+    }
+    if (url === "/api/projects/checkout/milestones" && method === "GET") {
+      return jsonResponse(200, ["milestone-1"]);
+    }
+    if (url === "/api/projects/checkout/configurations" && method === "GET") {
+      return jsonResponse(200, ["config-1"]);
+    }
+    if (url === "/api/test_runs/run-1" && method === "GET") {
+      return jsonResponse(200, { testRunId: "run-1", name: "Run 1" });
+    }
+    if (url === "/api/milestones/milestone-1" && method === "GET") {
+      return jsonResponse(200, {
+        milestoneId: "milestone-1",
+        name: "Milestone 1",
+      });
+    }
+    if (url === "/api/configurations/config-1" && method === "GET") {
+      return jsonResponse(200, { configId: "config-1", name: "Config 1" });
+    }
+    throw new Error(`Unexpected request: ${method} ${url}`);
   });
+
+  renderShell();
+  await screen.findByRole("option", { name: "Checkout (checkout)" });
+
+  // Select the project to activate the left panel
+  fireEvent.change(screen.getByRole("combobox", { name: "Active project" }), {
+    target: { value: CHECKOUT.projectId },
+  });
+
+  // Cases module shows the suite tree
+  await screen.findByRole("complementary", { name: "Suite tree" });
+
+  // Switch to Runs - left panel should show "Runs"
+  fireEvent.click(screen.getByRole("button", { name: "Test Runs" }));
+  await waitFor(() => {
+    expect(
+      screen.getByRole("complementary", { name: "Runs" }),
+    ).toBeInTheDocument();
+  });
+
+  // Switch to Milestones - left panel should show "Milestones"
+  fireEvent.click(screen.getByRole("button", { name: "Milestones" }));
+  await waitFor(() => {
+    expect(
+      screen.getByRole("complementary", { name: "Milestones" }),
+    ).toBeInTheDocument();
+  });
+
+  // Switch to Configurations - left panel should show "Configurations"
+  fireEvent.click(screen.getByRole("button", { name: "Configurations" }));
+  await waitFor(() => {
+    expect(
+      screen.getByRole("complementary", { name: "Configurations" }),
+    ).toBeInTheDocument();
+  });
+
+  // Switch back to Cases - left panel should show "Suite tree" again
+  fireEvent.click(screen.getByRole("button", { name: "Test Cases" }));
+  await waitFor(() => {
+    expect(
+      screen.getByRole("complementary", { name: "Suite tree" }),
+    ).toBeInTheDocument();
+  });
+});

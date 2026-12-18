@@ -22,7 +22,10 @@ function Probe() {
         {selection ? selection.type + ":" + selection.id : "none"}
       </span>
       <span data-testid="announcement">{announcement?.message ?? "none"}</span>
-      <button type="button" onClick={() => setSelectedProjectId("checkout.json")}>
+      <button
+        type="button"
+        onClick={() => setSelectedProjectId("checkout.json")}
+      >
         set
       </button>
       <button type="button" onClick={() => setSelectedProjectId(null)}>

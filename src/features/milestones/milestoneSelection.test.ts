@@ -151,7 +151,10 @@ describe("buildMilestoneUpdateRequest", () => {
       buildMilestoneUpdateRequest(MILESTONE, values({ status: "completed" })),
     ).toEqual({ status: "completed" });
     expect(
-      buildMilestoneUpdateRequest(MILESTONE, values({ targetDate: "2026-11-01" })),
+      buildMilestoneUpdateRequest(
+        MILESTONE,
+        values({ targetDate: "2026-11-01" }),
+      ),
     ).toEqual({ targetDate: "2026-11-01" });
   });
 
@@ -172,15 +175,20 @@ describe("buildMilestoneUpdateRequest", () => {
   it("treats a field the document does not carry as empty", () => {
     const milestone: Milestone = { milestoneId: "m2", name: "Bare" };
 
-    expect(buildMilestoneUpdateRequest(milestone, values({
-      name: "Bare",
-      description: "",
-      status: "",
-      startDate: "",
-      targetDate: "",
-      suiteIds: [],
-      runIds: [],
-    }))).toEqual({});
+    expect(
+      buildMilestoneUpdateRequest(
+        milestone,
+        values({
+          name: "Bare",
+          description: "",
+          status: "",
+          startDate: "",
+          targetDate: "",
+          suiteIds: [],
+          runIds: [],
+        }),
+      ),
+    ).toEqual({});
   });
 
   it("does not treat a reordered link as a change but does notice a new one", () => {

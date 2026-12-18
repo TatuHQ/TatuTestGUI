@@ -60,7 +60,10 @@ describe("CaseList at scale", () => {
       if (url === "/api/projects/bulk" && method === "GET") {
         return jsonResponse(200, bigProject());
       }
-      if (url === "/api/reports/last-results?projectId=bulk" && method === "GET") {
+      if (
+        url === "/api/reports/last-results?projectId=bulk" &&
+        method === "GET"
+      ) {
         return jsonResponse(200, { projectId: "bulk", cases: [] });
       }
       throw new Error(`Unexpected request: ${method} ${url}`);

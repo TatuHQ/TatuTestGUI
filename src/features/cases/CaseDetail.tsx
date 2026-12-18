@@ -1,10 +1,5 @@
 import { Button, NativeSelect, Tabs, Textarea, TextInput } from "@mantine/core";
-import {
-  useCallback,
-  useEffect,
-  useState,
-  type FormEvent,
-} from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useId } from "react";
 import type {
   CaseHistoryEntry,
@@ -33,7 +28,11 @@ import { ClockIcon } from "../../components/Icon.js";
 import { StepsEditor } from "./StepsEditor.js";
 import { AttachmentSection } from "./AttachmentSection.js";
 import { echoedDocument } from "../../app/echo.js";
-import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/StateViews.js";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+} from "../../components/StateViews.js";
 
 const TABS = ["Details", "Steps", "Attachments", "History"] as const;
 type TabName = (typeof TABS)[number];
@@ -85,7 +84,9 @@ export function CaseDetail({
     location: CaseLocation | null;
   } | null>(null);
   const [error, setError] = useState<ApiErrorInfo | null>(null);
-  const [mode, setMode] = useState<"view" | "edit" | "duplicate" | "delete">("view");
+  const [mode, setMode] = useState<"view" | "edit" | "duplicate" | "delete">(
+    "view",
+  );
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<ApiErrorInfo | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
@@ -111,9 +112,7 @@ export function CaseDetail({
         )
       : apiFetch(() => client.testCases.getTestCase({ id: caseId })).then(
           (resolved) =>
-            resolved
-              ? { testCase: resolved, parentPath: "—" }
-              : undefined,
+            resolved ? { testCase: resolved, parentPath: "—" } : undefined,
         );
 
     request
@@ -162,7 +161,10 @@ export function CaseDetail({
         if (echoed) {
           setSnapshot((previous) =>
             previous && previous.location
-              ? { ...previous, location: { ...previous.location, testCase: echoed } }
+              ? {
+                  ...previous,
+                  location: { ...previous.location, testCase: echoed },
+                }
               : previous,
           );
         } else {
@@ -194,7 +196,10 @@ export function CaseDetail({
       );
       const echoed = echoedDocument<TestCase>(updated);
       if (echoed && location) {
-        setSnapshot({ key: target, location: { ...location, testCase: echoed } });
+        setSnapshot({
+          key: target,
+          location: { ...location, testCase: echoed },
+        });
       } else {
         setReloadToken((token) => token + 1);
       }
@@ -368,6 +373,10 @@ export function CaseDetail({
           <span className="case-detail__id">{testCase.testCaseId}</span>
           <span className="case-detail__parent">{location.parentPath}</span>
         </div>
+        {/* Inline-editable title: contentEditable is natively keyboard
+            operable, and the handlers are save-on-blur plus an Enter
+            shortcut, so the heading keeps its semantics without a button role. */}
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
         <h2
           className="case-detail__title"
           contentEditable
@@ -427,7 +436,12 @@ export function CaseDetail({
         onChange={(value) => {
           if (value) setActiveTab(value as TabName);
         }}
-        style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}
+        style={{
+          flex: 1,
+          minHeight: 0,
+          display: "flex",
+          flexDirection: "column",
+        }}
       >
         <Tabs.List aria-label="Test case sections">
           {TABS.map((tab) => (
@@ -437,177 +451,177 @@ export function CaseDetail({
           ))}
         </Tabs.List>
         <Tabs.Panel value={activeTab} className="case-detail__content">
-        {activeTab === "Details" && (
-          <div className="case-detail__grid">
-            <NativeSelect
-              label="Priority"
-              value={testCase.priority ?? ""}
-              disabled={busy}
-              onChange={(event) =>
-                void saveField({
-                  priority:
-                    (event.currentTarget.value as CasePriority) || undefined,
-                })
-              }
-              data={[
-                { value: "", label: "Unset" },
-                ...CASE_PRIORITIES.map((priority) => ({
-                  value: priority,
-                  label: priority,
-                })),
-              ]}
-            />
-            <NativeSelect
-              label="Severity"
-              value={testCase.severity ?? ""}
-              disabled={busy}
-              onChange={(event) =>
-                void saveField({
-                  severity:
-                    (event.currentTarget.value as CaseSeverity) || undefined,
-                })
-              }
-              data={[
-                { value: "", label: "Unset" },
-                ...CASE_SEVERITIES.map((severity) => ({
-                  value: severity,
-                  label: severity,
-                })),
-              ]}
-            />
-            <div className="case-detail__field--wide">
-              <TextInput
-                label="Tags (comma-separated)"
-                defaultValue={tagValue}
+          {activeTab === "Details" && (
+            <div className="case-detail__grid">
+              <NativeSelect
+                label="Priority"
+                value={testCase.priority ?? ""}
                 disabled={busy}
-                key={`tags-${caseId}-${tagValue}`}
-                onBlur={(event) => {
-                  const tags = parseTags(event.target.value);
-                  const current = testCase.tags ?? [];
-                  const changed =
-                    tags.length !== current.length ||
-                    tags.some((tag, index) => tag !== current[index]);
-                  if (changed) void saveField({ tags });
-                }}
+                onChange={(event) =>
+                  void saveField({
+                    priority:
+                      (event.currentTarget.value as CasePriority) || undefined,
+                  })
+                }
+                data={[
+                  { value: "", label: "Unset" },
+                  ...CASE_PRIORITIES.map((priority) => ({
+                    value: priority,
+                    label: priority,
+                  })),
+                ]}
               />
-              <span className="case-detail__chips">
-                {(testCase.tags ?? []).map((tag) => (
-                  <span key={tag} className="tag">
-                    {tag}
-                  </span>
-                ))}
-              </span>
-            </div>
-            <div className="case-detail__field--wide">
-              <Textarea
-                label="Precondition"
-                defaultValue={testCase.preconditions ?? ""}
+              <NativeSelect
+                label="Severity"
+                value={testCase.severity ?? ""}
                 disabled={busy}
-                key={`pre-${caseId}-${testCase.preconditions ?? ""}`}
-                minRows={2}
-                onBlur={(event) => {
-                  const next = event.target.value;
-                  if (next !== (testCase.preconditions ?? "")) {
-                    void saveField({ preconditions: next });
-                  }
-                }}
+                onChange={(event) =>
+                  void saveField({
+                    severity:
+                      (event.currentTarget.value as CaseSeverity) || undefined,
+                  })
+                }
+                data={[
+                  { value: "", label: "Unset" },
+                  ...CASE_SEVERITIES.map((severity) => ({
+                    value: severity,
+                    label: severity,
+                  })),
+                ]}
               />
-            </div>
-            <div className="case-detail__field--wide">
-              <Textarea
-                label="Description"
-                defaultValue={testCase.description ?? ""}
-                disabled={busy}
-                key={`desc-${caseId}-${testCase.description ?? ""}`}
-                minRows={2}
-                onBlur={(event) => {
-                  const next = event.target.value;
-                  if (next !== (testCase.description ?? "")) {
-                    void saveField({ description: next });
-                  }
-                }}
-              />
-            </div>
-            {/* The case's own defect links (#460): written through the run
-                result routes, stored and read with the case. */}
-            <div className="case-detail__field case-detail__field--wide">
-              <span>Defects ({(testCase.defectLinks ?? []).length})</span>
-              {(testCase.defectLinks ?? []).length > 0 ? (
-                <ul className="entity-list">
-                  {(testCase.defectLinks ?? []).map((defect) => (
-                    <li key={defect.linkId} className="entity-list__item">
-                      <span className="entity-list__name">
-                        {defect.defectId}
-                      </span>
-                      <span className="entity-list__meta">
-                        {defect.trackerType}
-                      </span>
-                    </li>
+              <div className="case-detail__field--wide">
+                <TextInput
+                  label="Tags (comma-separated)"
+                  defaultValue={tagValue}
+                  disabled={busy}
+                  key={`tags-${caseId}-${tagValue}`}
+                  onBlur={(event) => {
+                    const tags = parseTags(event.target.value);
+                    const current = testCase.tags ?? [];
+                    const changed =
+                      tags.length !== current.length ||
+                      tags.some((tag, index) => tag !== current[index]);
+                    if (changed) void saveField({ tags });
+                  }}
+                />
+                <span className="case-detail__chips">
+                  {(testCase.tags ?? []).map((tag) => (
+                    <span key={tag} className="tag">
+                      {tag}
+                    </span>
                   ))}
-                </ul>
-              ) : (
-                <p className="form-field__hint">
-                  No defects are linked to this case. Links are made from a
-                  run&apos;s result.
-                </p>
+                </span>
+              </div>
+              <div className="case-detail__field--wide">
+                <Textarea
+                  label="Precondition"
+                  defaultValue={testCase.preconditions ?? ""}
+                  disabled={busy}
+                  key={`pre-${caseId}-${testCase.preconditions ?? ""}`}
+                  minRows={2}
+                  onBlur={(event) => {
+                    const next = event.target.value;
+                    if (next !== (testCase.preconditions ?? "")) {
+                      void saveField({ preconditions: next });
+                    }
+                  }}
+                />
+              </div>
+              <div className="case-detail__field--wide">
+                <Textarea
+                  label="Description"
+                  defaultValue={testCase.description ?? ""}
+                  disabled={busy}
+                  key={`desc-${caseId}-${testCase.description ?? ""}`}
+                  minRows={2}
+                  onBlur={(event) => {
+                    const next = event.target.value;
+                    if (next !== (testCase.description ?? "")) {
+                      void saveField({ description: next });
+                    }
+                  }}
+                />
+              </div>
+              {/* The case's own defect links (#460): written through the run
+                result routes, stored and read with the case. */}
+              <div className="case-detail__field case-detail__field--wide">
+                <span>Defects ({(testCase.defectLinks ?? []).length})</span>
+                {(testCase.defectLinks ?? []).length > 0 ? (
+                  <ul className="entity-list">
+                    {(testCase.defectLinks ?? []).map((defect) => (
+                      <li key={defect.linkId} className="entity-list__item">
+                        <span className="entity-list__name">
+                          {defect.defectId}
+                        </span>
+                        <span className="entity-list__meta">
+                          {defect.trackerType}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="form-field__hint">
+                    No defects are linked to this case. Links are made from a
+                    run&apos;s result.
+                  </p>
+                )}
+              </div>
+              <div className="case-detail__field--wide">
+                <Textarea
+                  label="Expected Result"
+                  defaultValue={testCase.expectedResult ?? ""}
+                  disabled={busy}
+                  key={`exp-${caseId}-${testCase.expectedResult ?? ""}`}
+                  minRows={2}
+                  onBlur={(event) => {
+                    const next = event.target.value;
+                    if (next !== (testCase.expectedResult ?? "")) {
+                      void saveField({ expectedResult: next });
+                    }
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {activeTab === "Steps" && (
+            <StepsEditor
+              steps={testCase.steps ?? []}
+              busy={busy}
+              error={actionError}
+              onSave={saveSteps}
+              onDismissError={() => setActionError(null)}
+              renderStepAttachments={(step, index) => (
+                <AttachmentSection
+                  scope={`step ${index + 1}`}
+                  attachments={step.attachments ?? []}
+                  busy={busy}
+                  onUpload={(file) => uploadStepAttachment(index, file)}
+                  onDelete={(filename) => deleteStepAttachment(index, filename)}
+                />
               )}
-            </div>
-            <div className="case-detail__field--wide">
-              <Textarea
-                label="Expected Result"
-                defaultValue={testCase.expectedResult ?? ""}
-                disabled={busy}
-                key={`exp-${caseId}-${testCase.expectedResult ?? ""}`}
-                minRows={2}
-                onBlur={(event) => {
-                  const next = event.target.value;
-                  if (next !== (testCase.expectedResult ?? "")) {
-                    void saveField({ expectedResult: next });
-                  }
-                }}
-              />
-            </div>
-          </div>
-        )}
+            />
+          )}
 
-        {activeTab === "Steps" && (
-          <StepsEditor
-            steps={testCase.steps ?? []}
-            busy={busy}
-            error={actionError}
-            onSave={saveSteps}
-            onDismissError={() => setActionError(null)}
-            renderStepAttachments={(step, index) => (
-              <AttachmentSection
-                scope={`step ${index + 1}`}
-                attachments={step.attachments ?? []}
-                busy={busy}
-                onUpload={(file) => uploadStepAttachment(index, file)}
-                onDelete={(filename) => deleteStepAttachment(index, filename)}
-              />
-            )}
-          />
-        )}
+          {activeTab === "Attachments" && (
+            <AttachmentSection
+              scope="this case"
+              attachments={testCase.attachments ?? []}
+              busy={busy}
+              onUpload={uploadCaseAttachment}
+              onDelete={deleteCaseAttachment}
+              onDownload={(filename) =>
+                apiFetch(() =>
+                  client.testCases.downloadTestCaseAttachment({
+                    id: caseId,
+                    filename,
+                  }),
+                )
+              }
+            />
+          )}
 
-        {activeTab === "Attachments" && (
-          <AttachmentSection
-            scope="this case"
-            attachments={testCase.attachments ?? []}
-            busy={busy}
-            onUpload={uploadCaseAttachment}
-            onDelete={deleteCaseAttachment}
-            onDownload={(filename) =>
-              apiFetch(() =>
-                client.testCases.downloadTestCaseAttachment({
-                  id: caseId,
-                  filename,
-                }),
-              )
-            }
-          />
-        )}
-
-        {activeTab === "History" && <HistoryTab caseId={caseId} />}
+          {activeTab === "History" && <HistoryTab caseId={caseId} />}
         </Tabs.Panel>
       </Tabs>
 
@@ -758,7 +772,11 @@ function HistoryTab({ caseId }: { caseId: string }) {
   const viewVersion = async (version: number) => {
     setSnapshotError(null);
     try {
-      setSnapshot(await apiFetch(() => client.testCases.getTestCaseVersion({ id: caseId, version })));
+      setSnapshot(
+        await apiFetch(() =>
+          client.testCases.getTestCaseVersion({ id: caseId, version }),
+        ),
+      );
     } catch (err: unknown) {
       setSnapshotError(readApiError(err, "Failed to read the revision"));
     }

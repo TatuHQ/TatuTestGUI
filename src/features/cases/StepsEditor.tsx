@@ -5,9 +5,7 @@ import { ApiErrorNotice } from "../../app/ApiErrorNotice.js";
 import { Dialog } from "../../app/Dialog.js";
 
 type Editor =
-  | { kind: "idle" }
-  | { kind: "add" }
-  | { kind: "edit"; index: number };
+  { kind: "idle" } | { kind: "add" } | { kind: "edit"; index: number };
 
 interface StepDraft {
   action: string;
@@ -166,7 +164,10 @@ export function StepsEditor({
           rows={2}
           value={draft.expectedResult}
           onChange={(event) =>
-            setDraft((prev) => ({ ...prev, expectedResult: event.target.value }))
+            setDraft((prev) => ({
+              ...prev,
+              expectedResult: event.target.value,
+            }))
           }
           aria-describedby={`${fieldId}-expected-hint`}
         />
@@ -274,7 +275,9 @@ export function StepsEditor({
         </ol>
       )}
 
-      {editor.kind === "add" && <div className="steps-editor__form">{stepForm}</div>}
+      {editor.kind === "add" && (
+        <div className="steps-editor__form">{stepForm}</div>
+      )}
 
       {deleting !== null && (
         <Dialog title="Delete step" onClose={closeDelete}>

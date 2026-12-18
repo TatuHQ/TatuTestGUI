@@ -21,7 +21,11 @@ import {
   FileIcon,
   FolderIcon,
 } from "../../components/Icon.js";
-import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/StateViews.js";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+} from "../../components/StateViews.js";
 
 /**
  * Selection sentinel for the "Directly in project" node: the cases the project
@@ -32,6 +36,8 @@ export const DIRECT_SUITE_ID = "__direct__";
 interface SuiteTreeProps {
   projectId: string;
   selectedSuiteId: string | null;
+  /** The case the detail pane holds, so the leaves can report aria-selected. */
+  selectedCaseId?: string | null;
   onSelectSuite: (suiteId: string | null) => void;
   /**
    * A leaf is a case: choosing it scopes the centre list to the suite and
@@ -57,6 +63,7 @@ interface SuiteTreeNodeProps {
   suite: TestSuite;
   expanded: boolean;
   selected: boolean;
+  selectedCaseId: string | null;
   onToggle: (suiteId: string) => void;
   onSelect: (suiteId: string) => void;
   onSelectCase: (suiteId: string, caseId: string) => void;
@@ -66,15 +73,23 @@ function SuiteTreeNode({
   suite,
   expanded,
   selected,
+  selectedCaseId,
   onToggle,
   onSelect,
   onSelectCase,
 }: SuiteTreeNodeProps) {
   const cases = suite.testCases ?? [];
   const hasCases = cases.length > 0;
+  // When a case is selected the suite is a filter, not the selection: a
+  // single-select tree reports exactly one aria-selected node (APG).
+  const suiteSelected = selected && selectedCaseId === null;
 
   return (
-    <li role="treeitem" aria-expanded={hasCases ? expanded : undefined}>
+    <li
+      role="treeitem"
+      aria-expanded={hasCases ? expanded : undefined}
+      aria-selected={suiteSelected ? true : undefined}
+    >
       <button
         type="button"
         className={`suite-tree__node ${selected ? "suite-tree__node--active" : ""}`}
@@ -86,7 +101,15 @@ function SuiteTreeNode({
         }}
       >
         <span className="suite-tree__icon" aria-hidden="true">
-          {hasCases ? (expanded ? <ChevronDownIcon /> : <ChevronRightIcon />) : <FolderIcon />}
+          {hasCases ? (
+            expanded ? (
+              <ChevronDownIcon />
+            ) : (
+              <ChevronRightIcon />
+            )
+          ) : (
+            <FolderIcon />
+          )}
         </span>
         <span className="suite-tree__label">{suite.name}</span>
         <span className="suite-tree__count">{cases.length}</span>
@@ -99,6 +122,9 @@ function SuiteTreeNode({
               <button
                 type="button"
                 role="treeitem"
+                aria-selected={
+                  selectedCaseId === testCase.testCaseId ? true : undefined
+                }
                 className="suite-tree__node suite-tree__node--leaf"
                 onClick={() => {
                   onSelectCase(suite.suiteId, testCase.testCaseId);
@@ -126,6 +152,7 @@ function SuiteTreeNode({
 export function SuiteTree({
   projectId,
   selectedSuiteId,
+  selectedCaseId,
   onSelectSuite,
   onSelectCase,
 }: SuiteTreeProps) {
@@ -304,7 +331,10 @@ export function SuiteTree({
         />
       ) : (
         <ul className="suite-tree__list" role="tree">
-          <li role="treeitem">
+          <li
+            role="treeitem"
+            aria-selected={selectedSuiteId === null ? true : undefined}
+          >
             <button
               type="button"
               className={`suite-tree__node suite-tree__node--pinned ${
@@ -320,7 +350,12 @@ export function SuiteTree({
             </button>
           </li>
 
-          <li role="treeitem">
+          <li
+            role="treeitem"
+            aria-selected={
+              selectedSuiteId === DIRECT_SUITE_ID ? true : undefined
+            }
+          >
             <button
               type="button"
               className={`suite-tree__node suite-tree__node--pinned ${
@@ -344,6 +379,7 @@ export function SuiteTree({
               suite={suite}
               expanded={expandedSuites.has(suite.suiteId)}
               selected={selectedSuiteId === suite.suiteId}
+              selectedCaseId={selectedCaseId ?? null}
               onToggle={toggleSuite}
               onSelect={onSelectSuite}
               onSelectCase={onSelectCase}
@@ -351,16 +387,16 @@ export function SuiteTree({
           ))}
 
           {filteredSuites.length === 0 && (
-            <li className="suite-tree__empty" role="treeitem">
+            <li
+              className="suite-tree__empty"
+              role="treeitem"
+              aria-selected={false}
+            >
               {needle === "" ? (
                 <EmptyState
                   icon={<FolderIcon />}
                   message="No suites yet"
-                  action={
-                    <Button onClick={openCreate}>
-                      + New Suite
-                    </Button>
-                  }
+                  action={<Button onClick={openCreate}>+ New Suite</Button>}
                 />
               ) : (
                 `No suites match “${filter.trim()}”`

@@ -1,6 +1,9 @@
 import { Button, TextInput } from "@mantine/core";
 import { useEffect, useId, useState, type FormEvent } from "react";
-import type { Project, ProjectUpdateRequest } from "../../api/generated/index.js";
+import type {
+  Project,
+  ProjectUpdateRequest,
+} from "../../api/generated/index.js";
 import { apiFetch } from "../../api/client.js";
 import { readApiError, type ApiErrorInfo } from "../../api/errors.js";
 import { useAuth } from "../../app/AuthProvider.js";

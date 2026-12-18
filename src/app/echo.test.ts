@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { MessageResponse, TestCaseResult } from "../api/generated/index.js";
+import type {
+  MessageResponse,
+  TestCaseResult,
+} from "../api/generated/index.js";
 import { echoedDocument, echoedResult } from "./echo.js";
 
 const result: TestCaseResult = {
@@ -10,7 +13,11 @@ const result: TestCaseResult = {
 
 describe("echoedDocument", () => {
   it("returns the document when a document PUT carries one", () => {
-    const document = { id: "case-1", version: 3, lastModified: "2026-09-17T10:00:00Z" };
+    const document = {
+      id: "case-1",
+      version: 3,
+      lastModified: "2026-09-17T10:00:00Z",
+    };
     const response: MessageResponse = { message: "Resource updated", document };
     expect(echoedDocument(response)).toEqual(document);
   });

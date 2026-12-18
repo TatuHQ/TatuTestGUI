@@ -1,6 +1,9 @@
 import { Button, TextInput } from "@mantine/core";
 import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
-import type { Milestone, MilestoneProgress } from "../../api/generated/index.js";
+import type {
+  Milestone,
+  MilestoneProgress,
+} from "../../api/generated/index.js";
 import { apiFetch } from "../../api/client.js";
 import { readApiError, type ApiErrorInfo } from "../../api/errors.js";
 import { useAuth } from "../../app/AuthProvider.js";
@@ -11,10 +14,7 @@ import { toJsonKey } from "../../app/keys.js";
 import { ProgressBar } from "../../components/ProgressBar.js";
 import { LoadingSkeleton } from "../../components/StateViews.js";
 import { useProjectContext } from "../../app/ProjectContext.js";
-import {
-  MilestoneForm,
-  type MilestoneFormValues,
-} from "./MilestoneForm.js";
+import { MilestoneForm, type MilestoneFormValues } from "./MilestoneForm.js";
 import {
   buildMilestoneSelectionOptions,
   buildMilestoneUpdateRequest,
@@ -371,8 +371,7 @@ export function MilestoneDetail({
         <Dialog title="Delete milestone" onClose={cancelAction}>
           <p className="dialog__body">
             Delete “{milestone.name}” (stored as {milestone.milestoneId})? The
-            suites and runs it links stay where they are. This cannot be
-            undone.
+            suites and runs it links stay where they are. This cannot be undone.
           </p>
 
           {actionError && <ApiErrorNotice error={actionError} />}

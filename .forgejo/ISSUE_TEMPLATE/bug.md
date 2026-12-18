@@ -3,7 +3,7 @@ name: Bug
 about: Something that currently does not work as documented
 title: "[Bug]: "
 labels: bug, team:dev
-assignees: ''
+assignees: ""
 ---
 
 <!--

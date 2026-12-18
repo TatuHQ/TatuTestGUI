@@ -17,7 +17,11 @@ import {
   setRefreshToken,
   setApiClient,
 } from "../api/client.js";
-import { API_BASE_URL, createApiClient, type ApiClient } from "../api/configure.js";
+import {
+  API_BASE_URL,
+  createApiClient,
+  type ApiClient,
+} from "../api/configure.js";
 import type { MeResponse } from "../api/generated/index.js";
 
 interface AuthState {
@@ -147,15 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       logout,
     }),
-    [
-      isAuthenticated,
-      username,
-      systemAdmin,
-      roles,
-      client,
-      login,
-      logout,
-    ],
+    [isAuthenticated, username, systemAdmin, roles, client, login, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

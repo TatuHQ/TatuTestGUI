@@ -11,7 +11,10 @@ export function RowBreadcrumb({
   suiteName?: string;
 }) {
   return (
-    <span className="row-breadcrumb" aria-label={`${projectName}${suiteName ? ` / ${suiteName}` : ""}`}>
+    <span
+      className="row-breadcrumb"
+      aria-label={`${projectName}${suiteName ? ` / ${suiteName}` : ""}`}
+    >
       <span className="row-breadcrumb__crumb">{projectName}</span>
       {suiteName && (
         <>

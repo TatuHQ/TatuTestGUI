@@ -1,8 +1,17 @@
 import { MantineProvider } from "@mantine/core";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { AuthProvider } from "../../app/AuthProvider.js";
-import { ProjectProvider, useProjectContext } from "../../app/ProjectContext.js";
+import {
+  ProjectProvider,
+  useProjectContext,
+} from "../../app/ProjectContext.js";
 import {
   errorEnvelope,
   jsonResponse,
@@ -131,9 +140,7 @@ describe("MilestoneDetail", () => {
     });
     expect(bar).toBeInTheDocument();
     expect(screen.getByText("33.33% passed")).toBeInTheDocument();
-    expect(
-      bar.querySelectorAll(".progress-bar__segment").length,
-    ).toBe(5);
+    expect(bar.querySelectorAll(".progress-bar__segment").length).toBe(5);
 
     // Showing a milestone costs its document and its progress, nothing else:
     // the edit options are only read once the form is asked for.
@@ -255,9 +262,7 @@ describe("MilestoneDetail", () => {
         screen.queryByRole("form", { name: "Save changes form" }),
       ).not.toBeInTheDocument();
     });
-    expect(
-      requests.filter((request) => request.method === "PUT"),
-    ).toEqual([]);
+    expect(requests.filter((request) => request.method === "PUT")).toEqual([]);
   });
 
   it("keeps the edit form open and shows the envelope when the update is rejected", async () => {
@@ -304,9 +309,9 @@ describe("MilestoneDetail", () => {
     });
     // The links stay where they are, so the confirmation says so.
     expect(dialog).toHaveTextContent("The suites and runs it links stay");
-    expect(
-      requests.filter((request) => request.method === "DELETE"),
-    ).toEqual([]);
+    expect(requests.filter((request) => request.method === "DELETE")).toEqual(
+      [],
+    );
 
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Delete milestone" }),

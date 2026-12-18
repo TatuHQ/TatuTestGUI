@@ -40,9 +40,7 @@ interface MilestoneFormProps {
 }
 
 function toggleId(ids: string[], id: string): string[] {
-  return ids.includes(id)
-    ? ids.filter((entry) => entry !== id)
-    : [...ids, id];
+  return ids.includes(id) ? ids.filter((entry) => entry !== id) : [...ids, id];
 }
 
 export function MilestoneForm({
@@ -213,12 +211,13 @@ export function MilestoneForm({
       )}
 
       {runOptions && (
-        <fieldset className="form-field" aria-describedby={`${fieldId}-runs-hint`}>
+        <fieldset
+          className="form-field"
+          aria-describedby={`${fieldId}-runs-hint`}
+        >
           <legend>Linked runs</legend>
           {runOptions.length === 0 ? (
-            <p className="form-field__hint">
-              This project holds no test runs.
-            </p>
+            <p className="form-field__hint">This project holds no test runs.</p>
           ) : (
             <ul className="option-list">
               {runOptions.map((run) => (
@@ -227,9 +226,7 @@ export function MilestoneForm({
                     <input
                       type="checkbox"
                       checked={runIds.includes(run.id)}
-                      onChange={() =>
-                        setRunIds((ids) => toggleId(ids, run.id))
-                      }
+                      onChange={() => setRunIds((ids) => toggleId(ids, run.id))}
                     />
                     <span className="option__name">
                       {run.name}

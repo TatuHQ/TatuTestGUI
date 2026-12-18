@@ -34,7 +34,12 @@ import { EmptyState } from "../components/StateViews.js";
 const NAV_ITEMS = [
   { id: "cases", label: "Test Cases", icon: ClipboardIcon, entityType: "case" },
   { id: "runs", label: "Test Runs", icon: PlayIcon, entityType: "run" },
-  { id: "milestones", label: "Milestones", icon: TargetIcon, entityType: "milestone" },
+  {
+    id: "milestones",
+    label: "Milestones",
+    icon: TargetIcon,
+    entityType: "milestone",
+  },
   {
     id: "configurations",
     label: "Configurations",
@@ -109,9 +114,13 @@ function AppShellContent() {
           <SuiteDetail suiteId={selection.id} projectId={selection.projectId} />
         );
       case "case":
-        return <CaseDetail caseId={selection.id} projectId={selection.projectId} />;
+        return (
+          <CaseDetail caseId={selection.id} projectId={selection.projectId} />
+        );
       case "run":
-        return <RunDetail runId={selection.id} projectId={selection.projectId} />;
+        return (
+          <RunDetail runId={selection.id} projectId={selection.projectId} />
+        );
       case "milestone":
         return (
           <MilestoneDetail
@@ -229,6 +238,10 @@ function AppShellContent() {
   };
 
   return (
+    // Click-outside closes the sidebar: a mouse-only convenience — keyboard
+    // users toggle it with the menu button and the pane's close button, so
+    // the static root handler needs no keyboard equivalent.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
     <div
       className={`app-layout ${sidebarOpen ? "app-layout--sidebar-open" : ""}`}
       onClick={(event) => {
@@ -337,6 +350,9 @@ function AppShellContent() {
               <SuiteTree
                 projectId={selectedProjectId}
                 selectedSuiteId={suiteScope}
+                selectedCaseId={
+                  selection?.type === "case" ? selection.id : null
+                }
                 onSelectSuite={selectSuite}
                 onSelectCase={(suiteId, caseId) => {
                   // One click lands the case: scope the list to its suite,

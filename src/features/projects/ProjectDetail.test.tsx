@@ -1,9 +1,18 @@
 import { MantineProvider } from "@mantine/core";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { AuthProvider } from "../../app/AuthProvider.js";
-import { ProjectProvider, useProjectContext } from "../../app/ProjectContext.js";
+import {
+  ProjectProvider,
+  useProjectContext,
+} from "../../app/ProjectContext.js";
 import {
   errorEnvelope,
   jsonResponse,
@@ -79,7 +88,9 @@ describe("ProjectDetail", () => {
     const form = await screen.findByRole("form", { name: "Save changes form" });
     // The project's key is already fixed, so this name is not an identifier and
     // the form says nothing about one being derived from it.
-    expect(within(form).queryByText(/with .json appended/)).not.toBeInTheDocument();
+    expect(
+      within(form).queryByText(/with .json appended/),
+    ).not.toBeInTheDocument();
     fireEvent.change(within(form).getByLabelText("Name"), {
       target: { value: "Checkout v2" },
     });
@@ -214,7 +225,10 @@ describe("ProjectDetail", () => {
         });
       }
       if (url === "/api/projects/audit-sweep-copy.json" && method === "GET") {
-        return jsonResponse(200, { ...CHECKOUT, projectId: "audit-sweep-copy.json" });
+        return jsonResponse(200, {
+          ...CHECKOUT,
+          projectId: "audit-sweep-copy.json",
+        });
       }
       throw new Error(`Unexpected request: ${method} ${url}`);
     });

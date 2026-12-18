@@ -1,10 +1,5 @@
 import { MantineProvider } from "@mantine/core";
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   errorEnvelope,
@@ -58,7 +53,11 @@ function renderList(onSelectRun: (id: string) => void = () => {}) {
     <MantineProvider>
       <AuthProvider>
         <ProjectProvider>
-          <RunList projectId="checkout" selectedRunId={null} onSelectRun={onSelectRun} />
+          <RunList
+            projectId="checkout"
+            selectedRunId={null}
+            onSelectRun={onSelectRun}
+          />
         </ProjectProvider>
       </AuthProvider>
     </MantineProvider>,
@@ -68,12 +67,19 @@ function renderList(onSelectRun: (id: string) => void = () => {}) {
 function mockRunsApi(store = { runs: [NIGHTLY, SMOKE] }) {
   const requests = mockApi(({ url, method }) => {
     if (url === "/api/projects/checkout/test_runs" && method === "GET") {
-      return jsonResponse(200, store.runs.map((run) => run.testRunId));
+      return jsonResponse(
+        200,
+        store.runs.map((run) => run.testRunId),
+      );
     }
     const match = /^\/api\/test_runs\/(.+)$/.exec(url);
     if (match && method === "GET") {
-      const run = store.runs.find((candidate) => candidate.testRunId === match[1]);
-      return run ? jsonResponse(200, run) : errorEnvelope(404, "not_found", "no run");
+      const run = store.runs.find(
+        (candidate) => candidate.testRunId === match[1],
+      );
+      return run
+        ? jsonResponse(200, run)
+        : errorEnvelope(404, "not_found", "no run");
     }
     throw new Error(`Unexpected request: ${method} ${url}`);
   });

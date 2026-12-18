@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import type { MilestoneProgress } from "../api/generated/index.js";
 import { ProgressBar } from "./ProgressBar.js";
 
-function progress(overrides: Partial<MilestoneProgress> = {}): MilestoneProgress {
+function progress(
+  overrides: Partial<MilestoneProgress> = {},
+): MilestoneProgress {
   return {
     milestoneId: "m-1",
     totalCases: 100,
@@ -39,9 +41,21 @@ describe("ProgressBar", () => {
 
   it("skips empty buckets and never overflows when total is zero", () => {
     const { container } = render(
-      <ProgressBar progress={progress({ totalCases: 0, passed: 0, failed: 0, blocked: 0, untested: 0, retest: 0, passPercentage: 0 })} />,
+      <ProgressBar
+        progress={progress({
+          totalCases: 0,
+          passed: 0,
+          failed: 0,
+          blocked: 0,
+          untested: 0,
+          retest: 0,
+          passPercentage: 0,
+        })}
+      />,
     );
-    expect(container.querySelectorAll(".progress-bar__segment")).toHaveLength(0);
+    expect(container.querySelectorAll(".progress-bar__segment")).toHaveLength(
+      0,
+    );
     // The bar itself still exists so assistive tech can announce it.
     expect(screen.getByRole("img")).toBeInTheDocument();
   });
@@ -52,7 +66,11 @@ describe("ProgressBar", () => {
       "aria-label",
       "Passed: 50, Failed: 25, Blocked: 10, Untested: 10, Retest: 5",
     );
-    rerender(<ProgressBar progress={progress({ passed: 70, failed: 5, passPercentage: 70 })} />);
+    rerender(
+      <ProgressBar
+        progress={progress({ passed: 70, failed: 5, passPercentage: 70 })}
+      />,
+    );
     expect(screen.getByRole("img")).toHaveAttribute(
       "aria-label",
       "Passed: 70, Failed: 5, Blocked: 10, Untested: 10, Retest: 5",
@@ -60,7 +78,9 @@ describe("ProgressBar", () => {
   });
 
   it("hides the legend by default and shows it with withCounts", () => {
-    const { container, rerender } = render(<ProgressBar progress={progress()} />);
+    const { container, rerender } = render(
+      <ProgressBar progress={progress()} />,
+    );
     expect(container.querySelector(".progress-bar__legend")).toBeNull();
 
     rerender(<ProgressBar progress={progress()} withCounts />);

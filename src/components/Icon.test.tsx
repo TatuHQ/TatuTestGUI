@@ -41,7 +41,10 @@ describe("Icon set", () => {
 
   it("keeps decorative icons hidden from assistive technology", () => {
     const { container } = render(<ClipboardIcon />);
-    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelector("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
   });
 
   it("promotes a titled icon to an image with an accessible name", () => {

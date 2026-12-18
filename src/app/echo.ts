@@ -1,4 +1,7 @@
-import type { MessageResponse, TestCaseResult } from "../api/generated/index.js";
+import type {
+  MessageResponse,
+  TestCaseResult,
+} from "../api/generated/index.js";
 
 /**
  * The stored-document echo the write routes carry (TatuTestAPI#459).
@@ -15,8 +18,6 @@ export function echoedDocument<T>(response: MessageResponse): T | null {
     : (response.document as unknown as T);
 }
 
-export function echoedResult(
-  response: MessageResponse,
-): TestCaseResult | null {
+export function echoedResult(response: MessageResponse): TestCaseResult | null {
   return response.result ?? null;
 }

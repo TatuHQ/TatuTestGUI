@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ChangeEvent,
-} from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import type { Attachment, StepAttachment } from "../../api/generated/index.js";
 import { readApiError, type ApiErrorInfo } from "../../api/errors.js";
 import { FileDropZone } from "../../components/FileDropZone.js";
@@ -66,7 +60,12 @@ function AttachmentPreview({
   load: (filename: string) => Promise<Blob>;
 }) {
   const loadRef = useRef(load);
-  loadRef.current = load;
+  // Refreshed from an effect so the write stays out of the render pass;
+  // declared before the loading effect so a fresh `load` is in place when
+  // that effect reads the ref.
+  useEffect(() => {
+    loadRef.current = load;
+  });
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -94,7 +93,9 @@ function AttachmentPreview({
   }, [filename]);
 
   if (failed) {
-    return <span className="attachment__preview-note">Preview unavailable</span>;
+    return (
+      <span className="attachment__preview-note">Preview unavailable</span>
+    );
   }
   // The file name stands next to the image, so the image itself is decorative.
   return url ? (
@@ -236,15 +237,13 @@ export function AttachmentSection({
         </ul>
       )}
 
-      <FileDropZone onFiles={(files) => void uploadAll(files)} disabled={locked}>
+      <FileDropZone
+        onFiles={(files) => void uploadAll(files)}
+        disabled={locked}
+      >
         <div className="form-field">
           <label htmlFor={pickerId}>Upload attachment to {scope}</label>
-          <input
-            id={pickerId}
-            type="file"
-            onChange={pick}
-            disabled={locked}
-          />
+          <input id={pickerId} type="file" onChange={pick} disabled={locked} />
         </div>
       </FileDropZone>
 
