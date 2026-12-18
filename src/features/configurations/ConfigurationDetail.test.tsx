@@ -1,3 +1,4 @@
+import { MantineProvider } from "@mantine/core";
 import {
   fireEvent,
   render,
@@ -40,14 +41,16 @@ function DetailProbe() {
 
 function renderDetail(configId = "chrome-desktop") {
   return render(
-    <AuthProvider>
-      <ProjectProvider>
-        <nav aria-label="Configuration detail probe">
-          <ConfigurationDetail configId={configId} projectId="checkout" />
-          <DetailProbe />
-        </nav>
-      </ProjectProvider>
-    </AuthProvider>,
+    <MantineProvider>
+      <AuthProvider>
+        <ProjectProvider>
+          <nav aria-label="Configuration detail probe">
+            <ConfigurationDetail configId={configId} projectId="checkout" />
+            <DetailProbe />
+          </nav>
+        </ProjectProvider>
+      </AuthProvider>
+    </MantineProvider>,
   );
 }
 

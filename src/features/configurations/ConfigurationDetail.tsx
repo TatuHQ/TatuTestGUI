@@ -1,3 +1,4 @@
+import { Button } from "@mantine/core";
 import { useEffect, useState } from "react";
 import type { TestConfiguration } from "../../api/generated/index.js";
 import { apiFetch } from "../../api/client.js";
@@ -7,6 +8,7 @@ import { echoedDocument } from "../../app/echo.js";
 import { ApiErrorNotice } from "../../app/ApiErrorNotice.js";
 import { Dialog } from "../../app/Dialog.js";
 import { useProjectContext } from "../../app/ProjectContext.js";
+import { LoadingSkeleton } from "../../components/StateViews.js";
 import {
   ConfigurationForm,
   type ConfigurationFormValues,
@@ -81,9 +83,6 @@ export function ConfigurationDetail({
         }),
       );
       setMode("view");
-      // The write answers with the stored document (#459): paint it and skip
-      // this panel's re-read. A server without the echo answers `document`
-      // absent, and the read is exactly what this did before.
       const echoed = echoedDocument<TestConfiguration>(updated);
       if (echoed) {
         setConfig(echoed);
@@ -103,9 +102,6 @@ export function ConfigurationDetail({
     setBusy(true);
     setActionError(null);
     try {
-      // The project-scoped route scopes the check to the project the panel
-      // belongs to; the bare route is the fallback for a panel opened without
-      // one.
       const deleted = projectId
         ? await apiFetch(() =>
             client.projects.removeProjectConfiguration({
@@ -128,12 +124,7 @@ export function ConfigurationDetail({
   };
 
   if (loading) {
-    return (
-      <div className="loading" role="status">
-        <div className="loading__spinner" />
-        <span className="sr-only">Loading configuration…</span>
-      </div>
-    );
+    return <LoadingSkeleton rows={4} columns={1} />;
   }
 
   if (error) {
@@ -157,20 +148,17 @@ export function ConfigurationDetail({
       </div>
 
       <div className="detail-actions">
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => startAction("edit")}
-        >
+        <Button size="xs" onClick={() => startAction("edit")}>
           Edit
-        </button>
-        <button
-          type="button"
-          className="btn btn-danger"
+        </Button>
+        <Button
+          size="xs"
+          color="red"
+          variant="subtle"
           onClick={() => startAction("delete")}
         >
           Delete
-        </button>
+        </Button>
       </div>
 
       {mode === "edit" ? (
@@ -230,22 +218,12 @@ export function ConfigurationDetail({
           {actionError && <ApiErrorNotice error={actionError} />}
 
           <div className="dialog__actions">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={cancelAction}
-              disabled={busy}
-            >
+            <Button variant="subtle" onClick={cancelAction} disabled={busy}>
               Cancel
-            </button>
-            <button
-              type="button"
-              className="btn btn-danger"
-              onClick={deleteConfiguration}
-              disabled={busy}
-            >
+            </Button>
+            <Button color="red" onClick={deleteConfiguration} disabled={busy}>
               {busy ? "Deleting…" : "Delete configuration"}
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}
