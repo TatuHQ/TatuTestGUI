@@ -54,6 +54,14 @@ is cheap, but treat them as quality, not compliance.
 - Surface the API error envelope (`error.code`, `error.message`) rather than raw responses.
 - Never render internal paths, stack traces or storage details.
 
+### Dependencies
+
+- `typescript` is aliased to `@typescript/typescript6` because typescript-eslint 8.76 requires the
+  JS-based TS ≤6.0 compiler API and hard-rejects the native TS 7 port, which ships no JS API
+  (upstream tracking for TS ≥7.1 support: typescript-eslint#10940).
+- `@typescript/native` (typescript@7) stays as the native `tsc` binary that `typecheck` and `build`
+  invoke, matching main's toolchain.
+
 ---
 
 ## Testing
@@ -65,6 +73,8 @@ Repository-specific commands:
 ```sh
 npm test           # unit and accessibility tests
 npm run typecheck  # TypeScript only
+npm run lint       # ESLint rules
+npm run format:check  # Prettier format check
 npm run build      # production bundle
 ```
 

@@ -81,8 +81,12 @@ npm run dev        # development server on http://localhost:5173
 npm test           # unit and accessibility tests
 npm run test:e2e   # end-to-end browser suite (functional; see #243)
 npm run typecheck  # TypeScript only
+npm run lint       # ESLint over source, e2e helpers and scripts
+npm run format:check  # Prettier formatting check
 npm run build      # production bundle
 ```
+
+The `checks` CI job enforces both (Lint and Format check steps) on every pull request.
 
 Point the application at an API with `VITE_API_BASE_URL`, read once at build time by `src/api/configure.ts`. When unset it calls `/api`, which nginx proxies to `TATU_API_URL` in the container.
 
