@@ -133,9 +133,16 @@ export function findRequest(
   method: string,
   urlPart: string,
 ): CapturedRequest | undefined {
-  return captured.find(
-    (entry) => entry.method === method && entry.url.includes(urlPart),
-  );
+  return captured.find((entry) => {
+    if (entry.method !== method) return false;
+    try {
+      // Match the pathname exactly (query string ignored) so a shorter route
+      // can never shadow a longer one — e.g. `/results` vs `/results/.../defects`.
+      return new URL(entry.url).pathname === urlPart;
+    } catch {
+      return entry.url === urlPart;
+    }
+  });
 }
 
 /**

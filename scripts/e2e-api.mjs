@@ -70,21 +70,21 @@ function seedRunDocs() {
   );
 }
 
-function seedDefectStore() {
+function seedDefectStoreFor(run) {
   // #460: the run document no longer carries defect links, but the recorded
   // nightly fixture still has them inline on the TC-LOGIN-2 result — the seed
-  // for the defect route the run detail re-reads after every link.
-  const legacy = (runDocs["nightly.json"].results ?? []).find(
+  // for the defect route the run detail re-reads after every link. Scoped to
+  // one run so resetting a run rebuilds only that run's key and never wipes
+  // another run's store (which parallel workers may be mid-journey on).
+  const legacy = (runDocs[run].results ?? []).find(
     (result) => result.testCaseId === "TC-LOGIN-2",
   );
-  defectStore = {
-    "nightly.json/TC-LOGIN-2": structuredClone(legacy?.defectLinks ?? []),
-  };
+  defectStore[`${run}/TC-LOGIN-2`] = structuredClone(legacy?.defectLinks ?? []);
 }
 
 seedProjectDocs();
 seedRunDocs();
-seedDefectStore();
+seedDefectStoreFor("nightly.json");
 
 function resetScope({ project, run }) {
   if (project !== undefined) {
@@ -97,7 +97,7 @@ function resetScope({ project, run }) {
     for (const key of Object.keys(defectStore)) {
       if (key.startsWith(`${run}/`)) delete defectStore[key];
     }
-    seedDefectStore();
+    seedDefectStoreFor(run);
   }
   return null;
 }
