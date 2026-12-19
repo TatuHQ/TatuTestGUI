@@ -14,6 +14,7 @@ import { apiFetch } from "../api/client.js";
 import { readApiError, type ApiErrorInfo } from "../api/errors.js";
 import { useAuth } from "./AuthProvider.js";
 import { useProjectContext } from "./ProjectContext.js";
+import { StorageDiagnosticsPanel } from "./StorageDiagnosticsPanel.js";
 import {
   ChartIcon,
   ClipboardIcon,
@@ -160,6 +161,9 @@ export function Dashboard({
           </SimpleGrid>
         )}
       </div>
+
+      {/* Gated inside the panel: rendered only for a system administrator. */}
+      <StorageDiagnosticsPanel />
     </Stack>
   );
 }
