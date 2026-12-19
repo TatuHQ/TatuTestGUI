@@ -120,6 +120,15 @@ used. It deliberately does not require every token to be referenced — tokens a
 component styles landing in the design-system tickets that follow. See
 [docs/design-tokens.md](docs/design-tokens.md) before changing a colour.
 
+The live reference is the `/design` route (#232). It renders the whole token layer — colour, spacing,
+radius, type, layout — in both themes side by side, shows every shared component state (button variants
+including disabled, the empty/loading/error trio, the open dialog, the file drop zone, the progress bar
+at two values), and lists the WCAG contrast ratio next to every text pairing the token table enforces,
+with a pass/fail verdict against the 4.5:1 ordinary-text bar. It reads the token values out of
+`src/styles.css` at runtime — there is no second token source — computes ratios with the same math as
+`src/styles.test.ts`, and needs no session, so the design system can be reviewed without signing in.
+The real-browser axe run over both themes is pinned by `e2e/design-reference.spec.ts`.
+
 ## Prerequisites
 
 | Requirement   | Version     | Purpose                        |
