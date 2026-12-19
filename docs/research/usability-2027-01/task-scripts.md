@@ -19,6 +19,7 @@ Each task below: a start point that is never the answer, an observable success c
 **Observable success condition:** A new case appears in the centre CaseList with the participant's chosen ID/title, AND the right-pane detail shows at least one step with a non-empty action and expected result (Steps tab). The case is also visible as a leaf under a suite in the left tree or under the pinned project node.
 
 **Preconditions:**
+
 - Project `checkout.json` loaded; suites `smoke.checkout.json`, `regression.checkout.json`, `portable.checkout.json` present in tree.
 - Case IDs in use: `TC-CART-1`, `TC-CATALOG-1`, `TC-LOGIN-1`, `TC-LOGIN-2`, `TC-SEARCH-1`, `TC-ORDERS-1`, `TC-PROJECT-1`, `TC-MOVE-1`. Participant must pick a fresh ID (e.g. `TC-SEARCH-2`).
 - No pre-existing case with that ID (avoid duplicate-ID error path).
@@ -36,6 +37,7 @@ Each task below: a start point that is never the answer, an observable success c
 **Observable success condition:** Participant identifies `TC-LOGIN-1` and `TC-LOGIN-2` (the only cases with the `auth` tag in fixtures) via any in-app mechanism, and states which cases they found. Success = correct identification, regardless of route taken.
 
 **Preconditions:**
+
 - Fixtures loaded: `TC-LOGIN-1` and `TC-LOGIN-2` carry tag `auth` (per `e2e/fixtures.json`).
 - Other tags present in fixtures (e.g. `smoke` on some cases) so `auth` is a discriminating query.
 
@@ -52,6 +54,7 @@ Each task below: a start point that is never the answer, an observable success c
 **Observable success condition:** The run detail shows `TC-ORDERS-1` with status Passed after saving, and the run's summary/counters reflect the recorded result. (Per fixtures, `wip.json` is the run with empty results and `TC-ORDERS-1` pending; `nightly.json` is the "real" run with existing results.)
 
 **Preconditions:**
+
 - Runs `nightly.json` (has results for TC-LOGIN-1 Passed, TC-LOGIN-2 Failed + 3 defect links, TC-PROJECT-1 Blocked, TC-CART-1 Retest) and `wip.json` (empty results, TC-ORDERS-1 pending) exist.
 - Participant must locate `wip.json` themselves from the RunList.
 
@@ -68,6 +71,7 @@ Each task below: a start point that is never the answer, an observable success c
 **Observable success condition:** Participant correctly states the progress figure for `v1.0.json` — fixture value is 20% with counts (5 total cases, 1 passed, 1 failed, 1 blocked, 1 retest, 1 untested) — read from either the MilestoneList row ProgressBar or the MilestoneDetail Progress field (`ProgressBar progress withCounts`, label "Progress (N cases)").
 
 **Preconditions:**
+
 - Milestones `v1.0.json` (20%, 5 cases) and `v2.0.json` (40%) present.
 - Both projects' milestones visible per fixture setup.
 
@@ -84,17 +88,18 @@ Each task below: a start point that is never the answer, an observable success c
 **Observable success condition:** Participant obtains a file intended to represent the suite (or states clearly what they got and what they intended). For scoring purposes: success = a downloaded file whose content matches the participant's expectation of "the suite"; partial = they export something adjacent (e.g. visible case rows) and can explain the mismatch.
 
 **Preconditions:**
+
 - Suites `smoke.checkout.json`, `smoke.payments.json`, `regression.checkout.json`, `portable.checkout.json` in fixtures.
 - Note: `portable.checkout.json` returns a 409 conflict when fetched directly by id in fixtures (used by two projects); `SuiteDetail.tsx` fetches via `/test_suites/{id}`. Avoid steering the participant into the portable suite; use `smoke.checkout.json`.
 
-**Grounding notes:** Known gap to probe: there is **no export feature in `SuiteDetail.tsx`**. Export exists only in `CaseList.tsx` — the Export button dumps the currently *visible* (filtered) case rows to `${projectId}-cases.json` via Blob download. This is a scope mismatch (cases, not the suite document). The script deliberately does not say "use the Export button" — it lets the participant hunt for a suite export and record what they find and what they download.
+**Grounding notes:** Known gap to probe: there is **no export feature in `SuiteDetail.tsx`**. Export exists only in `CaseList.tsx` — the Export button dumps the currently _visible_ (filtered) case rows to `${projectId}-cases.json` via Blob download. This is a scope mismatch (cases, not the suite document). The script deliberately does not say "use the Export button" — it lets the participant hunt for a suite export and record what they find and what they download.
 
 ---
 
 ## Cross-cutting script rules
 
 1. Start point is always a neutral pane; never pre-select the answer.
-2. The facilitator gives the brief verbatim and then stays silent except for clarifying the *task*, never the *UI*.
+2. The facilitator gives the brief verbatim and then stays silent except for clarifying the _task_, never the _UI_.
 3. Any route the participant takes is recorded, including dead ends (e.g. searching tags in the centre search box, clicking Export hoping for a suite document).
 4. Time is measured from brief-delivery to stated success condition (or to abandonment after 5 minutes, recorded as failure-to-complete with the point of abandonment).
 5. No leading questions. If a participant asks "is there a tag filter?", the answer is "the task says find cases by tag — do whatever you think works."
