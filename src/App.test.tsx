@@ -62,10 +62,11 @@ describe("App", () => {
     expect(screen.getByRole("status").textContent).toContain("offline");
   });
 
-  it("renders the design reference at /design without a session (#232)", () => {
+  it("renders the design reference at /design without a session (#232)", async () => {
     renderApp(["/design"]);
+    // The route is code-split (lazy), so the reference resolves async.
     expect(
-      screen.getByRole("heading", { name: "Design system" }),
+      await screen.findByRole("heading", { name: "Design system" }),
     ).toBeInTheDocument();
     // No sign-in: the auth gate is below the route, not around it.
     expect(screen.queryByLabelText("Username")).not.toBeInTheDocument();
