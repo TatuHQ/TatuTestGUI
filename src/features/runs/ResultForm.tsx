@@ -197,6 +197,16 @@ export function ResultForm({
           )}
         </div>
 
+        {/* #276: the advance to the next case is a choice the operator makes
+            with the button, never a side effect of saving, and the two exits
+            are stated so neither reads as "the" canonical save. */}
+        <p id={`${fieldId}-advance-hint`} className="form-field__hint">
+          Saving records this result and closes the form — the run stays on the
+          case. &quot;Pass &amp; next&quot; records Passed and opens the next
+          case awaiting execution: the run only moves on when that button is
+          chosen, and the move is announced.
+        </p>
+
         <div className="dialog__actions">
           <button
             type="button"
@@ -213,7 +223,8 @@ export function ResultForm({
             type="button"
             className="btn btn-secondary"
             disabled={busy}
-            title="Record Passed and open the next case awaiting execution"
+            title="Records Passed and opens the next case awaiting execution — the only way the run moves on"
+            aria-describedby={`${fieldId}-advance-hint`}
             onClick={(event) => {
               advanceOnSubmit.current = true;
               event.currentTarget.closest("form")?.requestSubmit();

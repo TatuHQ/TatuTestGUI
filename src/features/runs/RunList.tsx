@@ -9,6 +9,7 @@ import { Dialog } from "../../app/Dialog.js";
 import { formatTimestamp } from "../../app/format.js";
 import { parseTags } from "../../app/tags.js";
 import { RunForm, type RunFormValues } from "./RunForm.js";
+import { deriveRunStatus, type RunStatus } from "./results.js";
 import {
   buildRunCreateRequest,
   buildRunSelectionOptions,
@@ -50,6 +51,13 @@ const STATUS_SUMMARY: { status: string; label: string }[] = [
   { status: "Retest", label: "retest" },
   { status: "Untested", label: "untested" },
 ];
+
+/** The colour each derived run status (#276) reads as, next to the counts. */
+const RUN_STATUS_COLOR: Record<RunStatus, string> = {
+  "In progress": "blue",
+  Completed: "green",
+  Empty: "gray",
+};
 
 function statusCounts(run: TestRun): Map<string, number> {
   const counts = new Map<string, number>();
@@ -235,7 +243,7 @@ export function RunList({
   });
 
   if (loading) {
-    return <LoadingSkeleton rows={6} columns={5} />;
+    return <LoadingSkeleton rows={6} columns={6} />;
   }
 
   if (error) {
@@ -325,6 +333,7 @@ export function RunList({
             <tr>
               <th className="case-table__th">ID</th>
               <th className="case-table__th">Name</th>
+              <th className="case-table__th">Status</th>
               <th className="case-table__th">Created</th>
               <th className="case-table__th">Status Summary</th>
               <th className="case-table__th">Configuration</th>
@@ -333,6 +342,10 @@ export function RunList({
           <tbody>
             {visible.map((row) => {
               const counts = statusCounts(row.run);
+              // #276: the API carries no run status, so the listing reads one
+              // out of the result statuses the run already records — the
+              // operator never has to infer "in progress" from the name.
+              const runStatus = deriveRunStatus(row.run);
               return (
                 <tr
                   key={row.id}
@@ -346,6 +359,15 @@ export function RunList({
                     <RowBreadcrumb projectName={projectName} />
                   </td>
                   <td className="case-table__td">{row.name}</td>
+                  <td className="case-table__td">
+                    <Badge
+                      variant="light"
+                      color={RUN_STATUS_COLOR[runStatus]}
+                      aria-label={`Run status: ${runStatus}`}
+                    >
+                      {runStatus}
+                    </Badge>
+                  </td>
                   <td className="case-table__td case-table__td--date">
                     {formatTimestamp(row.run.timestamp)}
                   </td>

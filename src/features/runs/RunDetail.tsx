@@ -752,6 +752,20 @@ export function RunDetail({
                       <div className="detail-field__label">
                         Results ({rows.length})
                       </div>
+                      {/* #276: the two entry paths write the same result — the
+                          inline dropdown a quick status-only change, the dialog
+                          the full record — so the relationship is stated next
+                          to both, not left for the operator to guess. */}
+                      <p
+                        id={`${fieldId}-result-entry-hint`}
+                        className="sr-only"
+                      >
+                        The status dropdown is a quick change: it records the
+                        status and keeps the comment, duration and defects
+                        already stored. Comment, duration and defects are edited
+                        in the Record result dialog, which records the same
+                        result.
+                      </p>
                       <Table
                         className="data-table"
                         striped
@@ -759,9 +773,11 @@ export function RunDetail({
                         withRowBorders={false}
                       >
                         <caption className="sr-only">
-                          Results by test case. Choose a status to record it for
-                          the case; open a result to edit its comment, duration
-                          and defects.
+                          Results by test case. The status dropdown records a
+                          quick status-only change and keeps the stored comment,
+                          duration and defects; open a result to edit its
+                          comment, duration and defects. Both paths record the
+                          same result through the same route.
                         </caption>
                         <thead>
                           <tr>
@@ -796,6 +812,13 @@ export function RunDetail({
                                   ) : (
                                     <NativeSelect
                                       aria-label={`Status for ${row.testCaseId}`}
+                                      // #276: the native tooltip states what the
+                                      // dropdown does and does not change, so it
+                                      // never reads as a second, divergent save
+                                      // path; aria-describedby carries the same
+                                      // statement to assistive technology.
+                                      title="Quick status — comment, duration and defects are edited in the Record result dialog; both paths record the same result."
+                                      aria-describedby={`${fieldId}-result-entry-hint`}
                                       value={row.status}
                                       disabled={busy}
                                       onChange={(event) => {
@@ -820,6 +843,7 @@ export function RunDetail({
                                   <Button
                                     size="compact-xs"
                                     variant="subtle"
+                                    title="Full record — status, comment, duration and defects"
                                     onClick={() => startResult(row.testCaseId)}
                                   >
                                     {row.result
