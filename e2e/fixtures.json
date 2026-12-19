@@ -322,7 +322,7 @@
     "status": 200
   },
   "/projects/checkout.json/test_runs": {
-    "body": ["nightly-import.json", "nightly.json"],
+    "body": ["nightly-import.json", "nightly.json", "wip.json"],
     "status": 200
   },
   "/projects/checkout.json/test_suites": {
@@ -332,6 +332,10 @@
       "smoke.checkout.json",
       "smoke.checkout-copy-1790811986861665758.json"
     ],
+    "status": 200
+  },
+  "/projects/checkout.json/workflows": {
+    "body": ["wf-order-flow.json"],
     "status": 200
   },
   "/projects/payments.json": {
@@ -601,6 +605,37 @@
     },
     "status": 200
   },
+  "/reports/last-results": {
+    "body": {
+      "cases": [
+        {
+          "runId": "nightly.json",
+          "status": "Retest",
+          "testCaseId": "TC-CART-1",
+          "timestamp": "1790811986"
+        },
+        {
+          "runId": "nightly.json",
+          "status": "Passed",
+          "testCaseId": "TC-LOGIN-1",
+          "timestamp": "1790811986"
+        },
+        {
+          "runId": "nightly.json",
+          "status": "Failed",
+          "testCaseId": "TC-LOGIN-2",
+          "timestamp": "1790811986"
+        },
+        {
+          "runId": "nightly.json",
+          "status": "Blocked",
+          "testCaseId": "TC-PROJECT-1",
+          "timestamp": "1790811986"
+        }
+      ]
+    },
+    "status": 200
+  },
   "/reports/last-results?projectId=checkout.json": {
     "body": {
       "cases": [
@@ -691,6 +726,21 @@
       {
         "changedFields": ["steps"],
         "lastModified": "2026-09-30T23:46:26Z",
+        "version": 1
+      }
+    ],
+    "status": 200
+  },
+  "/test_cases/TC-PROJECT-1/history": {
+    "body": [
+      {
+        "changedFields": ["title", "steps"],
+        "lastModified": "2026-09-30T23:46:26Z",
+        "version": 2
+      },
+      {
+        "changedFields": ["steps"],
+        "lastModified": "2026-08-15T10:20:30Z",
         "version": 1
       }
     ],
@@ -1110,6 +1160,71 @@
     },
     "status": 200
   },
+  "/test_runs/wip.json": {
+    "body": {
+      "caseVersions": {
+        "TC-ORDERS-1": 2
+      },
+      "configurations": [
+        {
+          "configId": "chrome-linux.json",
+          "name": "chrome-linux"
+        }
+      ],
+      "name": "wip",
+      "projects": [
+        {
+          "name": "checkout",
+          "projectId": "checkout.json",
+          "testSuites": []
+        }
+      ],
+      "results": [],
+      "tags": ["wip"],
+      "testCases": [
+        {
+          "attachments": [
+            {
+              "filename": "1790811986754141131-orders-payload.txt",
+              "mimeType": "text/plain",
+              "originalName": "orders-payload.txt",
+              "size": 415,
+              "uploadedAt": "2026-09-30T23:46:26Z"
+            }
+          ],
+          "expectedResult": "Every order of the account is listed with its status",
+          "lastModified": "2026-09-30T23:46:26Z",
+          "steps": [
+            {
+              "action": "Open the order history",
+              "attachments": [
+                {
+                  "filename": "1790811986757144721-step-2.txt",
+                  "mimeType": "text/plain",
+                  "originalName": "step-2.txt",
+                  "size": 375
+                }
+              ],
+              "expectedResult": "The orders are listed newest first"
+            }
+          ],
+          "testCaseId": "TC-ORDERS-1",
+          "title": "List the orders of an account",
+          "version": 2
+        }
+      ],
+      "testRunId": "wip.json",
+      "testSuites": [],
+      "timestamp": "1757900000"
+    },
+    "status": 200
+  },
+  "/test_runs/wip.json/results/TC-ORDERS-1/defects": {
+    "body": {
+      "defects": []
+    },
+    "status": 200
+  },
   "/test_suites/portable.checkout.json": {
     "body": {
       "error": {
@@ -1119,5 +1234,22 @@
       }
     },
     "status": 409
+  },
+  "/workflows/wf-order-flow.json": {
+    "body": {
+      "description": "Walks the order journey from cart to confirmation",
+      "name": "Order flow",
+      "steps": [
+        {
+          "testCaseId": "TC-ORDERS-1"
+        },
+        {
+          "suiteId": "smoke.checkout.json"
+        }
+      ],
+      "tags": ["orders"],
+      "workflowId": "wf-order-flow.json"
+    },
+    "status": 200
   }
 }
