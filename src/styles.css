@@ -533,6 +533,25 @@ textarea {
   color: var(--color-text-secondary);
 }
 
+/* Row windowing (#238): past the threshold the tree scrolls in its own
+   region and rows carry the fixed height the window math assumes (the
+   ROW_HEIGHT constant in SuiteTree.tsx). */
+.suite-tree__list--virtual {
+  padding: 0;
+  contain: content;
+}
+
+.suite-tree__list--virtual .suite-tree__node {
+  height: 36px;
+  overflow: hidden;
+}
+
+.suite-tree__list--virtual ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 /* ---------------------------------------------------------------------------
    Feedback: loading, empty state, error display
 --------------------------------------------------------------------------- */
