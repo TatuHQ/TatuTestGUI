@@ -592,6 +592,75 @@ describe("CaseDetail", () => {
     );
   });
 
+  it("seeds the edit dialog with the stored steps and sends nothing untouched (#274)", async () => {
+    const { requests } = mockCaseApi();
+
+    await openDetail({ caseId: "TC-LOGIN-1", projectId: "checkout" });
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Edit case" });
+    const form = within(dialog).getByRole("form", {
+      name: "Save changes form",
+    });
+    // The stored steps ride into the form, normalised to objects.
+    expect(within(form).getByLabelText("Step 1 action")).toHaveValue(
+      FIRST_STEP.action,
+    );
+    expect(within(form).getByLabelText("Step 1 expected result")).toHaveValue(
+      FIRST_STEP.expectedResult,
+    );
+
+    fireEvent.submit(form);
+
+    // Nothing changed, so no update is sent at all — untouched steps never
+    // spend a revision.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Edit case" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(requests.filter((request) => request.method === "PUT")).toHaveLength(
+      0,
+    );
+  });
+
+  it("sends edited steps in the same single update as the other fields (#274)", async () => {
+    const { requests } = mockCaseApi();
+
+    await openDetail({ caseId: "TC-LOGIN-1", projectId: "checkout" });
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Edit case" });
+    const form = within(dialog).getByRole("form", {
+      name: "Save changes form",
+    });
+    fireEvent.change(within(form).getByLabelText("Step 1 action"), {
+      target: { value: "Open the sign-in page and confirm the form" },
+    });
+
+    fireEvent.submit(form);
+
+    await waitFor(() => {
+      expect(
+        requests.filter((request) => request.method === "PUT"),
+      ).toHaveLength(1);
+    });
+    const [put] = requests.filter((request) => request.method === "PUT");
+    // One update carries the whole step array; unchanged fields stay out.
+    expect(put?.url).toBe("/api/test_cases/TC-LOGIN-1");
+    expect(put?.body).toEqual({
+      steps: [
+        {
+          action: "Open the sign-in page and confirm the form",
+          expectedResult: FIRST_STEP.expectedResult,
+        },
+      ],
+    });
+    expect(screen.getByTestId("announcement")).toHaveTextContent(
+      "Test case updated",
+    );
+  });
+
   it("duplicates a case under a new id and title and selects the copy", async () => {
     const { requests } = mockCaseApi();
 

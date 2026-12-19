@@ -13,7 +13,12 @@ import {
   ProjectProvider,
   useProjectContext,
 } from "../../app/ProjectContext.js";
-import { jsonResponse, mockApi, resetTestApi } from "../../test-utils.js";
+import {
+  errorEnvelope,
+  jsonResponse,
+  mockApi,
+  resetTestApi,
+} from "../../test-utils.js";
 import { CaseList } from "./CaseList.js";
 
 const CART: TestCase = {
@@ -92,6 +97,8 @@ function mockListApi() {
   const state = {
     cases: [CART, DIRECT].map((testCase) => ({ ...testCase })),
     resultPosts: [] as unknown[],
+    /** When set, the update for this case id fails with a 500 envelope. */
+    updateFail: null as string | null,
     run: {
       testRunId: "nightly.json",
       timestamp: "1750000000",
@@ -166,9 +173,22 @@ function mockListApi() {
       });
       return jsonResponse(200, { message: "Test result recorded in run" });
     }
-    if (url === "/api/test_cases/TC-CART-1" && method === "PUT") {
+    if (url === "/api/projects/checkout/test_cases" && method === "POST") {
+      // #274: the composition route creates the case; the response carries the
+      // new id, which the batched step update then addresses.
+      const request = body as Record<string, unknown>;
+      return jsonResponse(200, {
+        message: "Test case created",
+        id: String(request.testCaseId),
+      });
+    }
+    if (url.startsWith("/api/test_cases/") && method === "PUT") {
+      const id = url.slice("/api/test_cases/".length);
+      if (state.updateFail === id) {
+        return errorEnvelope(500, "internal", "update rejected");
+      }
       state.cases = state.cases.map((testCase) =>
-        testCase.testCaseId === "TC-CART-1"
+        testCase.testCaseId === id
           ? ({ ...testCase, ...(body as Partial<TestCase>) } as TestCase)
           : testCase,
       );
@@ -493,7 +513,8 @@ describe("CaseList", () => {
 
   it("creates a case through the project composition route", async () => {
     const { requests } = mockListApi();
-    renderList();
+    const onSelectCase = vi.fn();
+    renderList({ onSelectCase });
     await waitFor(() => expect(rows()).toHaveLength(3));
 
     fireEvent.click(screen.getAllByRole("button", { name: "+ New Case" })[0]!);
@@ -518,6 +539,138 @@ describe("CaseList", () => {
         ),
       ).toHaveLength(1);
     });
+
+    // #274: no steps were typed, so no update is sent at all — the case is
+    // created bare, and the dialog closes with the selection and the echo.
+    expect(requests.filter((request) => request.method === "PUT")).toHaveLength(
+      0,
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("form", { name: "Create case form" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(onSelectCase).toHaveBeenCalledWith("TC-NEW-1");
+    expect(screen.getByTestId("announcement")).toHaveTextContent(
+      "Test case created",
+    );
+  });
+
+  it("batches typed steps into ONE update after the create (#274)", async () => {
+    const { requests } = mockListApi();
+    renderList();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+
+    fireEvent.click(screen.getAllByRole("button", { name: "+ New Case" })[0]!);
+    const form = await screen.findByRole("form", { name: "Create case form" });
+    fireEvent.change(within(form).getByLabelText("Case ID"), {
+      target: { value: "TC-NEW-1" },
+    });
+    fireEvent.change(within(form).getByLabelText("Title"), {
+      target: { value: "A new case" },
+    });
+    fireEvent.change(within(form).getByLabelText("Expected result"), {
+      target: { value: "It works" },
+    });
+
+    // Two steps typed inline, in the create dialog itself.
+    fireEvent.click(within(form).getByRole("button", { name: "Add step" }));
+    fireEvent.change(within(form).getByLabelText("Step 1 action"), {
+      target: { value: "Open the page" },
+    });
+    fireEvent.change(within(form).getByLabelText("Step 1 expected result"), {
+      target: { value: "The page loads" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Add step" }));
+    fireEvent.change(within(form).getByLabelText("Step 2 action"), {
+      target: { value: "Click checkout" },
+    });
+
+    fireEvent.submit(form);
+
+    await waitFor(() => {
+      expect(
+        requests.filter(
+          (request) =>
+            request.url === "/api/projects/checkout/test_cases" &&
+            request.method === "POST",
+        ),
+      ).toHaveLength(1);
+    });
+
+    // Exactly ONE update carries both steps — never one PUT per step.
+    const updates = requests.filter(
+      (request) =>
+        request.url.startsWith("/api/test_cases/") && request.method === "PUT",
+    );
+    expect(updates).toHaveLength(1);
+    expect(updates[0]!.url).toBe("/api/test_cases/TC-NEW-1");
+    expect(updates[0]!.body).toEqual({
+      steps: [
+        { action: "Open the page", expectedResult: "The page loads" },
+        { action: "Click checkout" },
+      ],
+    });
+
+    // The create precedes the update: the case must exist before its steps
+    // can be addressed.
+    const createIndex = requests.findIndex(
+      (request) =>
+        request.url === "/api/projects/checkout/test_cases" &&
+        request.method === "POST",
+    );
+    const updateIndex = requests.findIndex(
+      (request) => request.method === "PUT",
+    );
+    expect(createIndex).toBeLessThan(updateIndex);
+  });
+
+  it("closes the dialog and reports a failed step update after the create (#274)", async () => {
+    const { requests, state } = mockListApi();
+    state.updateFail = "TC-NEW-1";
+    const onSelectCase = vi.fn();
+    renderList({ onSelectCase });
+    await waitFor(() => expect(rows()).toHaveLength(3));
+
+    fireEvent.click(screen.getAllByRole("button", { name: "+ New Case" })[0]!);
+    const form = await screen.findByRole("form", { name: "Create case form" });
+    fireEvent.change(within(form).getByLabelText("Case ID"), {
+      target: { value: "TC-NEW-1" },
+    });
+    fireEvent.change(within(form).getByLabelText("Title"), {
+      target: { value: "A new case" },
+    });
+    fireEvent.change(within(form).getByLabelText("Expected result"), {
+      target: { value: "It works" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Add step" }));
+    fireEvent.change(within(form).getByLabelText("Step 1 action"), {
+      target: { value: "Open the page" },
+    });
+    fireEvent.submit(form);
+
+    await waitFor(() => {
+      expect(
+        requests.filter(
+          (request) =>
+            request.url === "/api/test_cases/TC-NEW-1" &&
+            request.method === "PUT",
+        ),
+      ).toHaveLength(1);
+    });
+
+    // The case exists; only its steps were lost. The dialog closes anyway —
+    // resubmitting would clash with the case just created — and the
+    // announcement says what did not land.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("form", { name: "Create case form" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(onSelectCase).toHaveBeenCalledWith("TC-NEW-1");
+    expect(screen.getByTestId("announcement")).toHaveTextContent(
+      "Test case created; the steps were not saved (update rejected)",
+    );
   });
 
   it("selects rows with checkboxes and runs a bulk tag update", async () => {

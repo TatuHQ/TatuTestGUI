@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { Button, NativeSelect, Textarea, TextInput } from "@mantine/core";
-import type { TestCase } from "../../api/generated/index.js";
+import type { TestStep, TestCase } from "../../api/generated/index.js";
 import type { ApiErrorInfo } from "../../api/errors.js";
 import { ApiErrorNotice } from "../../app/ApiErrorNotice.js";
 import { parseTags } from "../../app/tags.js";
+import { normaliseSteps, wireStep } from "./steps.js";
 
 export type CasePriority = NonNullable<TestCase["priority"]>;
 export type CaseSeverity = NonNullable<TestCase["severity"]>;
@@ -33,6 +34,12 @@ export interface CaseFormValues {
   /** An empty string leaves the field out of the request body. */
   severity: CaseSeverity | "";
   tags: string[];
+  /**
+   * The ordered steps typed in the form (#274). The create route's body has
+   * no steps field, so the caller sends these in one batched update right
+   * after the case exists; an empty array means no update is needed.
+   */
+  steps: TestStep[];
 }
 
 interface CaseFormProps {
@@ -43,7 +50,13 @@ interface CaseFormProps {
    * hold the old one behind. Absent when creating, where it is asked for.
    */
   caseId?: string;
-  initialValues?: Partial<Omit<CaseFormValues, "testCaseId">>;
+  /**
+   * The stored values. `steps` accepts the API's mixed shape — a bare string
+   * for a step with no expectation — and the form normalises it to objects.
+   */
+  initialValues?: Partial<Omit<CaseFormValues, "testCaseId" | "steps">> & {
+    steps?: Array<string | TestStep>;
+  };
   busy?: boolean;
   error?: ApiErrorInfo | null;
   onSubmit: (values: CaseFormValues) => void;
@@ -59,6 +72,7 @@ export function CaseForm({
   onSubmit,
   onCancel,
 }: CaseFormProps) {
+  const fieldId = useId();
   const [testCaseId, setTestCaseId] = useState("");
   const [title, setTitle] = useState(initialValues?.title ?? "");
   const [expectedResult, setExpectedResult] = useState(
@@ -77,12 +91,46 @@ export function CaseForm({
     initialValues?.severity ?? "",
   );
   const [tags, setTags] = useState(initialValues?.tags?.join(", ") ?? "");
+  // #274: steps are typed here, not after creation. The API's create body has
+  // no steps field, so the caller batches them into one update once the case
+  // exists; the editor never saves on its own.
+  const [steps, setSteps] = useState<TestStep[]>(() =>
+    normaliseSteps(initialValues?.steps),
+  );
 
   // The API keeps a priority and a severity it has already stored, so offering
   // an empty choice next to a stored value would only promise a clear the API
   // cannot perform. It is offered while the field is empty, where it holds.
   const priorityOptional = !initialValues?.priority;
   const severityOptional = !initialValues?.severity;
+
+  const addStep = () =>
+    setSteps((prev) => (busy ? prev : [...prev, { action: "" }]));
+
+  const changeStep = (
+    index: number,
+    field: "action" | "expectedResult",
+    value: string,
+  ) =>
+    setSteps((prev) =>
+      prev.map((step, position) =>
+        position === index ? { ...step, [field]: value } : step,
+      ),
+    );
+
+  const move = (index: number, offset: number) => {
+    const target = index + offset;
+    setSteps((prev) => {
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      next[index] = prev[target]!;
+      next[target] = prev[index]!;
+      return next;
+    });
+  };
+
+  const remove = (index: number) =>
+    setSteps((prev) => prev.filter((_, position) => position !== index));
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -100,6 +148,9 @@ export function CaseForm({
       priority,
       severity,
       tags: parseTags(tags),
+      // Trimmed and ordered as typed; a step left without an action carries
+      // nothing, so it is left out rather than sent empty.
+      steps: steps.map(wireStep).filter((step) => step.action.length > 0),
     });
   };
 
@@ -188,6 +239,103 @@ export function CaseForm({
         onChange={(event) => setTags(event.currentTarget.value)}
         description="Separate tags with commas."
       />
+
+      {/* #274: steps belong to the form, not to a pane visited after saving.
+          The list is edited in place — nothing is sent per step — and the
+          whole array travels with the create or the update. */}
+      <fieldset
+        className="form-field"
+        aria-describedby={`${fieldId}-steps-hint`}
+      >
+        <legend>Steps ({steps.length})</legend>
+
+        {steps.length === 0 ? (
+          <p className="form-field__hint">
+            Optional. Add steps here, or create the case and add them later from
+            the Steps tab.
+          </p>
+        ) : (
+          <ol className="steps-list" aria-label="Case steps">
+            {steps.map((step, index) => (
+              <li key={index} className="steps-list__item">
+                <div className="form-field">
+                  <label htmlFor={`${fieldId}-step-${index}-action`}>
+                    Step {index + 1} action
+                  </label>
+                  <input
+                    id={`${fieldId}-step-${index}-action`}
+                    type="text"
+                    value={step.action}
+                    onChange={(event) =>
+                      changeStep(index, "action", event.target.value)
+                    }
+                    required
+                    aria-required="true"
+                    disabled={busy}
+                  />
+                </div>
+                <div className="form-field">
+                  <label htmlFor={`${fieldId}-step-${index}-expected`}>
+                    Step {index + 1} expected result
+                  </label>
+                  <input
+                    id={`${fieldId}-step-${index}-expected`}
+                    type="text"
+                    value={step.expectedResult ?? ""}
+                    onChange={(event) =>
+                      changeStep(index, "expectedResult", event.target.value)
+                    }
+                    disabled={busy}
+                  />
+                </div>
+                <div className="steps-list__controls">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-ghost"
+                    aria-label={`Move up step ${index + 1}`}
+                    onClick={() => move(index, -1)}
+                    disabled={busy || index === 0}
+                  >
+                    Move up
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-ghost"
+                    aria-label={`Move down step ${index + 1}`}
+                    onClick={() => move(index, 1)}
+                    disabled={busy || index === steps.length - 1}
+                  >
+                    Move down
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-danger"
+                    aria-label={`Remove step ${index + 1}`}
+                    onClick={() => remove(index)}
+                    disabled={busy}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        <button
+          type="button"
+          className="btn btn-sm"
+          onClick={addStep}
+          disabled={busy}
+        >
+          Add step
+        </button>
+        <p className="form-field__hint" id={`${fieldId}-steps-hint`}>
+          Steps are saved together with the case. A step left without an action
+          is not sent. The Steps tab on the case remains the place to attach a
+          file to a single step.
+        </p>
+      </fieldset>
 
       <div className="dialog__actions">
         <Button

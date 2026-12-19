@@ -26,6 +26,7 @@ import {
 } from "./CaseForm.js";
 import { ClockIcon } from "../../components/Icon.js";
 import { StepsEditor } from "./StepsEditor.js";
+import { comparableSteps } from "./steps.js";
 import { AttachmentSection } from "./AttachmentSection.js";
 import { echoedDocument } from "../../app/echo.js";
 import {
@@ -282,6 +283,16 @@ export function CaseDetail({
         requestBody.severity = values.severity;
       if (JSON.stringify(values.tags) !== JSON.stringify(testCase?.tags))
         requestBody.tags = values.tags;
+      // #274: the edit form carries the case's steps too. Stored and typed
+      // steps are compared trimmed on both sides, so untouched steps never
+      // register as changed and spend a revision snapshot; changed ones travel
+      // in the same single update as the other fields.
+      if (
+        JSON.stringify(values.steps) !==
+        JSON.stringify(comparableSteps(testCase?.steps))
+      ) {
+        requestBody.steps = values.steps;
+      }
 
       if (Object.keys(requestBody).length > 0) {
         const updated = await apiFetch(() =>
@@ -638,6 +649,9 @@ export function CaseDetail({
               priority: testCase.priority ?? "",
               severity: testCase.severity ?? "",
               tags: testCase.tags ?? [],
+              // #274: the edit form carries the stored steps, so they can be
+              // reordered or edited in place instead of only in the Steps tab.
+              steps: testCase.steps ?? [],
             }}
             busy={busy}
             error={actionError}
