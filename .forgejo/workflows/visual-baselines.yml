@@ -1,0 +1,69 @@
+name: Visual baselines
+
+# Issue #246 — visual-regression gate.
+#
+# Compares every module, tab and dialog in both themes against the committed
+# baselines in test-baselines/ (e2e/visual.spec.ts). The `visual` project
+# depends on `functional`, so the journeys finish their store mutations
+# before a screenshot reads the same stores; the visual lane is read-only.
+#
+# CI never passes --update-snapshots: a pixel diff here is a failure, not an
+# auto-accept. Baseline updates are a reviewed human step (e2e/README.md).
+#
+# Browser strategy: ci-base ships no Chromium, and Playwright needs its own
+# matching build (the Debian package would not carry the browser revision the
+# runner expects), so the job installs it with `playwright install
+# --with-deps`, which pulls both the binary and its system libraries.
+#
+# Artifact upload: actions/upload-artifact@v4 is broken on this Forgejo
+# instance; @v3 works (as in perf.yml). Uploaded on failure only: the
+# test-results/ directory then carries the -expected/-actual/-diff PNGs and
+# the trace, so a red run is debuggable from the artifacts alone.
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - develop
+      - "feature/**"
+      - "release/**"
+      - "hotfix/**"
+
+permissions:
+  contents: read
+
+jobs:
+  visual-baselines:
+    runs-on: [self-hosted, Linux, X64]
+    container:
+      image: forge.ciurleo.com/tatuhq/ci-base:latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" \
+              fetch -q --no-tags --depth=1 origin "+$GITHUB_SHA:refs/remotes/origin/job"
+          git checkout -q refs/remotes/origin/job
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Playwright Chromium
+        # See the browser-strategy note at the top of this file.
+        run: npx playwright install --with-deps chromium
+      - name: Visual regression gate
+        # Builds the bundle, runs the functional project first (dependency),
+        # then compares the 36 baselines. Exits non-zero on any diff.
+        run: npm run test:visual
+      - name: Upload failure artifacts
+        # Only on failure: the diff PNGs and trace for every mismatched state.
+        if: failure()
+        uses: actions/upload-artifact@v3
+        with:
+          name: visual-diffs
+          path: test-results/
+          retention-days: 30

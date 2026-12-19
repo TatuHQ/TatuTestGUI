@@ -14,6 +14,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:e2e": "npm run build && playwright test",
+    "test:visual": "npm run build && playwright test --project=visual",
+    "visual:update": "npm run build && playwright test --project=visual --update-snapshots",
     "perf": "node scripts/perf-budget.mjs",
     "generate:client": "node scripts/generate-client.mjs",
     "sync:openapi": "node scripts/sync-openapi.mjs"

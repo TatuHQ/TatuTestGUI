@@ -165,16 +165,22 @@ export async function expectAccessible(
   expect(violations, `axe violations on ${where}`).toEqual([]);
 }
 
+/**
+ * Point the shell at a theme through its toggle button. The wait is on the
+ * observable state the toggle writes (`data-theme` on <html>) — never on a
+ * wall-clock delay — so a theme applied late fails here with its selector,
+ * not somewhere downstream with a mystery pixel diff.
+ */
 export async function setTheme(page: Page, theme: "light" | "dark") {
-  const currentTheme = await page.evaluate(() =>
-    document.documentElement.getAttribute("data-theme"),
-  );
+  const html = page.locator("html");
+  const currentTheme = await html.getAttribute("data-theme");
   if (currentTheme !== theme) {
     await page
       .getByRole("button", {
         name: new RegExp(`switch to ${theme} theme`, "i"),
       })
       .click();
-    await page.waitForTimeout(100); // Wait for theme to apply
   }
+  // Condition-based: the attribute is the proof the theme landed.
+  await expect(html).toHaveAttribute("data-theme", theme);
 }
