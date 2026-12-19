@@ -78,6 +78,36 @@ describe("MilestoneList", () => {
         name: "Passed: 2, Failed: 1, Blocked: 0, Untested: 1, Retest: 0",
       }),
     ).toBeInTheDocument();
+    // The row carries the explicit number beside the bar (#275): the pass
+    // share and the cases behind it, as plain readable text.
+    expect(screen.getByText("50% (2/4)")).toBeInTheDocument();
+  });
+
+  it("rounds an unrounded pass percentage for the row label", async () => {
+    mockApi(({ url, method }) => {
+      if (url === "/api/projects/checkout/milestones" && method === "GET") {
+        return jsonResponse(200, ["v1.0.json"]);
+      }
+      if (url === "/api/milestones/v1.0.json" && method === "GET") {
+        return jsonResponse(200, MILESTONE);
+      }
+      if (url === "/api/milestones/v1.0.json/progress" && method === "GET") {
+        return jsonResponse(200, {
+          ...PROGRESS,
+          totalCases: 50,
+          passed: 21,
+          untested: 29,
+          passPercentage: 41.666666666666664,
+        });
+      }
+      throw new Error(`Unexpected request: ${method} ${url}`);
+    });
+    renderList();
+
+    await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(2));
+    // 21/50 is 42%: the compact label rounds, the detail pane keeps the
+    // API's exact figure.
+    expect(screen.getByText("42% (21/50)")).toBeInTheDocument();
   });
 
   it("keeps the row when the progress route fails", async () => {
@@ -86,8 +116,10 @@ describe("MilestoneList", () => {
 
     await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(2));
     expect(screen.getByText("v1.0")).toBeInTheDocument();
-    // The cell carries a dash rather than a bar: a failed count is not zero.
+    // The cell carries a dash rather than a bar: a failed count is not zero,
+    // and there is no percentage to show either.
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+    expect(screen.queryByText("50% (2/4)")).not.toBeInTheDocument();
   });
 
   it("selects a milestone from its row", async () => {

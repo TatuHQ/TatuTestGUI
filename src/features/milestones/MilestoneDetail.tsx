@@ -135,6 +135,64 @@ export function MilestoneDetail({
     };
   }, [client, mode, projectId]);
 
+  // The linked lists name what the milestone links, not the keys it is stored
+  // under: a suite is named from its project, a run from its own document.
+  // A key whose document cannot be read — or a suite with no project to ask —
+  // stays as stored: a name is never invented. The edit form's full option
+  // set is still only read once the form is asked for (#275).
+  const [suiteNames, setSuiteNames] = useState<Record<string, string>>({});
+  const [runNames, setRunNames] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (mode === "edit" || !milestone) return;
+    const suiteIds = milestone.testSuiteIds ?? [];
+    const runIds = milestone.testRunIds ?? [];
+    let cancelled = false;
+
+    const loadSuiteNames = async () => {
+      if (suiteIds.length === 0 || !projectId) return;
+      try {
+        const project = await apiFetch(() =>
+          client.projects.getProject({ id: projectId }),
+        );
+        if (cancelled) return;
+        const names: Record<string, string> = {};
+        for (const suite of project.testSuites ?? []) {
+          names[suite.suiteId] = suite.name;
+        }
+        setSuiteNames(names);
+      } catch {
+        // The suite keys stay as stored.
+      }
+    };
+
+    const loadRunNames = async () => {
+      const names: Record<string, string> = {};
+      await Promise.all(
+        runIds.map(async (id) => {
+          try {
+            const run = await apiFetch(() =>
+              client.testRuns.getTestRun({ id }),
+            );
+            // The listing key is what a milestone links: a run document need
+            // not carry a `testRunId`, and a rename never moves the key.
+            names[id] = run.name ?? id;
+          } catch {
+            // This run key stays as stored.
+          }
+        }),
+      );
+      if (!cancelled) setRunNames(names);
+    };
+
+    void loadSuiteNames();
+    void loadRunNames();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [client, mode, milestone, projectId]);
+
   const startAction = (next: Mode) => {
     setActionError(null);
     // The options are cleared before the form can open, so it never shows an
@@ -343,7 +401,9 @@ export function MilestoneDetail({
               <ul className="entity-list">
                 {milestone.testSuiteIds.map((id) => (
                   <li key={id} className="entity-list__item">
-                    <span className="entity-list__name">{id}</span>
+                    <span className="entity-list__name">
+                      {suiteNames[id] ?? id}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -358,7 +418,9 @@ export function MilestoneDetail({
               <ul className="entity-list">
                 {milestone.testRunIds.map((id) => (
                   <li key={id} className="entity-list__item">
-                    <span className="entity-list__name">{id}</span>
+                    <span className="entity-list__name">
+                      {runNames[id] ?? id}
+                    </span>
                   </li>
                 ))}
               </ul>

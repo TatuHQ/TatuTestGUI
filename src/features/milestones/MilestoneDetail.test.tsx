@@ -142,18 +142,57 @@ describe("MilestoneDetail", () => {
     expect(screen.getByText("33.33% passed")).toBeInTheDocument();
     expect(bar.querySelectorAll(".progress-bar__segment").length).toBe(5);
 
-    // Showing a milestone costs its document and its progress, nothing else:
-    // the edit options are only read once the form is asked for.
-    expect(requests.map((request) => request.url).sort()).toEqual([
-      "/api/milestones/m1-checkout",
-      "/api/milestones/m1-checkout/progress",
-    ]);
+    // The linked lists name the entities, not the keys they are stored under
+    // (#275): the suite from its project, the run from its own document.
+    expect(await screen.findByText("Checkout smoke")).toBeInTheDocument();
+    expect(await screen.findByText("Nightly run")).toBeInTheDocument();
+    expect(screen.queryByText("smoke.checkout")).not.toBeInTheDocument();
+    expect(screen.queryByText("nightly")).not.toBeInTheDocument();
+
+    // Showing a milestone costs its document, its progress, and the names of
+    // what it links; the edit options — every suite and run of the project —
+    // are still only read once the form is asked for.
+    await waitFor(() =>
+      expect(requests.map((request) => request.url).sort()).toEqual([
+        "/api/milestones/m1-checkout",
+        "/api/milestones/m1-checkout/progress",
+        "/api/projects/checkout",
+        "/api/test_runs/nightly",
+      ]),
+    );
 
     const { default: axe } = await import("axe-core");
     const results = await axe.run(baseElement, {
       rules: { "color-contrast": { enabled: false } },
     });
     expect(results.violations).toEqual([]);
+  });
+
+  it("falls back to the stored key when a linked name cannot be read", async () => {
+    const requests = mockApi(
+      detailHandler({
+        "GET /api/projects/checkout": () =>
+          errorEnvelope(403, "forbidden", "no grant on this project"),
+        "GET /api/test_runs/nightly": () =>
+          errorEnvelope(404, "not_found", "no such run"),
+      }),
+    );
+
+    renderDetail();
+    await screen.findByRole("heading", { name: "Checkout GA" });
+    // The name reads have run and failed; wait for them to settle so the
+    // assertion is about the fallback, not about the pre-resolution paint.
+    await waitFor(() =>
+      expect(
+        requests.some((request) => request.url === "/api/test_runs/nightly"),
+      ).toBe(true),
+    );
+
+    // A name is never invented: both links stay exactly as stored.
+    expect(screen.getByText("smoke.checkout")).toBeInTheDocument();
+    expect(screen.getByText("nightly")).toBeInTheDocument();
+    expect(screen.queryByText("Checkout smoke")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nightly run")).not.toBeInTheDocument();
   });
 
   it("shows a loading status while the requests are in flight", () => {
