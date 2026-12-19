@@ -100,20 +100,33 @@ export function CaseList({
 }: CaseListProps) {
   const { client } = useAuth();
   const { projectsVersion, refreshProjects, announce } = useProjectContext();
-  const [rows, setRows] = useState<CaseRow[]>([]);
-  const [projectName, setProjectName] = useState(projectId);
+  const [reloadToken, setReloadToken] = useState(0);
+  /**
+   * The read result is tagged with the question it answers — project,
+   * invalidation version and reload attempt. A change of any of them reads
+   * as loading during render, which is the reset the effect used to perform
+   * before fetching, so the effect needs no synchronous reset of its own.
+   */
+  const loadKey = `${projectId}\u0000${projectsVersion}\u0000${reloadToken}`;
+  const [snapshot, setSnapshot] = useState<{
+    key: string;
+    rows: CaseRow[];
+    projectName: string;
+    lastResults: Map<string, LastCaseResult> | null;
+    lastResultsFailed: boolean;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const loaded = snapshot?.key === loadKey ? snapshot : null;
+  const rows = useMemo(() => loaded?.rows ?? [], [loaded]);
+  const projectName = loaded?.projectName ?? projectId;
+  const loading = snapshot?.key !== loadKey;
+  const error = loaded?.error ?? null;
   // The latest recorded result per case, read once with the project document
   // (GET /reports/last-results, TatuTestAPI#457). Null while loading; a
   // failed read leaves the column on its fallback rather than lying about
   // every case as untested.
-  const [lastResults, setLastResults] = useState<Map<
-    string,
-    LastCaseResult
-  > | null>(null);
-  const [lastResultsFailed, setLastResultsFailed] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ApiErrorInfo | null>(null);
-  const [reloadToken, setReloadToken] = useState(0);
+  const lastResults = loaded?.lastResults ?? null;
+  const lastResultsFailed = loaded?.lastResultsFailed ?? false;
 
   const [filter, setFilter] = useState("");
   // Windowing geometry: the scroll container reports its top offset and
@@ -123,6 +136,13 @@ export function CaseList({
   const [scrollTop, setScrollTop] = useState(0);
   const [viewHeight, setViewHeight] = useState(0);
   const [checked, setChecked] = useState<Set<string>>(new Set());
+  // A new question answers with a fresh selection: the reset the effect used
+  // to perform happens during render, so toggles keep owning the set freely.
+  const [checkedKey, setCheckedKey] = useState(loadKey);
+  if (checkedKey !== loadKey) {
+    setCheckedKey(loadKey);
+    setChecked(new Set());
+  }
   // #181: the row action's dialog state; one placement at a time.
   const [placement, setPlacement] = useState<PlacementTarget | null>(null);
   const [bulkTagValue, setBulkTagValue] = useState("");
@@ -138,11 +158,6 @@ export function CaseList({
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
-    setChecked(new Set());
-    setLastResults(null);
-    setLastResultsFailed(false);
 
     // Two reads build the pane: the project document answers the list, and
     // the last-results report answers the column no per-case route can. The
@@ -161,31 +176,37 @@ export function CaseList({
     );
 
     project
-      .then(async (loaded) => {
+      .then(async (loadedProject) => {
         if (cancelled) return;
-        setRows(buildRows(loaded));
-        setProjectName(loaded.name ?? loaded.projectId);
         const report = await results;
         if (cancelled) return;
-        if (report) {
-          setLastResults(
-            new Map(report.cases.map((entry) => [entry.testCaseId, entry])),
-          );
-        } else {
-          setLastResultsFailed(true);
-        }
-        setLoading(false);
+        setSnapshot({
+          key: loadKey,
+          rows: buildRows(loadedProject),
+          projectName: loadedProject.name ?? loadedProject.projectId,
+          lastResults: report
+            ? new Map(report.cases.map((entry) => [entry.testCaseId, entry]))
+            : null,
+          lastResultsFailed: !report,
+          error: null,
+        });
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(readApiError(err, "Failed to load test cases"));
-        setLoading(false);
+        setSnapshot({
+          key: loadKey,
+          rows: [],
+          projectName: projectId,
+          lastResults: null,
+          lastResultsFailed: false,
+          error: readApiError(err, "Failed to load test cases"),
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [client, projectId, projectsVersion, reloadToken]);
+  }, [client, projectId, projectsVersion, reloadToken, loadKey]);
 
   // The bulk status change records against a run the operator picks, and the
   // run list is one cheap request made when the toolbar first needs it.
@@ -268,12 +289,31 @@ export function CaseList({
   const padBottom = Math.max(0, (visible.length - windowEnd) * ROW_HEIGHT);
 
   // A new filter is a new question; the view goes back to its top so the
-  // answer starts in the window rather than scrolled past it.
-  useEffect(() => {
+  // answer starts in the window rather than scrolled past it. The scroll
+  // state resets during render when the question changes — the same reset
+  // the effect used to perform — while the container's own position is
+  // moved by an effect that touches the DOM only.
+  const scrollKey = `${filter}\u0000${projectId}\u0000${suiteFilter}`;
+  const [scrollResetKey, setScrollResetKey] = useState(scrollKey);
+  if (scrollResetKey !== scrollKey) {
+    setScrollResetKey(scrollKey);
     setScrollTop(0);
+  }
+
+  useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
-    if (scrollRef.current) setViewHeight(scrollRef.current.clientHeight);
-  }, [filter, projectId, suiteFilter]);
+  }, [scrollKey]);
+
+  // The viewport height is read from the container itself: the scroll
+  // listener reports it on every scroll, and the observer reports the
+  // initial size and any resize — the effect body only subscribes.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setViewHeight(el.clientHeight));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const onScroll = () => {
     const el = scrollRef.current;

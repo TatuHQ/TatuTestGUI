@@ -27,14 +27,39 @@ export function GlobalSearch({ onPick }: GlobalSearchProps) {
   const { client } = useAuth();
   const { projectsVersion } = useProjectContext();
   const [query, setQuery] = useState("");
-  const [index, setIndex] = useState<SearchHit[] | null>(null);
-  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">(
-    "idle",
-  );
+  /**
+   * The built index carries the projectsVersion it was built for and the
+   * query its attempt ran for. A projects change invalidates it during
+   * render — a stale snapshot reads as no index — so no invalidation effect
+   * is needed, and the fetch effect rebuilds whenever the query needs one.
+   */
+  const [snapshot, setSnapshot] = useState<{
+    version: number;
+    hits: SearchHit[] | null;
+    error: boolean;
+    query: string;
+  } | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
+
+  const index =
+    snapshot && snapshot.version === projectsVersion && !snapshot.error
+      ? snapshot.hits
+      : null;
+  const status: "idle" | "loading" | "ready" | "error" =
+    query.trim().length < 2
+      ? "idle"
+      : index !== null
+        ? "ready"
+        : snapshot &&
+            snapshot.version === projectsVersion &&
+            snapshot.error &&
+            snapshot.query === query
+          ? "error"
+          : "loading";
 
   useEffect(() => {
     if (query.trim().length < 2) return;
+    if (index !== null) return;
     let cancelled = false;
 
     const build = async () => {
@@ -116,29 +141,27 @@ export function GlobalSearch({ onPick }: GlobalSearchProps) {
       return hits;
     };
 
-    if (index === null) {
-      setStatus("loading");
-      build()
-        .then((hits) => {
-          if (cancelled) return;
-          setIndex(hits);
-          setStatus("ready");
-        })
-        .catch(() => {
-          if (!cancelled) setStatus("error");
-        });
-    }
+    build()
+      .then((hits) => {
+        if (!cancelled) {
+          setSnapshot({ version: projectsVersion, hits, error: false, query });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSnapshot({
+            version: projectsVersion,
+            hits: null,
+            error: true,
+            query,
+          });
+        }
+      });
 
     return () => {
       cancelled = true;
     };
   }, [client, index, projectsVersion, query]);
-
-  // A projects change invalidates the cached index; the next query rebuilds it.
-  useEffect(() => {
-    setIndex(null);
-    setStatus("idle");
-  }, [projectsVersion]);
 
   useEffect(() => {
     const dismiss = (event: MouseEvent) => {

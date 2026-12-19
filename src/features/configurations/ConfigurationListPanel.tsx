@@ -25,28 +25,37 @@ export function ConfigurationListPanel({
 }: ConfigurationListPanelProps) {
   const { client } = useAuth();
   const [configurations, setConfigurations] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ApiErrorInfo | null>(null);
+  /**
+   * The read attempt is tagged with the project it answers, so a project
+   * switch reads as loading during render — the reset the effect used to
+   * perform — and the effect needs no synchronous reset of its own.
+   */
+  const [loadState, setLoadState] = useState<{
+    key: string;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const loading = loadState?.key !== projectId;
+  const error = loadState?.key === projectId ? loadState.error : null;
   const [creating, setCreating] = useState(false);
   const [createBusy, setCreateBusy] = useState(false);
   const [createError, setCreateError] = useState<ApiErrorInfo | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
 
     apiFetch(() => client.projects.listProjectConfigurations({ id: projectId }))
       .then((listed) => {
         if (!cancelled) {
           setConfigurations(listed as unknown as string[]);
-          setLoading(false);
+          setLoadState({ key: projectId, error: null });
         }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(readApiError(err, "Failed to load configurations"));
-          setLoading(false);
+          setLoadState({
+            key: projectId,
+            error: readApiError(err, "Failed to load configurations"),
+          });
         }
       });
 

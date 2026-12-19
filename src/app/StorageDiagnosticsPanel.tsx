@@ -43,10 +43,20 @@ const FIELDS: { key: keyof StorageDiagnostics; label: string }[] = [
 
 export function StorageDiagnosticsPanel() {
   const { client, systemAdmin } = useAuth();
-  const [data, setData] = useState<StorageDiagnostics | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ApiErrorInfo | null>(null);
+  // The probe result is tagged with the attempt it was read for: a retry
+  // reads as loading during render until the fresh read lands, so the
+  // effect needs no synchronous reset of its own.
+  const [snapshot, setSnapshot] = useState<{
+    attempt: number;
+    data: StorageDiagnostics | null;
+    error: ApiErrorInfo | null;
+  } | null>(null);
   const [attempt, setAttempt] = useState(0);
+
+  const loaded = snapshot?.attempt === attempt ? snapshot : null;
+  const data = loaded?.data ?? null;
+  const error = loaded?.error ?? null;
+  const loading = snapshot?.attempt !== attempt;
 
   useEffect(() => {
     // A non-administrator never triggers the probe: the panel is hidden, and
@@ -54,19 +64,19 @@ export function StorageDiagnosticsPanel() {
     if (!systemAdmin) return;
 
     let cancelled = false;
-    setError(null);
-    setLoading(true);
     apiFetch((c) => c.service.getDiagnostics())
       .then((diagnostics) => {
         if (!cancelled) {
-          setData(diagnostics);
-          setLoading(false);
+          setSnapshot({ attempt, data: diagnostics, error: null });
         }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(readApiError(err, "Failed to load storage diagnostics"));
-          setLoading(false);
+          setSnapshot({
+            attempt,
+            data: null,
+            error: readApiError(err, "Failed to load storage diagnostics"),
+          });
         }
       });
     return () => {

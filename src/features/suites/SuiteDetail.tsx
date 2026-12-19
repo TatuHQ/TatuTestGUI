@@ -58,35 +58,45 @@ export function SuiteDetail({
   const { setSelection, refreshProjects, announce } = useProjectContext();
   const fieldId = useId();
   const [suite, setSuite] = useState<TestSuite | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ApiErrorInfo | null>(null);
   const [mode, setMode] = useState<Mode>("view");
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<ApiErrorInfo | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  /**
+   * The read attempt is tagged with the question it answers — suite and
+   * reload attempt — so a reload reads as loading during render; the effect
+   * needs no synchronous reset of its own.
+   */
+  const loadKey = `${suiteId}\u0000${reloadToken}`;
+  const [loadState, setLoadState] = useState<{
+    key: string;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const loading = loadState?.key !== loadKey;
+  const error = loadState?.key === loadKey ? loadState.error : null;
   const [newId, setNewId] = useState("");
   const [newName, setNewName] = useState("");
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
     apiFetch(() => client.testSuites.getTestSuite({ id: suiteId }))
       .then((data) => {
         if (cancelled) return;
         setSuite(data);
-        setLoading(false);
+        setLoadState({ key: loadKey, error: null });
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(readApiError(err, "Failed to load suite"));
-        setLoading(false);
+        setLoadState({
+          key: loadKey,
+          error: readApiError(err, "Failed to load suite"),
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [client, suiteId, reloadToken]);
+  }, [client, suiteId, reloadToken, loadKey]);
 
   const startAction = (next: Mode) => {
     setActionError(null);

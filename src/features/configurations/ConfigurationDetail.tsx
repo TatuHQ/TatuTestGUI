@@ -27,33 +27,43 @@ export function ConfigurationDetail({
   const { client } = useAuth();
   const { setSelection, refreshProjects, announce } = useProjectContext();
   const [config, setConfig] = useState<TestConfiguration | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ApiErrorInfo | null>(null);
   const [mode, setMode] = useState<Mode>("view");
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<ApiErrorInfo | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  /**
+   * The read attempt is tagged with the question it answers — configuration
+   * and reload attempt — so a retry or a fresh read reads as loading during
+   * render; the effect needs no synchronous reset of its own.
+   */
+  const loadKey = `${configId}\u0000${reloadToken}`;
+  const [loadState, setLoadState] = useState<{
+    key: string;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const loading = loadState?.key !== loadKey;
+  const error = loadState?.key === loadKey ? loadState.error : null;
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
     apiFetch(() => client.configurations.getConfiguration({ id: configId }))
       .then((data) => {
         if (cancelled) return;
         setConfig(data);
-        setLoading(false);
+        setLoadState({ key: loadKey, error: null });
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(readApiError(err, "Failed to load configuration"));
-        setLoading(false);
+        setLoadState({
+          key: loadKey,
+          error: readApiError(err, "Failed to load configuration"),
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [client, configId, reloadToken]);
+  }, [client, configId, reloadToken, loadKey]);
 
   const startAction = (next: Mode) => {
     setActionError(null);

@@ -66,24 +66,28 @@ function AttachmentPreview({
   useEffect(() => {
     loadRef.current = load;
   });
-  const [url, setUrl] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  // The preview is tagged with the file name it was read for: a different
+  // file reads as no preview during render, which is the reset the effect
+  // used to perform before loading.
+  const [preview, setPreview] = useState<{
+    filename: string;
+    url: string | null;
+    failed: boolean;
+  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     let created: string | null = null;
-    setUrl(null);
-    setFailed(false);
 
     loadRef
       .current(filename)
       .then((blob) => {
         if (cancelled) return;
         created = URL.createObjectURL(blob);
-        setUrl(created);
+        setPreview({ filename, url: created, failed: false });
       })
       .catch(() => {
-        if (!cancelled) setFailed(true);
+        if (!cancelled) setPreview({ filename, url: null, failed: true });
       });
 
     return () => {
@@ -91,6 +95,10 @@ function AttachmentPreview({
       if (created) URL.revokeObjectURL(created);
     };
   }, [filename]);
+
+  const current = preview?.filename === filename ? preview : null;
+  const url = current?.url ?? null;
+  const failed = current?.failed ?? false;
 
   if (failed) {
     return (

@@ -80,11 +80,14 @@ export function CaseDetail({
   const { client } = useAuth();
   const { setSelection, refreshProjects, announce } = useProjectContext();
   const fieldId = useId();
+  // The snapshot carries the error too: it is tagged with the target it was
+  // read for, so a target change clears both during render while a re-fetch
+  // after a mutation leaves the case on screen until the fresh one lands.
   const [snapshot, setSnapshot] = useState<{
     key: string;
     location: CaseLocation | null;
+    error: ApiErrorInfo | null;
   } | null>(null);
-  const [error, setError] = useState<ApiErrorInfo | null>(null);
   const [mode, setMode] = useState<"view" | "edit" | "duplicate" | "delete">(
     "view",
   );
@@ -102,10 +105,10 @@ export function CaseDetail({
   const location = snapshot?.key === target ? snapshot.location : null;
   const testCase = location?.testCase ?? null;
   const loading = snapshot?.key !== target;
+  const error = snapshot?.key === target ? snapshot.error : null;
 
   useEffect(() => {
     let cancelled = false;
-    setError(null);
 
     const request = projectId
       ? apiFetch(() => client.projects.getProject({ id: projectId })).then(
@@ -119,18 +122,24 @@ export function CaseDetail({
     request
       .then((found) => {
         if (cancelled) return;
-        setSnapshot({ key: target, location: found ?? null });
-        if (!found) {
-          setError({
-            code: null,
-            message: `Test case ${caseId} is not part of project ${projectId}`,
-          });
-        }
+        setSnapshot({
+          key: target,
+          location: found ?? null,
+          error: found
+            ? null
+            : {
+                code: null,
+                message: `Test case ${caseId} is not part of project ${projectId}`,
+              },
+        });
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setSnapshot({ key: target, location: null });
-        setError(readApiError(err, "Failed to load test case"));
+        setSnapshot({
+          key: target,
+          location: null,
+          error: readApiError(err, "Failed to load test case"),
+        });
       });
 
     return () => {
@@ -138,9 +147,14 @@ export function CaseDetail({
     };
   }, [client, caseId, projectId, target, reloadToken]);
 
-  useEffect(() => {
+  // A different case is a different question: the tab selection resets
+  // during render — the same reset the effect used to perform — so the
+  // first case of a selection never opens on the previous case's tab.
+  const [tabKey, setTabKey] = useState(target);
+  if (tabKey !== target) {
+    setTabKey(target);
     setActiveTab("Details");
-  }, [caseId, projectId]);
+  }
 
   /**
    * Only the changed field travels: the API replaces every field a request
@@ -200,6 +214,7 @@ export function CaseDetail({
         setSnapshot({
           key: target,
           location: { ...location, testCase: echoed },
+          error: null,
         });
       } else {
         setReloadToken((token) => token + 1);
@@ -368,7 +383,16 @@ export function CaseDetail({
       <ErrorState
         code={error.code}
         message={error.message}
-        onRetry={() => setReloadToken((token) => token + 1)}
+        onRetry={() => {
+          // The retry clears the error the same pass the old reset effect
+          // performed, then re-reads the case for the same target.
+          setSnapshot((previous) =>
+            previous && previous.key === target
+              ? { ...previous, error: null }
+              : previous,
+          );
+          setReloadToken((token) => token + 1);
+        }}
       />
     );
   }
@@ -758,23 +782,37 @@ export function CaseDetail({
  */
 function HistoryTab({ caseId }: { caseId: string }) {
   const { client } = useAuth();
-  const [entries, setEntries] = useState<CaseHistoryEntry[] | null>(null);
-  const [error, setError] = useState<ApiErrorInfo | null>(null);
+  // The read result is tagged with the case it belongs to: a different case
+  // reads as no history during render, which is the reset the effect used
+  // to perform before loading.
+  const [history, setHistory] = useState<{
+    caseId: string;
+    entries: CaseHistoryEntry[] | null;
+    error: ApiErrorInfo | null;
+  } | null>(null);
   const [snapshot, setSnapshot] = useState<TestCase | null>(null);
   const [snapshotError, setSnapshotError] = useState<ApiErrorInfo | null>(null);
 
+  const loaded = history?.caseId === caseId ? history : null;
+  const entries = loaded?.entries ?? null;
+  const error = loaded?.error ?? null;
+
   useEffect(() => {
     let cancelled = false;
-    setError(null);
-    setEntries(null);
 
     apiFetch(() => client.testCases.listTestCaseHistory({ id: caseId }))
-      .then((loaded) => {
-        if (!cancelled) setEntries(loaded);
+      .then((entriesLoaded) => {
+        if (!cancelled) {
+          setHistory({ caseId, entries: entriesLoaded, error: null });
+        }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(readApiError(err, "Failed to load case history"));
+          setHistory({
+            caseId,
+            entries: null,
+            error: readApiError(err, "Failed to load case history"),
+          });
         }
       });
 
@@ -802,8 +840,11 @@ function HistoryTab({ caseId }: { caseId: string }) {
         code={error.code}
         message={error.message}
         onRetry={() => {
-          setEntries(null);
-          setError(null);
+          setHistory((previous) =>
+            previous && previous.caseId === caseId
+              ? { ...previous, entries: null, error: null }
+              : previous,
+          );
         }}
       />
     );

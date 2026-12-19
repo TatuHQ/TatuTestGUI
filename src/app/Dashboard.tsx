@@ -70,7 +70,6 @@ export function Dashboard({
 
   useEffect(() => {
     let cancelled = false;
-    setError(null);
     apiFetch(() => client.projects.listProjects({}))
       .then(async (ids) => {
         const docs = await Promise.all(

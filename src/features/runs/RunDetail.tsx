@@ -50,19 +50,53 @@ export function RunDetail({
   const [configurations, setConfigurations] = useState<
     TestConfiguration[] | null
   >(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ApiErrorInfo | null>(null);
+  /**
+   * The read attempt is tagged with the run it answers: a first read or a run
+   * change reads as loading during render, and the error belongs to the
+   * attempt that failed. A reload of the same run — an action re-reading the
+   * document it just changed — keeps the panel on screen, so the key does not
+   * carry the reload; the effect needs no synchronous reset of its own.
+   */
+  const [loadState, setLoadState] = useState<{
+    key: string;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const loading = loadState?.key !== runId;
+  const error = loadState?.key === runId ? loadState.error : null;
   const [mode, setMode] = useState<Mode>("view");
   const [busy, setBusy] = useState(false);
-  const [optionsLoading, setOptionsLoading] = useState(false);
+  // The configuration options read is tagged with the home project and the
+  // attempt that asked for it: opening the edit form bumps the attempt (an
+  // event handler may setState freely), so the fresh read answers loading
+  // during render, exactly as the synchronous reset the old helper performed.
+  const [optionsAttempt, setOptionsAttempt] = useState(0);
+  const [optionsDone, setOptionsDone] = useState<{ key: string } | null>(null);
+  // The latest issued read: a preload overtaken by the edit form's fresh read
+  // says nothing when it lands, so the render is never left reading as loading.
+  const optionsIssued = useRef<string | null>(null);
   const [actionError, setActionError] = useState<ApiErrorInfo | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const [newId, setNewId] = useState("");
   const [resultCaseId, setResultCaseId] = useState<string | null>(null);
   // #460: the defect links belong to the case behind the result, fetched from
-  // the defect route — the run document no longer carries them.
-  const [caseDefects, setCaseDefects] = useState<DefectLink[] | null>(null);
-  const [defectsError, setDefectsError] = useState<ApiErrorInfo | null>(null);
+  // the defect route — the run document no longer carries them. The read is
+  // tagged with the open result and the attempt that opened it, so opening a
+  // result reads as loading during render and reopening the same result
+  // re-reads rather than showing the stale list.
+  const [defectsAttempt, setDefectsAttempt] = useState(0);
+  const defectsKey =
+    resultCaseId === null
+      ? null
+      : `${runId}\u0000${resultCaseId}\u0000${defectsAttempt}`;
+  const [defectsState, setDefectsState] = useState<{
+    key: string;
+    defects: DefectLink[] | null;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const caseDefects =
+    defectsState?.key === defectsKey ? defectsState.defects : null;
+  const defectsError =
+    defectsState?.key === defectsKey ? defectsState.error : null;
   // The detail panel shows either the results table or the import form; the
   // run's own fields stay above both.
   const [activeTab, setActiveTab] = useState<"cases" | "import">("cases");
@@ -74,57 +108,63 @@ export function RunDetail({
   const [linkConfigId, setLinkConfigId] = useState("");
   const [addCaseId, setAddCaseId] = useState("");
   const [addSuiteId, setAddSuiteId] = useState("");
-  // The run the document on screen was read with. A reload reads the same run
-  // again to pick up what an action changed, and the panel stays on screen
-  // while it does, so the state the sections own survives the read. A run that
-  // has not been read yet has no document to show and blanks the panel.
-  const loadedRunId = useRef<string | null>(null);
 
   // A run names its home project in its own document, and a rename never
   // moves the run, so the selection's project is only a fallback.
   const homeProjectId = projectId ?? run?.projects?.[0]?.projectId;
 
+  const optionsKey = homeProjectId
+    ? `${homeProjectId}\u0000${optionsAttempt}`
+    : null;
+  const optionsLoading = optionsKey !== null && optionsDone?.key !== optionsKey;
+
   // #182 grew the project's configuration list from an edit-form detail into
   // something the view needs too: the link control offers the ones the run
   // does not already hold.
-  const loadConfigurationOptions = async () => {
-    if (!homeProjectId) return;
-    setOptionsLoading(true);
-    try {
-      const configIds = await apiFetch(() =>
-        client.projects.listProjectConfigurations({ id: homeProjectId }),
-      );
-      const loaded = await Promise.all(
-        configIds.map((configId) =>
-          apiFetch(() =>
-            client.configurations.getConfiguration({ id: configId }),
-          ),
+  // #182 grew the project's configuration list from an edit-form detail into
+  // something the view needs too: the link control offers the ones the run
+  // does not already hold. The read is pure — it answers with the documents
+  // and its callers paint them, so the effect that preloads it never sets
+  // state on its synchronous path.
+  const readConfigurationOptions = async (
+    home: string,
+  ): Promise<TestConfiguration[]> => {
+    const configIds = await apiFetch(() =>
+      client.projects.listProjectConfigurations({ id: home }),
+    );
+    return Promise.all(
+      configIds.map((configId) =>
+        apiFetch(() =>
+          client.configurations.getConfiguration({ id: configId }),
         ),
-      );
-      setConfigurations(loaded);
-    } catch (err: unknown) {
-      setActionError(readApiError(err, "Failed to load configurations"));
-    } finally {
-      setOptionsLoading(false);
+      ),
+    );
+  };
+
+  // The read the render waits on: the latest issued key answers it, so a
+  // preload overtaken by the edit form's fresh read never leaves the panel
+  // reading as loading once the fresh read has landed.
+  const finishOptionsRead = (key: string) => {
+    if (optionsIssued.current === key) {
+      setOptionsDone({ key });
     }
   };
 
   useEffect(() => {
     let cancelled = false;
-    setError(null);
-    if (loadedRunId.current !== runId) setLoading(true);
 
     apiFetch(() => client.testRuns.getTestRun({ id: runId }))
       .then((document) => {
         if (cancelled) return;
         setRun(document);
-        loadedRunId.current = runId;
-        setLoading(false);
+        setLoadState({ key: runId, error: null });
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(readApiError(err, "Failed to load test run"));
-        setLoading(false);
+        setLoadState({
+          key: runId,
+          error: readApiError(err, "Failed to load test run"),
+        });
       });
 
     return () => {
@@ -162,7 +202,17 @@ export function RunDetail({
 
   useEffect(() => {
     if (run && homeProjectId && configurations === null) {
-      void loadConfigurationOptions();
+      const key = `${homeProjectId}\u0000${optionsAttempt}`;
+      optionsIssued.current = key;
+      readConfigurationOptions(homeProjectId)
+        .then((loaded) => {
+          setConfigurations(loaded);
+          finishOptionsRead(key);
+        })
+        .catch((err: unknown) => {
+          setActionError(readApiError(err, "Failed to load configurations"));
+          finishOptionsRead(key);
+        });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, homeProjectId, configurations]);
@@ -227,38 +277,49 @@ export function RunDetail({
     );
 
   const loadDefects = async (caseId: string): Promise<void> => {
-    setCaseDefects(null);
-    setDefectsError(null);
+    // The refresh tags the open result's question: the clear reads during
+    // render as the snapshot not yet answering, and the fresh read answers it.
+    const key = `${runId}\u0000${caseId}\u0000${defectsAttempt}`;
+    setDefectsState({ key, defects: null, error: null });
     try {
       const listed = await apiFetch(() =>
         client.testRuns.listResultDefects({ id: runId, caseId }),
       );
-      setCaseDefects(listed.defects);
+      setDefectsState({ key, defects: listed.defects, error: null });
     } catch (err: unknown) {
-      setDefectsError(readApiError(err, "Failed to load the defect links"));
+      setDefectsState({
+        key,
+        defects: null,
+        error: readApiError(err, "Failed to load the defect links"),
+      });
     }
   };
 
   useEffect(() => {
     if (resultCaseId === null) return;
     let cancelled = false;
-    setCaseDefects(null);
-    setDefectsError(null);
+    const key = `${runId}\u0000${resultCaseId}\u0000${defectsAttempt}`;
     apiFetch(() =>
       client.testRuns.listResultDefects({ id: runId, caseId: resultCaseId }),
     )
       .then((listed) => {
-        if (!cancelled) setCaseDefects(listed.defects);
+        if (!cancelled) {
+          setDefectsState({ key, defects: listed.defects, error: null });
+        }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setDefectsError(readApiError(err, "Failed to load the defect links"));
+          setDefectsState({
+            key,
+            defects: null,
+            error: readApiError(err, "Failed to load the defect links"),
+          });
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [client, runId, resultCaseId]);
+  }, [client, runId, resultCaseId, defectsAttempt]);
 
   const startAction = (next: Mode) => {
     setActionError(null);
@@ -274,7 +335,23 @@ export function RunDetail({
     if (!run) return;
     setActionError(null);
     setMode("edit");
-    await loadConfigurationOptions();
+    if (homeProjectId) {
+      // Opening the edit form reads the configurations afresh: the attempt
+      // bump makes the form read as loading during render, and the fresh read
+      // answers the attempt the bump created.
+      const attempt = optionsAttempt + 1;
+      const key = `${homeProjectId}\u0000${attempt}`;
+      setOptionsAttempt(attempt);
+      optionsIssued.current = key;
+      try {
+        const loaded = await readConfigurationOptions(homeProjectId);
+        setConfigurations(loaded);
+      } catch (err: unknown) {
+        setActionError(readApiError(err, "Failed to load configurations"));
+      } finally {
+        finishOptionsRead(key);
+      }
+    }
   };
 
   const updateRun = async (values: RunFormValues) => {
@@ -380,6 +457,10 @@ export function RunDetail({
 
   const startResult = (caseId: string) => {
     setActionError(null);
+    // Opening the result re-reads its defects: the attempt bump makes the
+    // dialog read as loading during render, exactly as the effect's
+    // synchronous reset used to.
+    setDefectsAttempt((attempt) => attempt + 1);
     setResultCaseId(caseId);
   };
 

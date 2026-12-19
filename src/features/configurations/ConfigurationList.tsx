@@ -37,9 +37,19 @@ export function ConfigurationList({
     config: TestConfiguration;
   }
   const [rows, setRows] = useState<ConfigRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ApiErrorInfo | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  /**
+   * The read attempt is tagged with the question it answers — project and
+   * reload attempt — so a retry reads as loading during render; the effect
+   * needs no synchronous reset of its own.
+   */
+  const loadKey = `${projectId}\u0000${reloadToken}`;
+  const [loadState, setLoadState] = useState<{
+    key: string;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const loading = loadState?.key !== loadKey;
+  const error = loadState?.key === loadKey ? loadState.error : null;
   const [search, setSearch] = useState("");
 
   const [creating, setCreating] = useState(false);
@@ -61,8 +71,6 @@ export function ConfigurationList({
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
 
     apiFetch(() => client.projects.listProjectConfigurations({ id: projectId }))
       .then(async (ids) => {
@@ -76,18 +84,20 @@ export function ConfigurationList({
         // with an explicit `configId` carries a document id that differs from
         // its key, and a rename never moves the key.
         setRows(ids.map((id, index) => ({ key: id, config: loaded[index]! })));
-        setLoading(false);
+        setLoadState({ key: loadKey, error: null });
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(readApiError(err, "Failed to load configurations"));
-        setLoading(false);
+        setLoadState({
+          key: loadKey,
+          error: readApiError(err, "Failed to load configurations"),
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [client, projectId, reloadToken]);
+  }, [client, projectId, reloadToken, loadKey]);
 
   const createConfiguration = async (values: ConfigurationFormValues) => {
     setCreateBusy(true);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import {
   AppShell,
@@ -82,9 +82,15 @@ function ShellV3Content() {
 
   const [suiteScope, setSuiteScope] = useState<string | null>(null);
 
-  useEffect(() => {
+  // A node picked in one project's tree does not describe the next project.
+  // Adjusting during render resets the scope in the same pass that adopts
+  // the new project — one render short of a commit-then-effect cycle — and
+  // lands on the same final state the reset effect produced.
+  const [scopeProjectId, setScopeProjectId] = useState(selectedProjectId);
+  if (scopeProjectId !== selectedProjectId) {
+    setScopeProjectId(selectedProjectId);
     setSuiteScope(null);
-  }, [selectedProjectId]);
+  }
 
   const selectSuite = (suiteId: string | null) => {
     setSuiteScope(suiteId);

@@ -19,11 +19,20 @@ export function ProjectSwitcher() {
     projectsVersion,
   } = useProjectContext();
   const [projects, setProjects] = useState<Project[]>([]);
-  const [error, setError] = useState<ApiErrorInfo | null>(null);
+  /**
+   * The read attempt is tagged with the invalidation version it answers, so
+   * a projects change reads without the previous error; the effect needs no
+   * synchronous reset of its own. The list itself stays on screen while a
+   * fresh read lands, exactly as the original effect behaved.
+   */
+  const [loadState, setLoadState] = useState<{
+    key: number;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const error = loadState?.key === projectsVersion ? loadState.error : null;
 
   useEffect(() => {
     let cancelled = false;
-    setError(null);
     apiFetch(() => client.projects.listProjects({}))
       .then(async (ids) => {
         const docs = await Promise.all(
@@ -32,7 +41,12 @@ export function ProjectSwitcher() {
         if (!cancelled) setProjects(docs);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(readApiError(err, "Failed to load projects"));
+        if (!cancelled) {
+          setLoadState({
+            key: projectsVersion,
+            error: readApiError(err, "Failed to load projects"),
+          });
+        }
       });
     return () => {
       cancelled = true;

@@ -62,14 +62,20 @@ export function PlacementDialog({
   }, [client]);
 
   // Suites only matter for a case's destination, and only of the chosen
-  // project: the listing is read when that choice is made.
+  // project: the listing is read when that choice is made. Changing the
+  // destination resets the suite choice during render — the same reset the
+  // effect used to perform — and the listing keeps the previous project's
+  // rows until the new read lands.
+  const suiteKey = `${target.kind}\u0000${projectId}`;
+  const [suiteIdKey, setSuiteIdKey] = useState(suiteKey);
+  if (suiteIdKey !== suiteKey) {
+    setSuiteIdKey(suiteKey);
+    if (target.kind === "case" && projectId) setSuiteId("");
+  }
+
   useEffect(() => {
-    if (target.kind !== "case" || !projectId) {
-      setSuites([]);
-      return;
-    }
+    if (target.kind !== "case" || !projectId) return;
     let cancelled = false;
-    setSuiteId("");
     apiFetch(() => client.projects.listProjectTestSuites({ id: projectId }))
       .then((listed) => {
         if (!cancelled) setSuites(listed as unknown as string[]);
@@ -82,6 +88,10 @@ export function PlacementDialog({
       cancelled = true;
     };
   }, [client, target.kind, projectId]);
+
+  // Without a case target or a chosen project the suite select has no
+  // options; the derived read replaces the reset the effect used to perform.
+  const destinationSuites = target.kind === "case" && projectId ? suites : [];
 
   const submit = async () => {
     if (!projectId) return;
@@ -182,7 +192,7 @@ export function PlacementDialog({
               onChange={(event) => setSuiteId(event.target.value)}
             >
               <option value="">Directly in project</option>
-              {suites.map((id) => (
+              {destinationSuites.map((id) => (
                 <option key={id} value={id}>
                   {id}
                 </option>

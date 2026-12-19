@@ -61,19 +61,41 @@ export function MilestoneList({
   const { client } = useAuth();
   const { refreshProjects, announce } = useProjectContext();
   const [rows, setRows] = useState<MilestoneRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ApiErrorInfo | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  /**
+   * The read attempt is tagged with the question it answers — project and
+   * reload attempt — so a retry reads as loading during render; the effect
+   * needs no synchronous reset of its own.
+   */
+  const loadKey = `${projectId}\u0000${reloadToken}`;
+  const [loadState, setLoadState] = useState<{
+    key: string;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const loading = loadState?.key !== loadKey;
+  const error = loadState?.key === loadKey ? loadState.error : null;
   const [search, setSearch] = useState("");
 
   const [creating, setCreating] = useState(false);
   const [createBusy, setCreateBusy] = useState(false);
   const [createError, setCreateError] = useState<ApiErrorInfo | null>(null);
+  // The create form's option read is tagged with the question it answers —
+  // project and the attempt that opened the form. Opening the form bumps
+  // the attempt (an event handler may setState freely), so every opening
+  // reads as loading during render and the effect needs no synchronous
+  // reset of its own.
+  const [optionsAttempt, setOptionsAttempt] = useState(0);
   const [options, setOptions] = useState<MilestoneSelectionOptions | null>(
     null,
   );
-  const [optionsLoading, setOptionsLoading] = useState(false);
-  const [optionsError, setOptionsError] = useState<ApiErrorInfo | null>(null);
+  const optionsKey = `${projectId}\u0000${optionsAttempt}`;
+  const [optionsState, setOptionsState] = useState<{
+    key: string;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const optionsLoading = creating && optionsState?.key !== optionsKey;
+  const optionsError =
+    optionsState?.key === optionsKey ? optionsState.error : null;
   const [projectName, setProjectName] = useState(projectId);
 
   useEffect(() => {
@@ -90,8 +112,6 @@ export function MilestoneList({
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
 
     apiFetch(() => client.projects.listProjectMilestones({ id: projectId }))
       .then(async (ids) => {
@@ -113,25 +133,25 @@ export function MilestoneList({
         );
         if (!cancelled) {
           setRows(loaded);
-          setLoading(false);
+          setLoadState({ key: loadKey, error: null });
         }
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(readApiError(err, "Failed to load milestones"));
-        setLoading(false);
+        setLoadState({
+          key: loadKey,
+          error: readApiError(err, "Failed to load milestones"),
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [client, projectId, reloadToken]);
+  }, [client, projectId, reloadToken, loadKey]);
 
   useEffect(() => {
     if (!creating) return;
     let cancelled = false;
-    setOptionsLoading(true);
-    setOptionsError(null);
 
     const loadOptions = async () => {
       const project = await apiFetch(() =>
@@ -155,18 +175,20 @@ export function MilestoneList({
       .then((loaded) => {
         if (cancelled) return;
         setOptions(loaded);
-        setOptionsLoading(false);
+        setOptionsState({ key: optionsKey, error: null });
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setOptionsError(readApiError(err, "Failed to load milestone options"));
-        setOptionsLoading(false);
+        setOptionsState({
+          key: optionsKey,
+          error: readApiError(err, "Failed to load milestone options"),
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [client, creating, projectId]);
+  }, [client, creating, projectId, optionsKey]);
 
   const createMilestone = async (values: MilestoneFormValues) => {
     setCreateBusy(true);
@@ -222,6 +244,7 @@ export function MilestoneList({
             onClick={() => {
               setCreateError(null);
               setOptions(null);
+              setOptionsAttempt((attempt) => attempt + 1);
               setCreating(true);
             }}
           >
@@ -252,6 +275,7 @@ export function MilestoneList({
                 onClick={() => {
                   setCreateError(null);
                   setOptions(null);
+                  setOptionsAttempt((attempt) => attempt + 1);
                   setCreating(true);
                 }}
               >
