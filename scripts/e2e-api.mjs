@@ -186,6 +186,20 @@ const server = createServer(async (req, res) => {
   if (path === "/auth/logout" && req.method === "POST") {
     return json(res, 200, { message: "Signed out" });
   }
+  if (path === "/diagnostics" && req.method === "GET") {
+    // #236's storage probe: the shell polls it for system admins, so every
+    // journey that mounts the shell would 404 here without a fixture. A
+    // healthy store — the same deterministic payload the unit specs record.
+    return json(res, 200, {
+      storage: "filesystem",
+      ready: true,
+      exists: true,
+      writable: true,
+      lockable: true,
+      lockHeld: false,
+      lastWriteUnix: 1700000000,
+    });
+  }
 
   // Suite plumbing: re-clone the mutable stores so a journey starts from the
   // recorded state on every repeat run. Scoped per project or run.
