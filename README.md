@@ -129,6 +129,16 @@ with a pass/fail verdict against the 4.5:1 ordinary-text bar. It reads the token
 `src/styles.test.ts`, and needs no session, so the design system can be reviewed without signing in.
 The real-browser axe run over both themes is pinned by `e2e/design-reference.spec.ts`.
 
+**Dark theme (#197).** The dark token layer (`:root[data-theme="dark"]` in `src/styles.css`) ships
+alongside the light one, and both themes' contrast pairings are asserted by the unit tables in
+`src/styles.test.ts` and by the browser axe run above. Visual baselines for every module in both
+themes are committed under `test-baselines/` (#246 — 54 PNGs, `*-light.png` / `*-dark.png`, e.g.
+`dashboard-light.png` and `dashboard-dark.png`); see
+[docs/design-tokens.md](docs/design-tokens.md) for the token-by-token dark overrides. The theme
+toggle is **not yet wired into the active shell** (`ShellV3`) — that is #270. Until it lands, dark
+is exercised through the `/design` route's own toggle and the visual-regression harness, not from
+the shell.
+
 ## Prerequisites
 
 | Requirement   | Version     | Purpose                        |

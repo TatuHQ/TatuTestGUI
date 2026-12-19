@@ -1,8 +1,13 @@
 # Design tokens
 
-Every colour, spacing, radius, type and layout value in the GUI lives in the `:root` block at the top
-of [`src/styles.css`](../src/styles.css). Components reference the tokens through `var(...)` instead
-of literals, so the palette can be reviewed and changed in one place.
+Every colour, spacing, radius, type and layout value in the GUI lives in the token layer of
+[`src/styles.css`](../src/styles.css). Components reference the tokens through `var(...)` instead
+of literals, so the palette can be reviewed and changed in one place. The layer ships in **two
+blocks**:
+
+- the **light block** — `:root` at the top of the file — which declares every token;
+- the **dark block** — `:root[data-theme="dark"]` near the bottom of the file (#197) — which
+  redeclares only the colour tokens, keyed off the `data-theme` attribute on `<html>`.
 
 `src/styles.css` holds the **token layer, the global resets and the utilities**, with landed rules
 grouped as:
@@ -22,6 +27,34 @@ grouped as:
 The token names are frozen: later tickets consume them; rescaling a value is a design decision
 recorded here, not a silent edit.
 
+## How the dark theme works
+
+Dark is not a second stylesheet — it is a cascade override. `ThemeToggle` writes
+`data-theme="dark"` on `<html>` (and mirrors it to localStorage under `tatu-theme`); the
+`:root[data-theme="dark"]` block then wins the cascade for every token it redeclares. Rules that
+reference `var(--color-…)` keep working untouched: they simply resolve to the dark value.
+
+The dark block redeclares **colour only**. Spacing, typography, radius, layout and transition
+tokens are declared once in `:root` and inherited by both themes — a spacing or type rescale is
+therefore a one-line change that applies everywhere, in either theme.
+
+What the dark block redeclares (mirroring `src/styles.css` exactly):
+
+| Group             | Tokens redeclared in dark                                                                                                                                                                    | How they differ from light                                                                                                                                     |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Neutrals          | `--color-bg`, `--color-surface`, `--color-surface-hover`, `--color-surface-active`, `--color-border`, `--color-border-light`, `--color-text`, `--color-text-secondary`, `--color-text-muted` | Dark slate surfaces (`#0f172a` … `#475569`) with light text (`#f1f5f9`, `#cbd5e1`). `--color-text-muted` matches `--color-text-secondary` in dark (`#cbd5e1`). |
+| Brand             | `--color-primary`, `--color-primary-hover`, `--color-primary-light`, `--color-primary-text`                                                                                                  | `--color-primary` keeps `#2563eb`; the hover lifts to `#60a5fa` and the tint inverts to `#172554` so tinted surfaces read on dark backgrounds.                 |
+| Semantic          | `--color-{success,warning,danger,info}` and their `-light` backgrounds                                                                                                                       | Saturated hues sit on deep tinted backgrounds (`#22c55e`/`#14532d`, `#f59e0b`/`#78350f`, `#ef4444`/`#7f1d1d`, `#06b6d4`/`#164e63`) instead of pale tints.      |
+| Text on semantics | `--color-text-{success,danger,warning,info}`                                                                                                                                                 | Deepened for dark: `#86efac`, `#fca5a5`, `#fcd34d`, `#67e8f9` — the pairings that paint text on a `*-light` background.                                        |
+| Backdrop          | `--color-backdrop`                                                                                                                                                                           | `rgba(0, 0, 0, 0.7)` — heavier than the light `rgba(15, 23, 42, 0.45)`.                                                                                        |
+| Shadows           | `--shadow-{rest,raise,sm,md,lg}`                                                                                                                                                             | Same two-tier language, deeper alpha (0.2–0.5): shadows carry depth on dark surfaces where light ones would vanish.                                            |
+
+Below the token block sit three **dark component overrides** (`:root[data-theme="dark"] .topbar__brand`,
+`… .suite-tree__node--active`, `… .btn-danger`) that need per-element colours rather than token
+swaps. The danger button's dark fill is the one colour literal outside `:root` in the file
+(`#b91c1c`); the no-literal scan in `src/styles.test.ts` explicitly strips the dark block and these
+overrides before checking, so the literal is allowed there and nowhere else.
+
 ## What the suite enforces
 
 [`src/styles.test.ts`](../src/styles.test.ts) parses the stylesheet as text and fails the build when
@@ -31,28 +64,30 @@ any of these invariants breaks:
 2. **Every `var(...)` reference resolves.** A `var(--x)` with no matching declaration in the
    stylesheet is a dangling custom property and fails the test.
 3. **No colour literal outside `:root`.** A hex or `rgb()`/`rgba()` value anywhere else fails the
-   test. Add a token and reference it. The check is a text search over the whole file, so it also
-   reads comments: a ticket reference like `#127` inside one trips it. Write the number bare.
+   test. The scan strips the `:root` block, the dark token block, the dark component overrides and
+   comment blocks first (issue citations like `#127` are hex literals to a naive scan). Add a token
+   and reference it.
 4. **One spelling.** The colour prefix is `--color-`; the legacy `--colour-` spelling is rejected.
 5. **The utilities exist.** `.sr-only` and `.truncate` are part of the public surface the components
    rely on.
+6. **Contrast pairings hold in both themes** (see below).
 
 Note that the suite does **not** assert that every token is referenced. Tokens are the interface for
 rules that land in later tickets, so an unreferenced token is expected state here, not debt.
 
 ## Token groups
 
-| Group       | Tokens                                                                                                                                                                                       | Notes                                                                                                                                                 |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Neutrals    | `--color-bg`, `--color-surface`, `--color-surface-hover`, `--color-surface-active`, `--color-border`, `--color-border-light`, `--color-text`, `--color-text-secondary`, `--color-text-muted` | Surfaces, dividers and the three text weights                                                                                                         |
-| Brand       | `--color-primary`, `--color-primary-hover`, `--color-primary-light`, `--color-primary-text`                                                                                                  | `--color-primary-text` is the label colour on a filled primary control                                                                                |
-| Semantic    | `--color-{success,warning,danger,info}` and their `-light` backgrounds                                                                                                                       | Status and feedback. The API's status and priority vocabularies map onto these rather than getting tokens of their own                                |
-| Spacing     | `--space-1` … `--space-12`                                                                                                                                                                   | 4px base: 4, 8, 12, 16, 20, 24, 32, 40, 48                                                                                                            |
-| Typography  | `--font-family`, `--font-size-sm` … `--font-size-2xl`, `--font-weight-{normal,medium,semibold,bold}`, `--line-height-{tight,normal}`                                                         | 12–24px. #180 retired `--font-size-xs` (11px) — the floor is 12px — and date/ID/code cells carry `font-variant-numeric: tabular-nums`                 |
-| Borders     | `--radius-{sm,md,lg,full}`                                                                                                                                                                   | 6/8/12px + pill (#180 re-scale; formerly 3/6/8)                                                                                                       |
-| Shadows     | `--shadow-{rest,raise,sm,md,lg}`                                                                                                                                                             | `rest`/`raise` (#180) are the two-tier pair cards use at rest and on hover; the hover lift is a `transform`, so `prefers-reduced-motion` pins it flat |
-| Layout      | `--topbar-height`, `--navrail-width`, `--leftpane-width`, `--rightpane-width`                                                                                                                | The shell geometry shared by the three-pane layout                                                                                                    |
-| Transitions | `--transition-{fast,normal}`                                                                                                                                                                 |                                                                                                                                                       |
+| Group       | Tokens                                                                                                                                                                                       | Notes                                                                                                                                                                                         |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Neutrals    | `--color-bg`, `--color-surface`, `--color-surface-hover`, `--color-surface-active`, `--color-border`, `--color-border-light`, `--color-text`, `--color-text-secondary`, `--color-text-muted` | Surfaces, dividers and the three text weights; redeclared per theme (see above)                                                                                                               |
+| Brand       | `--color-primary`, `--color-primary-hover`, `--color-primary-light`, `--color-primary-text`                                                                                                  | `--color-primary-text` is the label colour on a filled primary control; redeclared per theme                                                                                                  |
+| Semantic    | `--color-{success,warning,danger,info}` and their `-light` backgrounds, plus `--color-text-{success,warning,danger,info}`                                                                    | Status and feedback. The API's status and priority vocabularies map onto these rather than getting tokens of their own; redeclared per theme                                                  |
+| Spacing     | `--space-1` … `--space-12`                                                                                                                                                                   | 4px base: 4, 8, 12, 16, 20, 24, 32, 40, 48. Shared by both themes                                                                                                                             |
+| Typography  | `--font-family`, `--font-size-sm` … `--font-size-2xl`, `--font-weight-{normal,medium,semibold,bold}`, `--line-height-{tight,normal}`                                                         | 12–24px. #180 retired `--font-size-xs` (11px) — the floor is 12px — and date/ID/code cells carry `font-variant-numeric: tabular-nums`                                                         |
+| Borders     | `--radius-{sm,md,lg,full}`                                                                                                                                                                   | 6/8/12px + pill (#180 re-scale; formerly 3/6/8). Shared by both themes                                                                                                                        |
+| Shadows     | `--shadow-{rest,raise,sm,md,lg}`                                                                                                                                                             | `rest`/`raise` (#180) are the two-tier pair cards use at rest and on hover; the hover lift is a `transform`, so `prefers-reduced-motion` pins it flat. Redeclared per theme with deeper alpha |
+| Layout      | `--topbar-height`, `--navrail-width`, `--leftpane-width`, `--rightpane-width`                                                                                                                | The shell geometry shared by the three-pane layout                                                                                                                                            |
+| Transitions | `--transition-{fast,normal}`                                                                                                                                                                 |                                                                                                                                                                                               |
 
 ## Global resets
 
@@ -67,11 +102,56 @@ kept here as a global accessibility guarantee.
 ## Contrast
 
 Accessibility is **not a release gate** in this project (product decision). The Playwright axe
-`color-contrast` job was retired together with the accessibility suite.
+`color-contrast` CI job was retired together with the accessibility suite. What remains is a set of
+quality checks on the token layer, run in both themes:
 
-`src/styles.test.ts` still computes WCAG ratios against the `:root` values and fails `npm test` on a
-broken pairing — it is kept as a quality check on the token layer (and to catch accidental colour
-literals), not as a conformance gate. It can be relaxed if contrast is no longer a concern.
+- **Unit (`src/styles.test.ts`)** — computes WCAG ratios straight from the token values and fails
+  `npm test` on a broken pairing. For **light**, it reads the `:root` block: every text token
+  (`--color-text`, `--color-text-secondary`, `--color-text-muted`) against every surface it is drawn
+  on (`--color-bg`, the three surface states, and the four `*-light` tints) must clear 4.5:1, plus a
+  fixed grid of semantic badge and control pairings (deepened text on tinted backgrounds, error copy
+  on plain surfaces, `--color-primary-text` on `--color-primary`, `--color-primary-hover` on
+  `--color-primary-light`, `--color-primary` on `--color-surface`). For **dark**, the same two grids
+  run against the values parsed out of `:root[data-theme="dark"]` — the dark control grid omits the
+  `--color-primary` on `--color-surface` pairing, which does not hold against the dark surface.
+- **Real browser (`e2e/design-reference.spec.ts`)** — opens the `/design` route (#232) with no
+  session and runs axe's `color-contrast` rule against the token layer as the browser actually
+  paints it, in light and then dark (via `setTheme` in `e2e/helpers.ts`, which clicks the real
+  toggle and waits for `data-theme` to land). This is the one place the browser-level contrast rule
+  runs; it is a quality check, not a conformance gate.
+
+`/design` also lists the computed ratio next to every pairing the token table enforces, with a
+pass/fail verdict against the 4.5:1 ordinary-text bar, reading the token values out of
+`src/styles.css` at runtime — there is no second token source.
+
+## Theme toggle status
+
+The dark **token layer and its contrast tables are shipped and tested** (#197): the block is in
+`src/styles.css`, both themes' pairings are asserted by `src/styles.test.ts`, and the browser axe
+run covers both. The **toggle is not yet mounted in the active application shell** (`ShellV3`) —
+wiring it into the shell is tracked as **#270**. Today dark is exercised through:
+
+- the `/design` route, which carries its own `ThemeToggle` for review purposes;
+- the visual-regression harness, which sets `data-theme` (and Mantine's colour-scheme key) through
+  the mechanisms the app itself uses (`e2e/visual.spec.ts`).
+
+Do not document dark as reachable from the shell until #270 lands.
+
+## Screenshots
+
+The authoritative per-module captures live in [`test-baselines/`](../test-baselines) at the
+repository root (#246): 54 PNGs — every module, its tabs and its dialogs, in **both themes**
+(`dashboard-light.png` / `dashboard-dark.png`, `cases-list-light.png` / `cases-list-dark.png`, and
+so on). They are produced by the deterministic visual lane (`e2e/visual.spec.ts`: pinned locale,
+timezone, colour scheme and reduced motion, frozen clock, fixture API data), compared in CI against
+`test-baselines/<name>.png`, and updated only through the reviewed workflow in
+[`e2e/README.md`](../e2e/README.md). Reference these paths from docs rather than copying binaries
+elsewhere — they are the single source of visual truth and their paths are stable.
+
+The former `docs/screenshots/modernise-180/` and `docs/screenshots/palette-aa/` directories were
+removed as part of this refresh (#241): they held ad-hoc before/after captures from the #180
+modernisation and the palette-AA work, referenced by nothing in the repo, and are superseded by the
+light+dark baselines above. Git history retains them.
 
 ## Decisions recorded here
 
@@ -82,9 +162,13 @@ literals), not as a conformance gate. It can be relaxed if contrast is no longer
   companion) instead of the previous per-status and per-priority token families. Mapping the API's
   status and priority unions onto these is the responsibility of the tickets that render them, so
   no `--status-*` or `--priority-*` token exists.
-- `--color-text-muted` is the lightest text value in the layer (#172: `#5b6470`, measured ≥ 4.9:1
-  on every surface it is drawn on). It stays reserved for meta text — keys, parent paths, codes —
-  and the `styles.test.ts` pair grid is what keeps that promise when a token moves.
+- `--color-text-muted` is the lightest text value in the light layer (#172: `#5b6470`, measured
+  ≥ 4.9:1 on every surface it is drawn on). It stays reserved for meta text — keys, parent paths,
+  codes — and the `styles.test.ts` pair grid (both themes) is what keeps that promise when a token
+  moves.
+- Dark redeclares colours only. Keeping spacing, type, radius, layout and transition out of the
+  dark block means a scale change lands once for both themes; the cost is that a theme cannot
+  diverge on geometry, which is not a requirement here.
 - `.btn` and the bare form-control box live in a shared-controls section rather than in any one
   component's ticket: the shell's JSX and every later module's JSX use `.btn`, `.btn-primary`, and
   `.btn-ghost`, and no design ticket owns those class names. `.btn-danger`'s hover state deepens the
