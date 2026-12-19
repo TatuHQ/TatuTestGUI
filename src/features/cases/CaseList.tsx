@@ -306,14 +306,16 @@ export function CaseList({
 
   // The viewport height is read from the container itself: the scroll
   // listener reports it on every scroll, and the observer reports the
-  // initial size and any resize — the effect body only subscribes.
+  // initial size and any resize — the effect body only subscribes. Keyed on
+  // `loading` because the container is gated behind the skeleton: the effect
+  // must (re)attach once the list actually mounts, not on first render.
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const observer = new ResizeObserver(() => setViewHeight(el.clientHeight));
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [loading]);
 
   const onScroll = () => {
     const el = scrollRef.current;
