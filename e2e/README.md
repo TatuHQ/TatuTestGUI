@@ -29,31 +29,40 @@ npm run test:visual     # visual lane only (build + --project=visual)
 
 Baselines live in `test-baselines/` at the repository root — outside the
 source tree, never next to `src/`. One PNG per state, named
-`<module>-<state>-<theme>.png` (e.g. `run-import-dark.png`); 18 states per
-theme, 36 baselines total.
+`<module>-<state>-<theme>.png` (e.g. `run-import-dark.png`); 27 states per
+theme, 54 baselines total.
 
 ### Capture matrix (per theme)
 
-| Shot name                          | State captured                                |
-| ---------------------------------- | --------------------------------------------- |
-| `dashboard-{theme}`                | Dashboard, no project selected                |
-| `cases-list-{theme}`               | Test Cases module, list                       |
-| `case-detail-{theme}`              | TC-PROJECT-1 detail, Details tab (default)    |
-| `case-detail-steps-{theme}`        | TC-PROJECT-1, Steps tab                       |
-| `case-detail-attachments-{theme}`  | TC-PROJECT-1, Attachments tab                 |
-| `case-detail-history-{theme}`      | TC-PROJECT-1, History tab (2 versions)        |
-| `case-edit-dialog-{theme}`         | Edit case dialog (opened, never saved)        |
-| `runs-list-{theme}`                | Test Runs module, list                        |
-| `run-detail-{theme}`               | nightly detail, Cases tab, "Results (4)"      |
-| `run-import-{theme}`               | nightly detail, Import tab                    |
-| `run-record-result-dialog-{theme}` | Record result dialog on wip (Untested row)    |
-| `milestones-list-{theme}`          | Milestones module, list                       |
-| `milestone-detail-{theme}`         | v1.0 detail                                   |
-| `workflows-list-{theme}`           | Workflows module, list                        |
-| `workflow-detail-{theme}`          | wf-order-flow ("Order flow") detail           |
-| `configurations-list-{theme}`      | Configurations module, list                   |
-| `configuration-detail-{theme}`     | chrome-linux detail                           |
-| `reports-{theme}`                  | Reports module, default "Every project" scope |
+| Shot name                          | State captured                                                         |
+| ---------------------------------- | ---------------------------------------------------------------------- |
+| `dashboard-{theme}`                | Dashboard, no project selected                                         |
+| `cases-list-{theme}`               | Test Cases module, list                                                |
+| `case-detail-{theme}`              | TC-PROJECT-1 detail, Details tab (default)                             |
+| `case-detail-steps-{theme}`        | TC-PROJECT-1, Steps tab                                                |
+| `case-detail-attachments-{theme}`  | TC-PROJECT-1, Attachments tab                                          |
+| `case-detail-history-{theme}`      | TC-PROJECT-1, History tab (2 versions)                                 |
+| `case-edit-dialog-{theme}`         | Edit case dialog (opened, never saved)                                 |
+| `case-new-dialog-{theme}`          | New case dialog (opened, never saved)                                  |
+| `runs-list-{theme}`                | Test Runs module, list                                                 |
+| `run-new-dialog-{theme}`           | New run dialog (opened, never saved)                                   |
+| `run-detail-{theme}`               | nightly detail, Cases tab, "Results (4)"                               |
+| `run-edit-result-dialog-{theme}`   | Edit-result dialog on nightly's TC-LOGIN-2 row (3 seeded defect links) |
+| `run-import-{theme}`               | nightly detail, Import tab                                             |
+| `run-record-result-dialog-{theme}` | Record result dialog on wip (Untested row)                             |
+| `run-duplicate-dialog-{theme}`     | Duplicate dialog on wip (opened, never saved)                          |
+| `run-delete-dialog-{theme}`        | Delete dialog on wip (opened, never saved)                             |
+| `milestones-list-{theme}`          | Milestones module, list                                                |
+| `milestone-new-dialog-{theme}`     | New milestone dialog (opened, never saved)                             |
+| `milestone-detail-{theme}`         | v1.0 detail                                                            |
+| `workflows-list-{theme}`           | Workflows module, list                                                 |
+| `workflow-detail-{theme}`          | wf-order-flow ("Order flow") detail                                    |
+| `workflow-detail-steps-{theme}`    | wf-order-flow, Steps tab                                               |
+| `workflow-new-dialog-{theme}`      | New workflow dialog (opened, never saved)                              |
+| `configurations-list-{theme}`      | Configurations module, list                                            |
+| `configuration-new-dialog-{theme}` | New configuration dialog (opened, never saved)                         |
+| `configuration-detail-{theme}`     | chrome-linux detail                                                    |
+| `reports-{theme}`                  | Reports module, default "Every project" scope                          |
 
 ### Determinism
 
@@ -62,14 +71,28 @@ A baseline must mean the same pixels on every machine and every run:
 - **Context pinned** in `playwright.config.ts` (visual project): locale
   `en-US`, timezone `UTC`, colour scheme `light`, reduced motion.
   `formatTimestamp` uses `toLocaleString(undefined)`, so locale and
-  timezone would otherwise drift with the host.
-- **Theme keyed off `data-theme`** on `<html>`, which styles.css's dark
-  tokens read. ShellV3 mounts no theme toggle today, so the harness writes
-  the same attribute `ThemeToggle` writes — before first paint, so there is
-  no flash and no transition to race. Light needs no attribute (the tokens'
-  default); dark sets it. When the toggle lands in the shell, swapping the
-  harness for the real click is a one-line change — helpers' `setTheme`
-  already drives it condition-based (no hard sleep).
+  timezone would otherwise drift with the host. The app consumes no
+  `prefers-color-scheme` media query anywhere (its dark tokens key off
+  `data-theme`), so the pin only keeps any future media-query consumer
+  deterministic.
+- **Dark is real, through the two mechanisms the app itself uses** — the
+  first attempt (setting `data-theme` at `document_start`) produced
+  byte-identical dark baselines, because `documentElement` is null there and
+  the init script threw silently; the attribute never landed:
+  1. Mantine's palette keys off `data-mantine-color-scheme`, which its
+     provider FORCES on mount from localStorage (`mantine-color-scheme-value`
+     — the key a toggle writes). Setting the attribute directly does not
+     survive the provider's mount effect; seeding the localStorage key does.
+     The harness seeds it via `addInitScript` before mount, so the provider
+     mounts dark.
+  2. The app's own dark tokens key off `data-theme` on `<html>`. Since
+     `documentElement` is null at `document_start`, the spec sets the
+     attribute once the shell has mounted (`page.evaluate`) — motion is off
+     and the clock is frozen, so nothing races. Light needs no attribute
+     (the tokens' default); dark sets it.
+     When a real toggle lands in the shell, swapping the harness for the click
+     is a one-line change — helpers' `setTheme` already drives it
+     condition-based (no hard sleep).
 - **Clock frozen** to `2026-01-02T03:04:05Z` via `page.addInitScript` in
   the spec: `Date.now()` and `new Date()` return the frozen instant;
   parsed dates stay real.
