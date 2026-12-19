@@ -3,6 +3,7 @@ import type { TestCaseResult, TestRun } from "../../api/generated/index.js";
 import {
   buildResultRequest,
   buildResultRows,
+  deriveRunStatus,
   formatDuration,
   formatDurationSeconds,
   nextPendingRow,
@@ -264,5 +265,83 @@ describe("nextPendingRow (#184)", () => {
 
   it("ends the walk after the last row", () => {
     expect(nextPendingRow(rows, 3)).toBeNull();
+  });
+});
+
+describe("deriveRunStatus (#276)", () => {
+  it("reads a run holding an untested case as in progress", () => {
+    // The RUN fixture: one recorded result, one case with none yet.
+    expect(deriveRunStatus(RUN)).toBe("In progress");
+  });
+
+  it("reads a run holding a case recorded as retest as in progress", () => {
+    expect(
+      deriveRunStatus({
+        ...RUN,
+        results: [
+          RESULT,
+          { ...RESULT, testCaseId: "TC-LOGIN-2", status: "Retest" },
+        ],
+      }),
+    ).toBe("In progress");
+  });
+
+  it("reads a run whose every row is settled as completed", () => {
+    expect(
+      deriveRunStatus({
+        ...RUN,
+        results: [
+          RESULT,
+          { ...RESULT, testCaseId: "TC-LOGIN-2", status: "Passed" },
+        ],
+      }),
+    ).toBe("Completed");
+  });
+
+  it("reads a blocked-only run as completed, not pending", () => {
+    expect(
+      deriveRunStatus({
+        ...RUN,
+        results: [
+          { ...RESULT, status: "Blocked" },
+          { ...RESULT, testCaseId: "TC-LOGIN-2", status: "Blocked" },
+        ],
+      }),
+    ).toBe("Completed");
+  });
+
+  it("does not read a hand-stored lowercase status as pending", () => {
+    // Storage a hand-edit reaches is not the API's ordinary output: only the
+    // genuine pending statuses read as in progress, whatever their case. The
+    // generated type pins statuses to the API's casing, so hand-edited rows
+    // are modelled with a cast.
+    const handEdited = (status: string, testCaseId = RESULT.testCaseId) =>
+      ({ ...RESULT, testCaseId, status }) as TestCaseResult;
+    expect(
+      deriveRunStatus({
+        ...RUN,
+        results: [handEdited("passed"), handEdited("failed", "TC-LOGIN-2")],
+      }),
+    ).toBe("Completed");
+    expect(
+      deriveRunStatus({
+        ...RUN,
+        results: [handEdited("retest"), handEdited("passed", "TC-LOGIN-2")],
+      }),
+    ).toBe("In progress");
+  });
+
+  it("reads a run holding neither cases nor results as empty", () => {
+    // Nothing to execute: claiming "completed" or "in progress" would invent
+    // progress the document does not show.
+    expect(
+      deriveRunStatus({
+        testRunId: "empty.json",
+        name: "Empty run",
+        timestamp: "0",
+        testCases: [],
+        results: [],
+      }),
+    ).toBe("Empty");
   });
 });

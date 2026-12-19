@@ -1034,6 +1034,71 @@ describe("RunDetail", () => {
     );
   });
 
+  it("labels the inline status select as a quick change to the full record (#276)", async () => {
+    const store = resultStore();
+    await openDetail(store);
+
+    // The inline dropdown states — in its tooltip and in the description
+    // assistive technology reads — that it is a quick status-only change and
+    // that both paths record the same result, so it never reads as a second,
+    // divergent save.
+    const select = screen.getByRole("combobox", {
+      name: "Status for TC-LOGIN-1",
+    });
+    // toHaveAttribute compares values strictly, so the tooltip text is read
+    // and matched directly.
+    expect(select.getAttribute("title")).toMatch(/Quick status/);
+    expect(select).toHaveAccessibleDescription(/record the same result/i);
+    // The dialog button names the full record in return.
+    expect(
+      screen
+        .getByRole("button", { name: "Record result" })
+        .getAttribute("title"),
+    ).toMatch(/Full record/);
+  });
+
+  it("records on a plain save without advancing to the next case (#276)", async () => {
+    const store = resultStore();
+    await openDetail(store);
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit result" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit result" });
+    // The form states the two exits before either is taken: saving stays on
+    // the case, and only "Pass & next" moves the run on.
+    expect(
+      within(dialog).getByText(
+        /the run only moves on when that button is chosen/i,
+      ),
+    ).toBeInTheDocument();
+    // The button's aria-describedby carries the same statement to assistive
+    // technology: the description it reads is the advance hint.
+    expect(
+      within(dialog).getByRole("button", { name: "Pass & next" }),
+    ).toHaveAccessibleDescription(
+      /the run only moves on when that button is chosen/i,
+    );
+
+    fireEvent.change(within(dialog).getByLabelText("Comment"), {
+      target: { value: "checked again" },
+    });
+    fireEvent.submit(
+      within(dialog).getByRole("form", { name: "Save result form" }),
+    );
+
+    await waitFor(() => {
+      expect(store.resultPosts).toHaveLength(1);
+    });
+    expect(store.resultPosts[0]).toMatchObject({ testCaseId: "TC-LOGIN-1" });
+    // The save closes the form and stays on the case: the advance is never
+    // silent, so no "Now recording" announcement rides a plain save.
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    const announcement = screen.getByTestId("announcement");
+    expect(announcement).toHaveTextContent("Test result recorded in run");
+    expect(announcement).not.toHaveTextContent("Now recording");
+  });
+
   it("links and unlinks configurations independently of each other (#182)", async () => {
     const store = emptyStore(RUN); // RUN links chrome-linux at creation.
     await openDetail(store);

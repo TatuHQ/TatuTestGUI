@@ -120,6 +120,45 @@ describe("RunList", () => {
     expect(screen.getAllByText("Chrome Linux").length).toBeGreaterThan(1);
   });
 
+  it("shows a derived run-status badge per run (#276)", async () => {
+    // The API carries no run status: the badge is read out of the result
+    // statuses each run records, so the operator never infers progress from
+    // the run name.
+    mockRunsApi();
+    renderList();
+
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    // Nightly holds a case with no result yet — it is still in progress…
+    expect(screen.getByText("In progress")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Run status: In progress"),
+    ).toBeInTheDocument();
+    // …and Smoke pass records every case it holds, so it is completed.
+    expect(screen.getByText("Completed")).toBeInTheDocument();
+    expect(screen.getByLabelText("Run status: Completed")).toBeInTheDocument();
+  });
+
+  it("marks a run holding nothing as empty, not completed (#276)", async () => {
+    mockRunsApi({
+      runs: [
+        {
+          testRunId: "empty.json",
+          name: "Empty run",
+          timestamp: "0",
+          testCases: [],
+          results: [],
+        },
+      ],
+    });
+    renderList();
+
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    // Nothing to execute: neither "in progress" nor "completed" would be
+    // honest, and the badge says so.
+    expect(screen.getByText("Empty")).toBeInTheDocument();
+    expect(screen.getByLabelText("Run status: Empty")).toBeInTheDocument();
+  });
+
   it("selects a run from its row", async () => {
     const picked: string[] = [];
     mockRunsApi();

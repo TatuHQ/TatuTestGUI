@@ -136,6 +136,33 @@ export function buildResultRequest(
 }
 
 /**
+ * The run-level status a listing derives for itself (#276). The API gives no
+ * run status of its own, so one is read out of the result statuses the run
+ * records: a run still holding a case awaiting execution — `Untested` or
+ * `Retest`, including a case it holds no result for yet — is `In progress`;
+ * one whose every row is settled is `Completed`. A run holding neither cases
+ * nor results is `Empty`: there is nothing to execute, and claiming either
+ * of the other two would invent progress the document does not show.
+ */
+export type RunStatus = "In progress" | "Completed" | "Empty";
+
+/**
+ * Derives the run's status from the rows `buildResultRows` reads for it. The
+ * comparison is case-insensitive and trims, because a status storage a
+ * hand-edit reaches is not the API's ordinary output and must not read as a
+ * settled status it is not.
+ */
+export function deriveRunStatus(run: TestRun): RunStatus {
+  const rows = buildResultRows(run);
+  if (rows.length === 0) return "Empty";
+  const pending = rows.some((row) => {
+    const status = row.status.trim().toLowerCase();
+    return status === "untested" || status === "retest";
+  });
+  return pending ? "In progress" : "Completed";
+}
+
+/**
  * The case "Pass & next" opens after the one at `fromIndex` (#184): the
  * nearest later row still awaiting execution — `Untested` or `Retest` — and,
  * when everything behind is settled, simply the next row, so a run whose
