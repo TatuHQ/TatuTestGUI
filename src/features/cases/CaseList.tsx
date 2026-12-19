@@ -400,8 +400,27 @@ export function CaseList({
     }
   };
 
+  /**
+   * #273 (F-02): Export carries exactly the rows on screen, and both the file
+   * name and the announcement say so. A narrowed export never silently wears
+   * the plain project name: the marker keeps it apart from the whole-project
+   * dump, and the announcement names the scope that narrowed it.
+   */
+  const exportScope = [
+    ...(suiteFilter === DIRECT_SUITE_ID
+      ? ["project-level cases only"]
+      : suiteFilter !== null
+        ? [`suite “${suiteName ?? suiteFilter}”`]
+        : []),
+    ...(needle ? [`search “${needle}”`] : []),
+  ];
+
   const exportCases = () => {
     const payload = visible.map((row) => row.testCase);
+    const fileName =
+      exportScope.length === 0
+        ? `${projectId}-cases.json`
+        : `${projectId}-cases-filtered.json`;
     const url = URL.createObjectURL(
       new Blob([JSON.stringify(payload, null, 2)], {
         type: "application/json",
@@ -409,10 +428,14 @@ export function CaseList({
     );
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `${projectId}-cases.json`;
+    anchor.download = fileName;
     anchor.click();
     URL.revokeObjectURL(url);
-    announce(`Exported ${payload.length} cases`);
+    announce(
+      exportScope.length === 0
+        ? `Exported all ${payload.length} cases`
+        : `Exported ${payload.length} filtered cases (${exportScope.join(", ")})`,
+    );
   };
 
   const createCase = async (values: CaseFormValues) => {
@@ -494,6 +517,11 @@ export function CaseList({
             className="btn btn-ghost"
             onClick={exportCases}
             disabled={visible.length === 0}
+            title={
+              exportScope.length === 0
+                ? "Download every case in the project as JSON"
+                : "Download the filtered cases shown as JSON"
+            }
           >
             Export
           </button>

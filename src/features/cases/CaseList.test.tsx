@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TestCase } from "../../api/generated/index.js";
 import { AuthProvider } from "../../app/AuthProvider.js";
 import {
@@ -48,15 +48,18 @@ function Harness({
   onSelectCase: (id: string) => void;
   onCreateRun: () => void;
 }) {
-  const { selection } = useProjectContext();
+  const { selection, announcement } = useProjectContext();
   return (
-    <CaseList
-      projectId="checkout"
-      suiteFilter={suiteFilter}
-      selectedCaseId={selection?.type === "case" ? selection.id : null}
-      onSelectCase={onSelectCase}
-      onCreateRun={onCreateRun}
-    />
+    <>
+      <span data-testid="announcement">{announcement?.message ?? ""}</span>
+      <CaseList
+        projectId="checkout"
+        suiteFilter={suiteFilter}
+        selectedCaseId={selection?.type === "case" ? selection.id : null}
+        onSelectCase={onSelectCase}
+        onCreateRun={onCreateRun}
+      />
+    </>
   );
 }
 
@@ -184,9 +187,41 @@ async function openDetailWait() {
   await waitFor(() => expect(rows()).toHaveLength(3));
 }
 
+let objectUrlCount = 0;
+/** The object URL an export hands the browser; jsdom navigates nowhere. */
+const createObjectURL = vi.fn(
+  (_blob: Blob) => `blob:case-export-${++objectUrlCount}`,
+);
+const revokeObjectURL = vi.fn((_url: string) => {});
+/** The anchors the export path clicked; jsdom has nowhere to navigate to. */
+const anchorClicks: Array<{ href: string; download: string }> = [];
+
+beforeEach(() => {
+  objectUrlCount = 0;
+  createObjectURL.mockClear();
+  revokeObjectURL.mockClear();
+  anchorClicks.length = 0;
+  Object.assign(URL, { createObjectURL, revokeObjectURL });
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    anchorClicks.push({ href: this.href, download: this.download });
+  });
+});
+
 afterEach(() => {
+  vi.restoreAllMocks();
   resetTestApi();
 });
+
+/** Read the bytes an export handed createObjectURL back as JSON. */
+async function exportedPayload(): Promise<unknown> {
+  const [blob] = createObjectURL.mock.calls[0] ?? [];
+  if (!blob || typeof blob.text !== "function") {
+    throw new Error("the export handed createObjectURL something else");
+  }
+  return JSON.parse(await blob.text());
+}
 
 describe("CaseList", () => {
   it("renders the breadcrumb, action rows and one row per case", async () => {
@@ -392,6 +427,70 @@ describe("CaseList", () => {
     expect(screen.getByText("1 of 2 cases")).toBeInTheDocument();
   });
 
+  it("exports every case under the plain project name when unfiltered (#273)", async () => {
+    mockListApi();
+    renderList();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+
+    expect(screen.getByRole("button", { name: "Export" })).toHaveAttribute(
+      "title",
+      "Download every case in the project as JSON",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Export" }));
+
+    expect(anchorClicks).toEqual([
+      {
+        href: createObjectURL.mock.results[0]?.value,
+        download: "checkout-cases.json",
+      },
+    ]);
+    // The payload is the whole project: both the project-level case and the
+    // suite case, project rows first, as the table carries them.
+    expect(await exportedPayload()).toEqual([DIRECT, CART]);
+    expect(screen.getByTestId("announcement")).toHaveTextContent(
+      "Exported all 2 cases",
+    );
+  });
+
+  it("names a search-filtered export and announces the filter (#273)", async () => {
+    mockListApi();
+    renderList();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+
+    fireEvent.change(screen.getByLabelText("Search cases"), {
+      target: { value: "cart" },
+    });
+    expect(screen.getByRole("button", { name: "Export" })).toHaveAttribute(
+      "title",
+      "Download the filtered cases shown as JSON",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Export" }));
+
+    // The file never silently wears the unfiltered name: the marker keeps a
+    // narrowed export apart from the whole-project dump.
+    expect(anchorClicks[0]?.download).toBe("checkout-cases-filtered.json");
+    expect(await exportedPayload()).toEqual([CART]);
+    expect(screen.getByTestId("announcement")).toHaveTextContent(
+      "Exported 1 filtered cases (search “cart”)",
+    );
+  });
+
+  it("marks a suite-scoped export as filtered too (#273)", async () => {
+    mockListApi();
+    renderList({ suiteFilter: "smoke.checkout" });
+    await waitFor(() => expect(rows()).toHaveLength(2));
+
+    fireEvent.click(screen.getByRole("button", { name: "Export" }));
+
+    expect(anchorClicks[0]?.download).toBe("checkout-cases-filtered.json");
+    expect(await exportedPayload()).toEqual([CART]);
+    expect(screen.getByTestId("announcement")).toHaveTextContent(
+      "Exported 1 filtered cases (suite “Smoke”)",
+    );
+  });
+
   it("creates a case through the project composition route", async () => {
     const { requests } = mockListApi();
     renderList();
@@ -447,7 +546,13 @@ describe("CaseList", () => {
       ).toHaveLength(1);
     });
     expect(state.cases[0]?.tags).toEqual(["smoke", "regression"]);
-    expect(await screen.findByText(/Tagged 1 of 1 cases/)).toBeInTheDocument();
+    // Scoped to the toolbar's result line: the harness probe echoes the
+    // announcement text too, so a document-wide text query would match both.
+    expect(
+      await screen.findByText(/Tagged 1 of 1 cases/, {
+        selector: ".bulk-toolbar__result",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("select all checks every visible row and clear empties the toolbar", async () => {
