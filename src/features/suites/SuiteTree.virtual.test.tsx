@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AuthProvider } from "../../app/AuthProvider.js";
 import { ProjectProvider } from "../../app/ProjectContext.js";
 import { jsonResponse, mockApi, resetTestApi } from "../../test-utils.js";
@@ -85,6 +85,15 @@ function expandSuites(container: HTMLElement, count: number) {
     if (!button) throw new Error(`no button for ${name}`);
     fireEvent.click(button);
   }
+}
+
+/** jsdom has no layout, so clientHeight is always 0; stub it so the window
+ * geometry a scroll would produce in a browser is testable (#279). */
+function stubViewHeight(ul: HTMLUListElement, height: number) {
+  Object.defineProperty(ul, "clientHeight", {
+    configurable: true,
+    value: height,
+  });
 }
 
 afterEach(() => {
@@ -217,5 +226,112 @@ describe("SuiteTree at scale (#238)", () => {
       rules: { "color-contrast": { enabled: false } },
     });
     expect(results.violations).toEqual([]);
+  }, 180_000);
+});
+
+/**
+ * #279: in windowed mode the focused row carries the roving tabindex. A mouse
+ * scroll that elides it unmounts the row and focus would fall to <body>,
+ * killing the arrow keys. The scroll handler must reassign focus to the
+ * nearest rendered row, keeping exactly one tabbable row and the tree
+ * operable. jsdom has no real layout/scroll, so clientHeight is stubbed and
+ * the scroll is dispatched manually; the geometry the handler computes is the
+ * same one the browser produces.
+ */
+describe("SuiteTree keeps focus when the focused row scrolls out (#279)", () => {
+  beforeEach(() => {
+    mockApi(({ url, method }) => {
+      if (url === "/api/projects/bulk" && method === "GET") {
+        return jsonResponse(200, bigProject());
+      }
+      throw new Error(`Unexpected request: ${method} ${url}`);
+    });
+  });
+
+  it("moves focus to the nearest rendered row when the focused row is elided", async () => {
+    const { container } = renderTree();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /Bulk suite 00/ }),
+      ).toBeInTheDocument(),
+    );
+    expandSuites(container, EXPAND_TO_CROSS);
+    await waitFor(() => expect(spacers(container)).toBeGreaterThan(0));
+
+    const ul = tree(container);
+    stubViewHeight(ul, 360);
+    const first = ul.querySelector<HTMLButtonElement>(
+      'button[data-tree-index="0"]',
+    )!;
+    expect(first.tabIndex).toBe(0);
+    first.focus();
+
+    // Scroll past row 0: the new window starts at row 2 (floor(360/36) - 8),
+    // so the focused row is elided and focus must land on the nearest
+    // rendered row, index 2.
+    ul.scrollTop = 360;
+    fireEvent.scroll(ul);
+
+    await waitFor(() =>
+      expect(ul.querySelector('button[data-tree-index="2"]')).toHaveFocus(),
+    );
+    // The elided row is gone from the DOM...
+    expect(ul.querySelector('button[data-tree-index="0"]')).toBeNull();
+    // ...and the roving tabindex invariant holds on the new home row.
+    const tabbable = [...ul.querySelectorAll("button")].filter(
+      (b) => b.tabIndex === 0,
+    );
+    expect(tabbable).toHaveLength(1);
+    expect(tabbable[0]).toHaveAttribute("data-tree-index", "2");
+
+    // Arrow keys still work from the reassigned row.
+    fireEvent.keyDown(ul.querySelector('button[data-tree-index="2"]')!, {
+      key: "ArrowDown",
+    });
+    await waitFor(() =>
+      expect(ul.querySelector('button[data-tree-index="3"]')).toHaveFocus(),
+    );
+  }, 180_000);
+
+  it("does not steal focus when the tree does not hold it", async () => {
+    const { container } = renderTree();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /Bulk suite 00/ }),
+      ).toBeInTheDocument(),
+    );
+    expandSuites(container, EXPAND_TO_CROSS);
+    await waitFor(() => expect(spacers(container)).toBeGreaterThan(0));
+
+    const search = screen.getByRole("searchbox", { name: "Filter suites" });
+    search.focus();
+    const ul = tree(container);
+    ul.scrollTop = 360;
+    fireEvent.scroll(ul);
+    // Focus stays on the search box; the scroll must not pull it into the tree.
+    expect(document.activeElement).toBe(search);
+  }, 180_000);
+
+  it("leaves focus alone when the focused row stays in the window", async () => {
+    const { container } = renderTree();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /Bulk suite 00/ }),
+      ).toBeInTheDocument(),
+    );
+    expandSuites(container, EXPAND_TO_CROSS);
+    await waitFor(() => expect(spacers(container)).toBeGreaterThan(0));
+
+    const ul = tree(container);
+    stubViewHeight(ul, 360);
+    const fifth = ul.querySelector<HTMLButtonElement>(
+      'button[data-tree-index="5"]',
+    )!;
+    fifth.focus();
+    // A small scroll keeps row 5 inside the window (start 0, end 10).
+    ul.scrollTop = 36;
+    fireEvent.scroll(ul);
+    await waitFor(() => expect(document.activeElement).toBe(fifth));
+    expect(fifth).toHaveFocus();
   }, 180_000);
 });
