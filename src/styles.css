@@ -1605,6 +1605,45 @@ textarea {
   font-size: var(--font-size-sm);
 }
 
+/* #272: the result count beside the search — it speaks for the full
+   filtered set, never the rendered window. */
+.case-list__count {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* #272: the tag facet strip — clickable chips, one per tag the scoped
+   cases carry. */
+.case-list__tag-facet {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+.case-list__tag-chip {
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.case-list__tag-chip--active {
+  border-color: var(--color-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* #272: the tags column — chips stay on one line so the fixed windowed
+   row height (#173) is not breached; overflow rides in the tooltip. */
+.case-table__tags {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+  overflow: hidden;
+}
+
 .case-table {
   width: 100%;
   border-collapse: collapse;

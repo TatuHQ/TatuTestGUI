@@ -300,6 +300,98 @@ describe("CaseList", () => {
     );
   });
 
+  it("search matches tags, case-insensitively, without a request (#272)", async () => {
+    const { requests } = mockListApi();
+    renderList();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+
+    // "smoke" lives only on TC-CART-1's tag list — neither its ID nor its
+    // title carries the word, so the match can only come from the tag.
+    fireEvent.change(screen.getByLabelText("Search cases"), {
+      target: { value: "smoke" },
+    });
+    expect(rows()).toHaveLength(2);
+    expect(screen.getByText("TC-CART-1")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Reach the checkout page"),
+    ).not.toBeInTheDocument();
+
+    // Case-insensitive, like the rest of the predicate.
+    fireEvent.change(screen.getByLabelText("Search cases"), {
+      target: { value: "SMOKE" },
+    });
+    expect(rows()).toHaveLength(2);
+
+    // Partial tags match too — the same substring predicate WorkflowList
+    // uses for its tag column.
+    fireEvent.change(screen.getByLabelText("Search cases"), {
+      target: { value: "sm" },
+    });
+    expect(rows()).toHaveLength(2);
+
+    expect(requests.filter((request) => request.method !== "GET")).toHaveLength(
+      0,
+    );
+  });
+
+  it("surfaces each case's tags on the row so a tag match can be confirmed (#272)", async () => {
+    mockListApi();
+    renderList();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+
+    expect(screen.getByText("Tags")).toBeInTheDocument();
+    // The cart case wears its tag chip on the row; the untagged project
+    // case reads as an em dash, never a fabricated tag.
+    const cartRow = screen.getByText("TC-CART-1").closest("tr")!;
+    expect(within(cartRow).getByText("smoke")).toBeInTheDocument();
+    const projectRow = screen.getByText("TC-PROJECT-1").closest("tr")!;
+    expect(within(projectRow).getAllByText("—").length).toBeGreaterThanOrEqual(
+      2,
+    );
+  });
+
+  it("offers clickable tag chips that drive the search (#272)", async () => {
+    mockListApi();
+    renderList();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+
+    const facet = screen.getByRole("group", { name: "Filter cases by tag" });
+    const chip = within(facet).getByRole("button", { name: "smoke" });
+    expect(chip).toHaveAttribute("title", "1 case tagged smoke");
+
+    fireEvent.click(chip);
+    expect(screen.getByLabelText("Search cases")).toHaveValue("smoke");
+    expect(rows()).toHaveLength(2);
+    expect(screen.getByText("TC-CART-1")).toBeInTheDocument();
+    expect(chip).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("shows no tag facet when the scoped cases carry no tags", async () => {
+    mockListApi();
+    renderList({ suiteFilter: "__direct__" });
+    await waitFor(() => expect(rows()).toHaveLength(2));
+
+    expect(
+      screen.queryByRole("group", { name: "Filter cases by tag" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("states the count of the full filtered set, not the window (#272)", async () => {
+    mockListApi();
+    renderList();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+
+    expect(screen.getByText("2 cases")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Search cases"), {
+      target: { value: "cart" },
+    });
+    expect(screen.getByText("1 of 2 cases")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Search cases"), {
+      target: { value: "smoke" },
+    });
+    expect(screen.getByText("1 of 2 cases")).toBeInTheDocument();
+  });
+
   it("creates a case through the project composition route", async () => {
     const { requests } = mockListApi();
     renderList();
