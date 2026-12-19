@@ -50,12 +50,7 @@ export default tseslint.config(
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
-      // #263: every data-loading component resets state synchronously at the
-      // top of its fetch effect (37 sites). Restructuring those effects per
-      // https://react.dev/learn/you-might-not-need-an-effect is tracked in
-      // #263; until then the rule stays off. The other fifteen hooks rules —
-      // including refs and set-state-in-render — are clean and remain on.
-      "react-hooks/set-state-in-effect": "off",
+      "react-hooks/set-state-in-effect": "error",
     },
   },
   {

@@ -31,19 +31,30 @@ export function ProjectExplorer() {
   } = useProjectContext();
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ApiErrorInfo | null>(null);
+  const [tagInput, setTagInput] = useState("");
+  const [tagsFilter, setTagsFilter] = useState("");
+  /**
+   * The read attempt is tagged with the question it answers — invalidation
+   * version and tag filter — so a fresh question reads without the previous
+   * error; the effect needs no synchronous reset of its own. Loading stays
+   * plain: the first read answers it and later reads leave the list on
+   * screen while they land, exactly as the original effect behaved.
+   */
+  const fetchKey = `${projectsVersion}\u0000${tagsFilter}`;
+  const [loadState, setLoadState] = useState<{
+    key: string;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const error = loadState?.key === fetchKey ? loadState.error : null;
   const [expandedProjects, setExpandedProjects] = useState<Set<string>>(
     new Set(),
   );
   const [creating, setCreating] = useState(false);
   const [createBusy, setCreateBusy] = useState(false);
   const [createError, setCreateError] = useState<ApiErrorInfo | null>(null);
-  const [tagInput, setTagInput] = useState("");
-  const [tagsFilter, setTagsFilter] = useState("");
 
   useEffect(() => {
     let cancelled = false;
-    setError(null);
     // `GET /projects` is the only list route the contract gives a `tags`
     // parameter. The API reads an empty one as matching nothing at all, so the
     // parameter is left off the request rather than sent blank.
@@ -59,18 +70,22 @@ export function ProjectExplorer() {
         if (!cancelled) {
           setProjects(docs);
           setLoading(false);
+          setLoadState({ key: fetchKey, error: null });
         }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(readApiError(err, "Failed to load projects"));
           setLoading(false);
+          setLoadState({
+            key: fetchKey,
+            error: readApiError(err, "Failed to load projects"),
+          });
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [client, projectsVersion, tagsFilter]);
+  }, [client, projectsVersion, tagsFilter, fetchKey]);
 
   const applyTagFilter = (event: FormEvent) => {
     event.preventDefault();

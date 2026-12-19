@@ -83,9 +83,19 @@ export function RunList({
   const { client } = useAuth();
   const { refreshProjects, announce } = useProjectContext();
   const [rows, setRows] = useState<RunRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ApiErrorInfo | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  /**
+   * The read attempt is tagged with the question it answers — project and
+   * reload attempt — so a retry reads as loading during render; the effect
+   * needs no synchronous reset of its own.
+   */
+  const loadKey = `${projectId}\u0000${reloadToken}`;
+  const [loadState, setLoadState] = useState<{
+    key: string;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const loading = loadState?.key !== loadKey;
+  const error = loadState?.key === loadKey ? loadState.error : null;
 
   const [search, setSearch] = useState("");
   const [configurationFilter, setConfigurationFilter] = useState("");
@@ -94,11 +104,23 @@ export function RunList({
   const [creating, setCreating] = useState(false);
   const [createBusy, setCreateBusy] = useState(false);
   const [createError, setCreateError] = useState<ApiErrorInfo | null>(null);
+  // The create form's option read is tagged with the question it answers —
+  // project and the attempt that opened the form. Opening the form bumps
+  // the attempt (an event handler may setState freely), so every opening
+  // reads as loading during render and the effect needs no synchronous
+  // reset of its own.
+  const [optionsAttempt, setOptionsAttempt] = useState(0);
   const [runOptions, setRunOptions] = useState<RunSelectionOptions | null>(
     null,
   );
-  const [optionsLoading, setOptionsLoading] = useState(false);
-  const [optionsError, setOptionsError] = useState<ApiErrorInfo | null>(null);
+  const optionsKey = `${projectId}\u0000${optionsAttempt}`;
+  const [optionsState, setOptionsState] = useState<{
+    key: string;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const optionsLoading = creating && optionsState?.key !== optionsKey;
+  const optionsError =
+    optionsState?.key === optionsKey ? optionsState.error : null;
   const [projectName, setProjectName] = useState(projectId);
 
   useEffect(() => {
@@ -115,8 +137,6 @@ export function RunList({
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
 
     apiFetch(() => client.projects.listProjectTestRuns({ id: projectId }))
       .then(async (ids) => {
@@ -130,27 +150,27 @@ export function RunList({
         );
         if (!cancelled) {
           setRows(loaded);
-          setLoading(false);
+          setLoadState({ key: loadKey, error: null });
         }
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(readApiError(err, "Failed to load test runs"));
-        setLoading(false);
+        setLoadState({
+          key: loadKey,
+          error: readApiError(err, "Failed to load test runs"),
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [client, projectId, reloadToken]);
+  }, [client, projectId, reloadToken, loadKey]);
 
   // The cases and suites a run can cover are only read once the form is asked
   // for, so a plain list of runs costs one request per run it lists.
   useEffect(() => {
     if (!creating) return;
     let cancelled = false;
-    setOptionsLoading(true);
-    setOptionsError(null);
 
     const loadOptions = async () => {
       const project = await apiFetch(() =>
@@ -173,18 +193,20 @@ export function RunList({
       .then((options) => {
         if (cancelled) return;
         setRunOptions(options);
-        setOptionsLoading(false);
+        setOptionsState({ key: optionsKey, error: null });
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setOptionsError(readApiError(err, "Failed to load run options"));
-        setOptionsLoading(false);
+        setOptionsState({
+          key: optionsKey,
+          error: readApiError(err, "Failed to load run options"),
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [client, creating, projectId]);
+  }, [client, creating, projectId, optionsKey]);
 
   const createRun = async (values: RunFormValues) => {
     if (!runOptions) return;
@@ -265,6 +287,10 @@ export function RunList({
             onClick={() => {
               setCreateError(null);
               setRunOptions(null);
+              // The attempt bump tags the next options read as a fresh
+              // question: the form reads as loading during render, and the
+              // effect's callback answers the bump it created.
+              setOptionsAttempt((attempt) => attempt + 1);
               setCreating(true);
             }}
           >
@@ -313,6 +339,8 @@ export function RunList({
                 onClick={() => {
                   setCreateError(null);
                   setRunOptions(null);
+                  // Same fresh-question tag as the action-bar opening.
+                  setOptionsAttempt((attempt) => attempt + 1);
                   setCreating(true);
                 }}
               >

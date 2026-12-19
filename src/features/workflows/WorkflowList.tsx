@@ -45,17 +45,41 @@ export function WorkflowList({
   const { client } = useAuth();
   const { refreshProjects, announce } = useProjectContext();
   const [rows, setRows] = useState<WorkflowRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ApiErrorInfo | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  /**
+   * The read attempt is tagged with the question it answers — project and
+   * reload attempt — so a retry reads as loading during render; the effect
+   * needs no synchronous reset of its own.
+   */
+  const loadKey = `${projectId}\u0000${reloadToken}`;
+  const [loadState, setLoadState] = useState<{
+    key: string;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const loading = loadState?.key !== loadKey;
+  const error = loadState?.key === loadKey ? loadState.error : null;
   const [search, setSearch] = useState("");
 
   const [creating, setCreating] = useState(false);
   const [createBusy, setCreateBusy] = useState(false);
   const [createError, setCreateError] = useState<ApiErrorInfo | null>(null);
   const [options, setOptions] = useState<WorkflowStepOption[] | null>(null);
-  const [optionsLoading, setOptionsLoading] = useState(false);
-  const [optionsError, setOptionsError] = useState<ApiErrorInfo | null>(null);
+  // The create form's target read is tagged with the question it answers —
+  // project and the attempt that opened the form. Opening the form bumps
+  // the attempt (an event handler may setState freely), so every opening
+  // reads as loading during render and the effect needs no synchronous
+  // reset of its own.
+  const [optionsAttempt, setOptionsAttempt] = useState(0);
+  const optionsKey = `${projectId}\u0000${optionsAttempt}`;
+  const [optionsState, setOptionsState] = useState<{
+    key: string;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const optionsLoading = creating && optionsState?.key !== optionsKey;
+  const optionsError =
+    optionsState !== null && optionsState.key === optionsKey
+      ? optionsState.error
+      : null;
   const [projectName, setProjectName] = useState(projectId);
 
   useEffect(() => {
@@ -72,8 +96,6 @@ export function WorkflowList({
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
 
     apiFetch(() => client.projects.listProjectWorkflows({ id: projectId }))
       .then(async (ids) => {
@@ -85,44 +107,44 @@ export function WorkflowList({
           // with an explicit `workflowId` carries an id that differs from its
           // key, and a rename never moves the key.
           setRows(ids.map((id, index) => ({ id, workflow: loaded[index]! })));
-          setLoading(false);
+          setLoadState({ key: loadKey, error: null });
         }
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(readApiError(err, "Failed to load workflows"));
-        setLoading(false);
+        setLoadState({
+          key: loadKey,
+          error: readApiError(err, "Failed to load workflows"),
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [client, projectId, reloadToken]);
+  }, [client, projectId, reloadToken, loadKey]);
 
   useEffect(() => {
     if (!creating) return;
     let cancelled = false;
-    setOptionsLoading(true);
-    setOptionsError(null);
 
     apiFetch(() => client.projects.getProject({ id: projectId }))
       .then((project) => {
         if (cancelled) return;
         setOptions(buildWorkflowStepOptions(project));
-        setOptionsLoading(false);
+        setOptionsState({ key: optionsKey, error: null });
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setOptionsError(
-          readApiError(err, "Failed to load workflow step targets"),
-        );
-        setOptionsLoading(false);
+        setOptionsState({
+          key: optionsKey,
+          error: readApiError(err, "Failed to load workflow step targets"),
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [client, creating, projectId]);
+  }, [client, creating, projectId, optionsKey]);
 
   const createWorkflow = async (values: WorkflowFormValues) => {
     setCreateBusy(true);
@@ -182,6 +204,10 @@ export function WorkflowList({
             onClick={() => {
               setCreateError(null);
               setOptions(null);
+              // The attempt bump tags the next target read as a fresh
+              // question: the form reads as loading during render, and the
+              // effect's callback answers the bump it created.
+              setOptionsAttempt((attempt) => attempt + 1);
               setCreating(true);
             }}
           >
@@ -212,6 +238,8 @@ export function WorkflowList({
                 onClick={() => {
                   setCreateError(null);
                   setOptions(null);
+                  // Same fresh-question tag as the action-bar opening.
+                  setOptionsAttempt((attempt) => attempt + 1);
                   setCreating(true);
                 }}
               >

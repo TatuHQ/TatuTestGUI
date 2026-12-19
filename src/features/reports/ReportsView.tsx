@@ -36,13 +36,20 @@ function ReportLoading({ label }: { label: string }) {
 function CoverageReportSection({ projectId }: { projectId: string }) {
   const { client } = useAuth();
   const [report, setReport] = useState<CoverageReport | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ApiErrorInfo | null>(null);
+  /**
+   * The read attempt is tagged with the project it answers, so a project
+   * switch reads as loading during render — the reset the effect used to
+   * perform — and the effect needs no synchronous reset of its own.
+   */
+  const [loadState, setLoadState] = useState<{
+    key: string;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const loading = loadState?.key !== projectId;
+  const error = loadState?.key === projectId ? loadState.error : null;
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
 
     apiFetch(() =>
       client.reports.getCoverageReport(projectId ? { projectId } : {}),
@@ -50,12 +57,14 @@ function CoverageReportSection({ projectId }: { projectId: string }) {
       .then((loaded) => {
         if (cancelled) return;
         setReport(loaded);
-        setLoading(false);
+        setLoadState({ key: projectId, error: null });
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(readApiError(err, "Failed to load the coverage report"));
-        setLoading(false);
+        setLoadState({
+          key: projectId,
+          error: readApiError(err, "Failed to load the coverage report"),
+        });
       });
 
     return () => {
@@ -144,13 +153,24 @@ function SummaryReportSection({
 }) {
   const { client } = useAuth();
   const [report, setReport] = useState<SummaryReport | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ApiErrorInfo | null>(null);
+  /**
+   * The read attempt is tagged with every filter it answers — project,
+   * configuration, milestone and the two date bounds — so a filter change
+   * reads as loading during render, and the effect needs no synchronous
+   * reset of its own.
+   */
+  const loadKey = [projectId, configurationId, milestoneId, from, to].join(
+    "\u0000",
+  );
+  const [loadState, setLoadState] = useState<{
+    key: string;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const loading = loadState?.key !== loadKey;
+  const error = loadState?.key === loadKey ? loadState.error : null;
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
 
     apiFetch(() =>
       client.reports.getSummaryReport({
@@ -164,18 +184,20 @@ function SummaryReportSection({
       .then((loaded) => {
         if (cancelled) return;
         setReport(loaded);
-        setLoading(false);
+        setLoadState({ key: loadKey, error: null });
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(readApiError(err, "Failed to load the summary report"));
-        setLoading(false);
+        setLoadState({
+          key: loadKey,
+          error: readApiError(err, "Failed to load the summary report"),
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [client, projectId, configurationId, milestoneId, from, to]);
+  }, [client, projectId, configurationId, milestoneId, from, to, loadKey]);
 
   return (
     <section className="report" aria-labelledby="summary-report-heading">
@@ -246,13 +268,20 @@ function LatestResultsSection({ projectId }: { projectId: string }) {
   const { client } = useAuth();
   const { setSelection } = useProjectContext();
   const [report, setReport] = useState<LastResultsReport | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ApiErrorInfo | null>(null);
+  /**
+   * The read attempt is tagged with the project it answers, so a project
+   * switch reads as loading during render — the reset the effect used to
+   * perform — and the effect needs no synchronous reset of its own.
+   */
+  const [loadState, setLoadState] = useState<{
+    key: string;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const loading = loadState?.key !== projectId;
+  const error = loadState?.key === projectId ? loadState.error : null;
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
 
     apiFetch(() =>
       client.reports.getLastResultsReport(projectId ? { projectId } : {}),
@@ -260,12 +289,14 @@ function LatestResultsSection({ projectId }: { projectId: string }) {
       .then((loaded) => {
         if (cancelled) return;
         setReport(loaded);
-        setLoading(false);
+        setLoadState({ key: projectId, error: null });
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(readApiError(err, "Failed to load the latest results"));
-        setLoading(false);
+        setLoadState({
+          key: projectId,
+          error: readApiError(err, "Failed to load the latest results"),
+        });
       });
 
     return () => {
@@ -373,7 +404,6 @@ export function ReportsView() {
 
   useEffect(() => {
     let cancelled = false;
-    setOptionsError(null);
 
     const loadProjects = async () => {
       const ids = await apiFetch(() => client.projects.listProjects({}));
@@ -406,13 +436,11 @@ export function ReportsView() {
   // project lists it under is what a run references, so the options follow the
   // project filter: with no project chosen there is no set to offer.
   useEffect(() => {
-    if (projectId === "") {
-      setConfigurations([]);
-      return;
-    }
+    // Choosing "Every project" clears the options in the select handler, so
+    // the effect only fetches for a chosen project.
+    if (projectId === "") return;
 
     let cancelled = false;
-    setOptionsError(null);
 
     const loadConfigurations = async () => {
       const ids = await apiFetch(() =>
@@ -485,6 +513,16 @@ export function ReportsView() {
     // cannot survive the project changing.
     setConfigurationId("");
     setMilestoneId("");
+    // The option reads the effect used to start over on a project change:
+    // choosing a project clears the stale error here, exactly where the old
+    // effect cleared it before loading, and choosing "Every project" clears
+    // the options there — the old effect's early return skipped the reset,
+    // so the error survives that switch.
+    if (value === "") {
+      setConfigurations([]);
+    } else {
+      setOptionsError(null);
+    }
   };
 
   return (

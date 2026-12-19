@@ -35,17 +35,40 @@ export function MilestoneDetail({
   const fieldId = useId();
   const [milestone, setMilestone] = useState<Milestone | null>(null);
   const [progress, setProgress] = useState<MilestoneProgress | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ApiErrorInfo | null>(null);
   const [mode, setMode] = useState<Mode>("view");
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<ApiErrorInfo | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  /**
+   * The read attempt is tagged with the question it answers — milestone and
+   * reload attempt — so a retry reads as loading during render; the effect
+   * needs no synchronous reset of its own.
+   */
+  const loadKey = `${milestoneId}\u0000${reloadToken}`;
+  const [loadState, setLoadState] = useState<{
+    key: string;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const loading = loadState?.key !== loadKey;
+  const error = loadState?.key === loadKey ? loadState.error : null;
+  // The edit form's option read is tagged with the question it answers —
+  // project, edit mode and the attempt that opened the form. Opening the
+  // form bumps the attempt (an event handler may setState freely), so every
+  // opening reads as loading during render and the effect needs no
+  // synchronous reset of its own.
+  const [optionsAttempt, setOptionsAttempt] = useState(0);
   const [options, setOptions] = useState<MilestoneSelectionOptions | null>(
     null,
   );
-  const [optionsLoading, setOptionsLoading] = useState(false);
-  const [optionsError, setOptionsError] = useState<ApiErrorInfo | null>(null);
+  const optionsKey = `${projectId}\u0000${mode}\u0000${optionsAttempt}`;
+  const [optionsState, setOptionsState] = useState<{
+    key: string;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const optionsLoading =
+    mode === "edit" && !!projectId && optionsState?.key !== optionsKey;
+  const optionsError =
+    optionsState?.key === optionsKey ? optionsState.error : null;
   const [newId, setNewId] = useState("");
 
   // Progress is derived over the linked runs, so an edit re-reads just it;
@@ -65,8 +88,6 @@ export function MilestoneDetail({
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
     Promise.all([
       apiFetch(() => client.milestones.getMilestone({ id: milestoneId })),
       apiFetch(() =>
@@ -77,18 +98,20 @@ export function MilestoneDetail({
         if (cancelled) return;
         setMilestone(m);
         setProgress(p);
-        setLoading(false);
+        setLoadState({ key: loadKey, error: null });
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(readApiError(err, "Failed to load milestone"));
-        setLoading(false);
+        setLoadState({
+          key: loadKey,
+          error: readApiError(err, "Failed to load milestone"),
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [client, milestoneId, reloadToken]);
+  }, [client, milestoneId, reloadToken, loadKey]);
 
   // The suites and runs a milestone can link are only read once the edit form
   // asks for them, and only while the project it belongs to is known: with no
@@ -97,8 +120,6 @@ export function MilestoneDetail({
   useEffect(() => {
     if (mode !== "edit" || !projectId) return;
     let cancelled = false;
-    setOptionsLoading(true);
-    setOptionsError(null);
 
     const loadOptions = async () => {
       const project = await apiFetch(() =>
@@ -122,18 +143,20 @@ export function MilestoneDetail({
       .then((loaded) => {
         if (cancelled) return;
         setOptions(loaded);
-        setOptionsLoading(false);
+        setOptionsState({ key: optionsKey, error: null });
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setOptionsError(readApiError(err, "Failed to load milestone options"));
-        setOptionsLoading(false);
+        setOptionsState({
+          key: optionsKey,
+          error: readApiError(err, "Failed to load milestone options"),
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [client, mode, projectId]);
+  }, [client, mode, projectId, optionsKey]);
 
   // The linked lists name what the milestone links, not the keys it is stored
   // under: a suite is named from its project, a run from its own document.
@@ -195,12 +218,12 @@ export function MilestoneDetail({
 
   const startAction = (next: Mode) => {
     setActionError(null);
-    // The options are cleared before the form can open, so it never shows an
-    // empty set and then swaps itself out under the user's typing.
+    // Opening the form clears the options and bumps the attempt, so it never
+    // shows an empty set and then swaps itself out under the user's typing —
+    // and the fresh attempt reads as loading during render.
     if (next === "edit" && projectId) {
       setOptions(null);
-      setOptionsError(null);
-      setOptionsLoading(true);
+      setOptionsAttempt((attempt) => attempt + 1);
     }
     setMode(next);
   };

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "./AuthProvider.js";
 import { ProjectProvider, useProjectContext } from "./ProjectContext.js";
 import { ProjectExplorer } from "../features/projects/ProjectExplorer.js";
@@ -73,9 +73,14 @@ function AppShellContent() {
     NAV_ITEMS.find((item) => item.id === activeModule) ?? NAV_ITEMS[0];
 
   // A node picked in one project's tree does not describe the next project.
-  useEffect(() => {
+  // Adjusting during render resets the scope in the same pass that adopts
+  // the new project — one render short of a commit-then-effect cycle — and
+  // lands on the same final state the reset effect produced.
+  const [scopeProjectId, setScopeProjectId] = useState(selectedProjectId);
+  if (scopeProjectId !== selectedProjectId) {
+    setScopeProjectId(selectedProjectId);
     setSuiteScope(null);
-  }, [selectedProjectId]);
+  }
 
   // The two pinned tree nodes are filters the centre list applies, not
   // entities the detail pane can open, so neither carries a selection.

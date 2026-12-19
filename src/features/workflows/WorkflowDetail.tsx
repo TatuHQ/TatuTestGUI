@@ -53,41 +53,72 @@ export function WorkflowDetail({
   const { setSelection, refreshProjects, announce } = useProjectContext();
   const fieldId = useId();
   const [workflow, setWorkflow] = useState<Workflow | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ApiErrorInfo | null>(null);
   const [mode, setMode] = useState<Mode>("view");
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<ApiErrorInfo | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  /**
+   * The read attempt is tagged with the question it answers — workflow and
+   * reload attempt — so a reload reads as loading during render; the effect
+   * needs no synchronous reset of its own.
+   */
+  const loadKey = `${workflowId}\u0000${reloadToken}`;
+  const [loadState, setLoadState] = useState<{
+    key: string;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const loading = loadState?.key !== loadKey;
+  const error = loadState?.key === loadKey ? loadState.error : null;
   const [activeTab, setActiveTab] = useState<TabName>("Details");
   const [options, setOptions] = useState<WorkflowStepOption[] | null>(null);
-  const [optionsError, setOptionsError] = useState<ApiErrorInfo | null>(null);
+  /**
+   * The target read answers its project: a project switch reads the error
+   * away during render — the reset the effect used to perform — and the
+   * callback answers the project it read.
+   */
+  const [optionsState, setOptionsState] = useState<{
+    key: string;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const optionsError =
+    optionsState !== null && optionsState.key === projectId
+      ? optionsState.error
+      : null;
   const [newId, setNewId] = useState("");
+
+  // The pane answers one workflow at a time: switching it goes back to the
+  // Details tab during render — the reset the effect used to perform.
+  const tabResetKey = `${workflowId}\u0000${projectId ?? ""}`;
+  const [tabResetAnswered, setTabResetAnswered] = useState(tabResetKey);
+  if (tabResetAnswered !== tabResetKey) {
+    setTabResetAnswered(tabResetKey);
+    setActiveTab("Details");
+  }
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
 
     apiFetch(() => client.workflows.getWorkflow({ id: workflowId }))
       .then((loaded) => {
         if (!cancelled) {
           setWorkflow(loaded);
-          setLoading(false);
+          setLoadState({ key: loadKey, error: null });
         }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(readApiError(err, "Failed to load workflow"));
-          setLoading(false);
+          setLoadState({
+            key: loadKey,
+            error: readApiError(err, "Failed to load workflow"),
+          });
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [client, workflowId, reloadToken]);
+  }, [client, workflowId, reloadToken, loadKey]);
 
   // The targets a step can reference come from the project; they arrive with
   // the document, and a failure here leaves the workflow on screen with the
@@ -95,28 +126,25 @@ export function WorkflowDetail({
   useEffect(() => {
     if (!projectId) return;
     let cancelled = false;
-    setOptionsError(null);
 
     apiFetch(() => client.projects.getProject({ id: projectId }))
       .then((project) => {
-        if (!cancelled) setOptions(buildWorkflowStepOptions(project));
+        if (cancelled) return;
+        setOptions(buildWorkflowStepOptions(project));
+        setOptionsState({ key: projectId, error: null });
       })
       .catch((err: unknown) => {
-        if (!cancelled) {
-          setOptionsError(
-            readApiError(err, "Failed to load workflow step targets"),
-          );
-        }
+        if (cancelled) return;
+        setOptionsState({
+          key: projectId,
+          error: readApiError(err, "Failed to load workflow step targets"),
+        });
       });
 
     return () => {
       cancelled = true;
     };
   }, [client, projectId]);
-
-  useEffect(() => {
-    setActiveTab("Details");
-  }, [workflowId, projectId]);
 
   /** One field, one write: the API partially merges, so the untouched fields stay. */
   const saveField = async (field: WorkflowUpdateRequest) => {

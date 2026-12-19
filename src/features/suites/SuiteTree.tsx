@@ -186,8 +186,18 @@ export function SuiteTree({
   const { client } = useAuth();
   const { projectsVersion, refreshProjects, announce } = useProjectContext();
   const [project, setProject] = useState<Project | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ApiErrorInfo | null>(null);
+  /**
+   * The read attempt is tagged with the question it answers — project and
+   * the mutation count that re-reads it — so a re-read reads as loading
+   * during render; the effect needs no synchronous reset of its own.
+   */
+  const loadKey = `${projectId}\u0000${projectsVersion}`;
+  const [loadState, setLoadState] = useState<{
+    key: string;
+    error: ApiErrorInfo | null;
+  } | null>(null);
+  const loading = loadState?.key !== loadKey;
+  const error = loadState?.key === loadKey ? loadState.error : null;
   const [filter, setFilter] = useState("");
   const [expandedSuites, setExpandedSuites] = useState<Set<string>>(new Set());
   const [creating, setCreating] = useState(false);
@@ -206,47 +216,69 @@ export function SuiteTree({
   const [focusIndex, setFocusIndex] = useState(0);
   const pendingFocus = useRef<number | null>(null);
 
+  // A filter and the rows it was set against belong to the project they were
+  // chosen on, not to the next one the switcher lands on: the reset happens
+  // during render when the project changes — the same reset the effect used
+  // to perform — so the effect below never resets state synchronously.
+  const [resetProjectId, setResetProjectId] = useState(projectId);
+  if (resetProjectId !== projectId) {
+    setResetProjectId(projectId);
+    setFilter("");
+    setExpandedSuites(new Set());
+    setFocusIndex(0);
+  }
+
+  // A new filter is a new question: the view goes back to its top so the hits
+  // start in the window rather than scrolled past it (#238, as in #173). The
+  // scroll state resets during render when the question changes; the
+  // container's own position is moved by an effect that touches the DOM only.
+  const scrollKey = `${filter}\u0000${projectId}`;
+  const [scrollResetKey, setScrollResetKey] = useState(scrollKey);
+  if (scrollResetKey !== scrollKey) {
+    setScrollResetKey(scrollKey);
+    setScrollTop(0);
+  }
+
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [scrollKey]);
+
+  // The viewport height is read from the container itself: the scroll
+  // listener reports it on every scroll, and the observer reports the
+  // initial size and any resize — the effect body only subscribes. Keyed on
+  // `loading` because the container is gated behind the skeleton: the effect
+  // must (re)attach once the list actually mounts, not on first render.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setViewHeight(el.clientHeight));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [loading]);
+
   // Every suite mutation bumps `projectsVersion`, so the tree re-reads the
   // project it lists rather than holding a stale copy of its suites.
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
     apiFetch(() => client.projects.getProject({ id: projectId }))
       .then((data) => {
         if (!cancelled) {
           setProject(data);
-          setLoading(false);
+          setLoadState({ key: loadKey, error: null });
         }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(readApiError(err, "Failed to load suites"));
-          setLoading(false);
+          setLoadState({
+            key: loadKey,
+            error: readApiError(err, "Failed to load suites"),
+          });
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [client, projectId, projectsVersion]);
-
-  // A filter and the rows it was set against belong to the project they were
-  // chosen on, not to the next one the switcher lands on.
-  useEffect(() => {
-    setFilter("");
-    setExpandedSuites(new Set());
-    setFocusIndex(0);
-  }, [projectId]);
-
-  // A new filter is a new question: the view goes back to its top so the hits
-  // start in the window rather than scrolled past it (#238, as in #173).
-  useEffect(() => {
-    setScrollTop(0);
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = 0;
-      setViewHeight(scrollRef.current.clientHeight);
-    }
-  }, [filter, projectId]);
+  }, [client, projectId, projectsVersion, loadKey]);
 
   const toggleSuite = (suiteId: string) => {
     setExpandedSuites((prev) => {
