@@ -459,6 +459,30 @@ export function CaseList({
           },
         }),
       );
+      // #274: the composition body carries no steps, so a typed step list
+      // lands in ONE update right after the create — never one PUT per step.
+      // Zero steps means zero updates: the case is created bare.
+      if (values.steps.length > 0) {
+        try {
+          await apiFetch(() =>
+            client.testCases.updateTestCase({
+              id: created.id,
+              requestBody: { steps: values.steps },
+            }),
+          );
+        } catch (err: unknown) {
+          // The case exists; only its steps were lost. The dialog closes
+          // either way — resubmitting would clash with the case just created
+          // — and the announcement says what did not land.
+          setCreating(false);
+          refreshProjects();
+          announce(
+            `${created.message}; the steps were not saved (${readApiError(err, "Failed to save steps").message})`,
+          );
+          onSelectCase(created.id);
+          return;
+        }
+      }
       setCreating(false);
       refreshProjects();
       announce(created.message);

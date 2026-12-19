@@ -3,6 +3,7 @@ import type { TestStep } from "../../api/generated/index.js";
 import type { ApiErrorInfo } from "../../api/errors.js";
 import { ApiErrorNotice } from "../../app/ApiErrorNotice.js";
 import { Dialog } from "../../app/Dialog.js";
+import { normaliseStep } from "./steps.js";
 
 type Editor =
   { kind: "idle" } | { kind: "add" } | { kind: "edit"; index: number };
@@ -11,8 +12,6 @@ interface StepDraft {
   action: string;
   expectedResult: string;
 }
-
-const EMPTY_DRAFT: StepDraft = { action: "", expectedResult: "" };
 
 interface StepsEditorProps {
   /** Stored steps: the API accepts a bare string for a step with no expectation. */
@@ -31,9 +30,7 @@ interface StepsEditorProps {
   renderStepAttachments?: (step: TestStep, index: number) => ReactNode;
 }
 
-function normalise(step: string | TestStep): TestStep {
-  return typeof step === "string" ? { action: step } : step;
-}
+const EMPTY_DRAFT: StepDraft = { action: "", expectedResult: "" };
 
 function draftOf(step: TestStep): StepDraft {
   return { action: step.action, expectedResult: step.expectedResult ?? "" };
@@ -72,7 +69,7 @@ export function StepsEditor({
   const [draft, setDraft] = useState<StepDraft>(EMPTY_DRAFT);
   const [deleting, setDeleting] = useState<number | null>(null);
 
-  const current = steps.map(normalise);
+  const current = steps.map(normaliseStep);
   const editing = editor.kind !== "idle";
 
   const openAdd = () => {
