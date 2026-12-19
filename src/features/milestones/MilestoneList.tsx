@@ -32,6 +32,16 @@ interface MilestoneRow {
   progress: MilestoneProgress | null;
 }
 
+/**
+ * The row's explicit number beside the bar (#275): the pass share as a whole
+ * percent and the cases behind it, so the share never has to be read by eye.
+ * The API's `passPercentage` arrives unrounded; the compact list label rounds
+ * it, and the detail pane keeps the API's exact figure.
+ */
+function formatMilestoneProgress(progress: MilestoneProgress): string {
+  return `${Math.round(progress.passPercentage ?? 0)}% (${progress.passed ?? 0}/${progress.totalCases ?? 0})`;
+}
+
 interface MilestoneListProps {
   projectId: string;
   selectedMilestoneId: string | null;
@@ -286,7 +296,16 @@ export function MilestoneList({
                   {row.milestone.status ?? "—"}
                 </td>
                 <td className="case-table__td">
-                  {row.progress ? <ProgressBar progress={row.progress} /> : "—"}
+                  {row.progress ? (
+                    <div className="milestone-progress">
+                      <ProgressBar progress={row.progress} />
+                      <span className="milestone-progress__text">
+                        {formatMilestoneProgress(row.progress)}
+                      </span>
+                    </div>
+                  ) : (
+                    "—"
+                  )}
                 </td>
               </tr>
             ))}

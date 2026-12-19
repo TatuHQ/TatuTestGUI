@@ -1996,6 +1996,22 @@ textarea {
 }
 
 /* Milestones, configurations and reports */
+
+/* The milestone list's progress cell (#275): the bar paired with its
+   explicit number, so the share never has to be read by eye. */
+.milestone-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.milestone-progress__text {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
 .progress-bar-wrap {
   display: flex;
   flex-direction: column;
