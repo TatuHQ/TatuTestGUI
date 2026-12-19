@@ -1,6 +1,20 @@
 import { act, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { App } from "./App.js";
+
+/**
+ * The app's routes live at the App level now (/design sits above the auth
+ * gate), so every render needs router context. The journeys themselves are
+ * covered by the e2e specs; these tests pin the unauthenticated behaviour.
+ */
+function renderApp(initialEntries?: string[]) {
+  return render(
+    <MemoryRouter initialEntries={initialEntries}>
+      <App />
+    </MemoryRouter>,
+  );
+}
 
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -9,7 +23,7 @@ beforeEach(() => {
 
 describe("App", () => {
   it("renders the login screen when not authenticated", () => {
-    render(<App />);
+    renderApp();
     expect(
       screen.getByRole("heading", { name: "TatuTest" }),
     ).toBeInTheDocument();
@@ -18,7 +32,7 @@ describe("App", () => {
   });
 
   it("login form has a submit button", () => {
-    render(<App />);
+    renderApp();
     expect(
       screen.getByRole("button", { name: /sign in/i }),
     ).toBeInTheDocument();
@@ -26,7 +40,7 @@ describe("App", () => {
 
   it("login screen is accessible", async () => {
     const { default: axe } = await import("axe-core");
-    const { container } = render(<App />);
+    const { container } = renderApp();
     const results = await axe.run(container, {
       rules: { "color-contrast": { enabled: false } },
     });
@@ -34,7 +48,7 @@ describe("App", () => {
   });
 
   it("mounts exactly one connection notice, announced when going offline", () => {
-    render(<App />);
+    renderApp();
 
     // One live region for the whole app, present on the login screen too.
     const regions = screen.getAllByRole("status");
@@ -46,5 +60,17 @@ describe("App", () => {
       window.dispatchEvent(new Event("offline"));
     });
     expect(screen.getByRole("status").textContent).toContain("offline");
+  });
+
+  it("renders the design reference at /design without a session (#232)", () => {
+    renderApp(["/design"]);
+    expect(
+      screen.getByRole("heading", { name: "Design system" }),
+    ).toBeInTheDocument();
+    // No sign-in: the auth gate is below the route, not around it.
+    expect(screen.queryByLabelText("Username")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "TatuTest" }),
+    ).not.toBeInTheDocument();
   });
 });
