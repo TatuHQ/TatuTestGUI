@@ -145,6 +145,32 @@ function buildVisibleRows(
 }
 
 /**
+ * The windowed slice of the flat visible list (#238): rows `start..end-1`
+ * reach the DOM once virtualised. An edge that falls inside an expanded
+ * suite's cases snaps back to that suite's header so its group still renders.
+ * Shared by the render pass and the scroll handler (#279) so both agree on
+ * which rows the DOM carries.
+ */
+function windowBounds(
+  scrollTop: number,
+  viewHeight: number,
+  visible: TreeRow[],
+  virtual: boolean,
+): { start: number; end: number } {
+  if (!virtual) return { start: 0, end: visible.length };
+  let start = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN);
+  const topRow = start > 0 ? visible[start] : undefined;
+  if (topRow?.kind === "case") {
+    start = topRow.suiteStart;
+  }
+  const end = Math.min(
+    visible.length,
+    Math.ceil((scrollTop + viewHeight) / ROW_HEIGHT) + OVERSCAN,
+  );
+  return { start, end };
+}
+
+/**
  * The active project's suites as a tree, with the two virtual nodes the case
  * list filters on ("All test cases" and "Directly in project") pinned to the
  * top. The suite document has no parent field, so the tree is one level deep:
@@ -285,21 +311,12 @@ export function SuiteTree({
   // The flat visible list the window slices (#238).
   const visible = buildVisibleRows(filteredSuites, expandedSuites);
   const virtual = visible.length > VIRTUALIZE_AT;
-  let windowStart = virtual
-    ? Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN)
-    : 0;
-  // An edge that falls inside an expanded suite's cases must not strand them:
-  // snap the top edge back to that suite's header so its group still renders.
-  const topRow = virtual && windowStart > 0 ? visible[windowStart] : undefined;
-  if (topRow?.kind === "case") {
-    windowStart = topRow.suiteStart;
-  }
-  const windowEnd = virtual
-    ? Math.min(
-        visible.length,
-        Math.ceil((scrollTop + viewHeight) / ROW_HEIGHT) + OVERSCAN,
-      )
-    : visible.length;
+  const { start: windowStart, end: windowEnd } = windowBounds(
+    scrollTop,
+    viewHeight,
+    visible,
+    virtual,
+  );
   const padTop = virtual ? windowStart * ROW_HEIGHT : 0;
   const padBottom = virtual
     ? Math.max(0, (visible.length - windowEnd) * ROW_HEIGHT)
@@ -308,8 +325,28 @@ export function SuiteTree({
   const onScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
-    setScrollTop(el.scrollTop);
+    const nextTop = el.scrollTop;
+    setScrollTop(nextTop);
     setViewHeight(el.clientHeight);
+    // #279: in windowed mode the focused row carries the roving tabindex;
+    // mouse-scrolling it out of the window unmounts it and focus falls to
+    // <body>, so the arrow keys die. When the tree holds focus and the
+    // focused row is elided, reassign focus and the roving tabindex to the
+    // nearest row the new window still renders. Keyboard scroll (focusRow)
+    // keeps its target inside the window, and focus elsewhere in the page is
+    // left alone.
+    if (!virtual) return;
+    if (!el.contains(document.activeElement)) return;
+    const { start, end } = windowBounds(
+      nextTop,
+      el.clientHeight,
+      visible,
+      virtual,
+    );
+    if (focusIndex >= start && focusIndex < end) return;
+    const nearest = focusIndex < start ? start : end - 1;
+    pendingFocus.current = nearest;
+    setFocusIndex(nearest);
   };
 
   // Arrow-key focus (windowed mode): scroll the row into the window first
