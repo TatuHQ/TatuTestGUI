@@ -1,5 +1,11 @@
 import { MantineProvider } from "@mantine/core";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TestCase } from "../../api/generated/index.js";
 import { AuthProvider } from "../../app/AuthProvider.js";
@@ -17,12 +23,15 @@ import { CaseList } from "./CaseList.js";
 const TOTAL = 5000;
 
 function bigProject(): Record<string, unknown> {
+  // #272: every five-hundredth case wears the `release` tag so tag search
+  // and the facet can be exercised against a full-scale list.
   const cases: TestCase[] = Array.from({ length: TOTAL }, (_, i) => ({
     testCaseId: `TC-BULK-${String(i).padStart(5, "0")}`,
     title: `Bulk case ${i}`,
     expectedResult: "Nothing",
     version: 1,
     lastModified: "2026-09-17T10:00:00Z",
+    ...(i % 500 === 0 ? { tags: ["release"] } : {}),
   }));
   return {
     projectId: "bulk",
@@ -95,5 +104,42 @@ describe("CaseList at scale", () => {
     const filtered = performance.now() - startedFilter;
     expect(filtered).toBeLessThan(2000);
     expect(mounted).toBeLessThan(10_000);
+
+    // #272: the count answers for the FULL filtered set — eleven cases match
+    // across five thousand, whatever the window renders — so the result is
+    // provably complete rather than silently truncated.
+    expect(screen.getByText("11 of 5000 cases")).toBeInTheDocument();
+  });
+
+  it("filters by tag at scale, counts the full match and offers the facet (#272)", async () => {
+    mockApi(({ url, method }) => {
+      if (url === "/api/projects/bulk" && method === "GET") {
+        return jsonResponse(200, bigProject());
+      }
+      if (
+        url === "/api/reports/last-results?projectId=bulk" &&
+        method === "GET"
+      ) {
+        return jsonResponse(200, { projectId: "bulk", cases: [] });
+      }
+      throw new Error(`Unexpected request: ${method} ${url}`);
+    });
+
+    renderList();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("region", { name: "Test cases, scrollable" }),
+      ).toBeInTheDocument(),
+    );
+
+    // Ten of the five thousand cases wear the tag; the facet offers it.
+    const facet = screen.getByRole("group", { name: "Filter cases by tag" });
+    fireEvent.click(within(facet).getByRole("button", { name: "release" }));
+
+    expect(screen.getByLabelText("Search cases")).toHaveValue("release");
+    expect(screen.getByText("10 of 5000 cases")).toBeInTheDocument();
+    // Ten model rows in the DOM (header included) — bounded, and every one
+    // of the ten matches is present, not just the first window.
+    expect(screen.getAllByRole("row")).toHaveLength(11);
   });
 });

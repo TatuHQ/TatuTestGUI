@@ -222,12 +222,34 @@ export function CaseList({
     return row ? row.parentPath : null;
   }, [rows, suiteFilter]);
 
+  // #272: the tag facet — every tag the scoped cases actually carry, most
+  // used first, capped so the strip stays a toolbar rather than a wall. It
+  // answers "which tags exist here?" and clicking a chip drives the same
+  // search predicate as typing the tag.
+  const tagFacet = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const row of scoped) {
+      for (const tag of row.testCase.tags ?? []) {
+        counts.set(tag, (counts.get(tag) ?? 0) + 1);
+      }
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 10);
+  }, [scoped]);
+
+  // #272 (F-01): the search answers ID, title AND tags — the same substring
+  // predicate WorkflowList uses for its tag column — so typing "auth" finds
+  // the cases tagged `auth` instead of dead-ending on ID naming.
   const needle = filter.trim().toLowerCase();
   const visible = needle
     ? scoped.filter(
         (row) =>
           row.testCase.testCaseId.toLowerCase().includes(needle) ||
-          row.testCase.title.toLowerCase().includes(needle),
+          row.testCase.title.toLowerCase().includes(needle) ||
+          (row.testCase.tags ?? []).some((tag) =>
+            tag.toLowerCase().includes(needle),
+          ),
       )
     : scoped;
 
@@ -426,7 +448,7 @@ export function CaseList({
   };
 
   if (loading) {
-    return <LoadingSkeleton rows={8} columns={5} />;
+    return <LoadingSkeleton rows={8} columns={6} />;
   }
 
   if (error) {
@@ -489,13 +511,45 @@ export function CaseList({
           <input
             type="search"
             className="case-list__search"
-            placeholder="Search cases…"
+            placeholder="Search cases or tags…"
             aria-label="Search cases"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
           />
+          {/* #272: the count speaks for the FULL filtered set — the model,
+              not the rendered window — so a tag search can be trusted as
+              complete (F-01: "how do I know there isn't one hiding?"). */}
+          <span className="case-list__count">
+            {needle.length > 0
+              ? `${visible.length} of ${scoped.length} cases`
+              : `${scoped.length} ${scoped.length === 1 ? "case" : "cases"}`}
+          </span>
         </div>
       </div>
+
+      {tagFacet.length > 0 && (
+        <div
+          className="case-list__tag-facet"
+          role="group"
+          aria-label="Filter cases by tag"
+        >
+          {tagFacet.map(([tag, count]) => (
+            <button
+              key={tag}
+              className={`tag case-list__tag-chip ${
+                needle === tag.toLowerCase()
+                  ? "case-list__tag-chip--active"
+                  : ""
+              }`}
+              aria-pressed={needle === tag.toLowerCase()}
+              title={`${count} ${count === 1 ? "case" : "cases"} tagged ${tag}`}
+              onClick={() => setFilter(tag)}
+            >
+              {tag}
+            </button>
+          ))}
+        </div>
+      )}
 
       {checked.size > 0 && (
         <div
@@ -636,6 +690,7 @@ export function CaseList({
                 </th>
                 <th className="case-table__th">ID</th>
                 <th className="case-table__th">Title</th>
+                <th className="case-table__th">Tags</th>
                 <th className="case-table__th">Last Results</th>
                 <th className="case-table__th">Updated</th>
               </tr>
@@ -707,6 +762,46 @@ export function CaseList({
                           </span>
                         )}
                       </span>
+                    </td>
+                    {/* #272: the tags ride on the row so a tag search match
+                        can be confirmed without opening the case. Three
+                        chips keep the fixed windowed row height intact; the
+                        overflow chip carries the rest in its tooltip. */}
+                    <td className="case-table__td case-table__td--tags">
+                      {(() => {
+                        const tags = testCase.tags ?? [];
+                        if (tags.length === 0) {
+                          return (
+                            <span className="case-table__uncovered">—</span>
+                          );
+                        }
+                        const shown = tags.slice(0, 3);
+                        const hidden = tags.length - shown.length;
+                        return (
+                          <span
+                            className="case-table__tags"
+                            title={
+                              hidden > 0
+                                ? `Tags: ${tags.join(", ")}`
+                                : undefined
+                            }
+                          >
+                            {shown.map((tag, index) => (
+                              <span key={`${tag}-${index}`} className="tag">
+                                {tag}
+                              </span>
+                            ))}
+                            {hidden > 0 && (
+                              <span
+                                className="tag"
+                                title={`Also tagged: ${tags.slice(3).join(", ")}`}
+                              >
+                                +{hidden}
+                              </span>
+                            )}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="case-table__td">
                       {lastResults ? (
