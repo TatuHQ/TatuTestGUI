@@ -2046,6 +2046,149 @@ textarea {
   color: var(--color-text);
 }
 
+/* ------------------------------------------------------------------ */
+/* Design system reference page (#232)                                */
+/* ------------------------------------------------------------------ */
+
+/* Every value below is a token reference — the page documents the token
+   layer, so it paints only from it. The swatch backgrounds come from values
+   parsed out of this file at runtime (DesignSystem.tsx), never literals. */
+
+.design-page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-6);
+}
+
+.design-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+}
+
+.design-title {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+}
+
+.design-subtitle {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  max-width: 60ch;
+}
+
+.design-section {
+  margin-bottom: var(--space-8);
+}
+
+.design-section__title {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+  margin-bottom: var(--space-1);
+}
+
+.design-section__note {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  max-width: 75ch;
+  margin-bottom: var(--space-4);
+}
+
+/* Light and dark panels side by side; one column on narrow screens. */
+.design-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .design-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+.design-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-rest);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.design-card__label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-3);
+}
+
+.design-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.design-table th {
+  text-align: left;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.design-table td {
+  text-align: left;
+  vertical-align: middle;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border-light);
+  color: var(--color-text);
+}
+
+.design-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  margin-right: var(--space-2);
+  vertical-align: -2px;
+}
+
+/* The verdict badges paint on the deepened semantic pairings the contrast
+   table already certifies (text token on its *-light tint). */
+.design-badge {
+  display: inline-block;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.design-badge--pass {
+  color: var(--color-text-success);
+  background: var(--color-success-light);
+}
+
+.design-badge--fail {
+  color: var(--color-text-danger);
+  background: var(--color-danger-light);
+}
+
+.design-component-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
 /* Explorer disclosure */
 .tree-node-row {
   display: flex;

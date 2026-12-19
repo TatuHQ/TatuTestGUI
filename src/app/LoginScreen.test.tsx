@@ -58,6 +58,7 @@ describe("LoginScreen with the debug flag enabled", () => {
   let rtl: typeof import("@testing-library/react");
   let createElement: typeof import("react").createElement;
   let App: typeof import("../App.js").App;
+  let MemoryRouter: typeof import("react-router").MemoryRouter;
 
   beforeAll(async () => {
     vi.stubEnv("VITE_DEBUG_LOGIN", "true");
@@ -68,6 +69,7 @@ describe("LoginScreen with the debug flag enabled", () => {
     rtl = await import("@testing-library/react");
     createElement = (await import("react")).createElement;
     ({ App } = await import("../App.js"));
+    ({ MemoryRouter } = await import("react-router"));
   });
 
   afterAll(() => {
@@ -77,7 +79,9 @@ describe("LoginScreen with the debug flag enabled", () => {
 
   it("pre-fills the form and lists both seeded accounts", () => {
     resetTestApi();
-    rtl.render(createElement(App));
+    // The app's routes live at the App level, so rendering it needs router
+    // context — the unauthenticated path still lands on the login screen.
+    rtl.render(createElement(MemoryRouter, null, createElement(App)));
 
     expect(rtl.screen.getByLabelText("Username")).toHaveValue("admin");
     expect(rtl.screen.getByLabelText("Password")).toHaveValue(
