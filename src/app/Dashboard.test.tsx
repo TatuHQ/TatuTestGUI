@@ -36,6 +36,16 @@ const SESSION = {
 
 const ACCOUNT = { id: "u1", username: "admin", systemAdmin: true, roles: {} };
 
+const DIAGNOSTICS = {
+  storage: "filesystem",
+  ready: true,
+  exists: true,
+  writable: true,
+  lockable: true,
+  lockHeld: false,
+  lastWriteUnix: 1700000000,
+};
+
 function renderDashboard(onNavigate: (id: string) => void) {
   return render(
     <MantineProvider>
@@ -79,6 +89,9 @@ function setupApi() {
       request.method === "GET"
     ) {
       return jsonResponse(200, PAYMENTS);
+    }
+    if (request.url === "/api/diagnostics" && request.method === "GET") {
+      return jsonResponse(200, DIAGNOSTICS);
     }
     throw new Error(`Unexpected request: ${request.method} ${request.url}`);
   });
@@ -147,5 +160,14 @@ describe("Dashboard", () => {
     );
     expect(request).toBeDefined();
     expect(bearerToken(request!)).toBeTruthy();
+  });
+
+  test("shows the storage diagnostics panel for a system administrator", async () => {
+    setupApi();
+    const onNavigate = vi.fn();
+    renderDashboard(onNavigate);
+    await screen.findByText("Storage diagnostics");
+    // The probe answers through the generated client's service route.
+    await screen.findByText("filesystem");
   });
 });

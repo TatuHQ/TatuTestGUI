@@ -44,6 +44,18 @@ Every list and panel renders the same three non-content states from
 `prefers-reduced-motion`), `EmptyState` with its create action where one fits,
 and `ErrorState` carrying the API's error code with a retry.
 
+### Storage diagnostics (system administrators)
+
+System administrators find a read-only **Storage diagnostics** panel at the
+bottom of the Dashboard (`src/app/StorageDiagnosticsPanel.tsx`, mounted in
+`src/app/Dashboard.tsx`). It renders the `GET /diagnostics` probe
+(`StorageDiagnostics`) field by field — `storage`, `ready`, `exists`,
+`writable`, `lockable` and `lockHeld` as Yes/No, and `lastWriteUnix` as epoch
+seconds, or "unknown" when the API reports `null` — with loading and error
+states from `StateViews` and no threshold or health judgement of its own. The
+panel is hidden entirely for accounts that are not system administrators, and
+the probe is not even requested for them.
+
 Where the API addresses an entity by its listing key rather than a document id
 — runs, milestones and configurations — every control that selects or labels
 one shows the key, because a rename never moves it.
