@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { useEffect } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../../app/AuthProvider.js";
 import {
   ProjectProvider,
@@ -89,7 +89,30 @@ async function openDetail() {
   return view;
 }
 
+let objectUrlCount = 0;
+/** The object URL an export hands the browser; jsdom navigates nowhere. */
+const createObjectURL = vi.fn(
+  (_blob: Blob) => `blob:suite-export-${++objectUrlCount}`,
+);
+const revokeObjectURL = vi.fn((_url: string) => {});
+/** The anchors the export path clicked; jsdom has nowhere to navigate to. */
+const anchorClicks: Array<{ href: string; download: string }> = [];
+
+beforeEach(() => {
+  objectUrlCount = 0;
+  createObjectURL.mockClear();
+  revokeObjectURL.mockClear();
+  anchorClicks.length = 0;
+  Object.assign(URL, { createObjectURL, revokeObjectURL });
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    anchorClicks.push({ href: this.href, download: this.download });
+  });
+});
+
 afterEach(() => {
+  vi.restoreAllMocks();
   resetTestApi();
 });
 
@@ -471,6 +494,92 @@ describe("SuiteDetail", () => {
     expect(
       screen.getByRole("dialog", { name: "Duplicate suite" }),
     ).toBeInTheDocument();
+  });
+
+  it("exports the suite document under the suite's own name (#273)", async () => {
+    const requests = mockApi(suiteReader());
+
+    await openDetail();
+    fireEvent.click(screen.getByRole("button", { name: "Export" }));
+
+    expect(anchorClicks).toEqual([
+      {
+        href: createObjectURL.mock.results[0]?.value,
+        download: "suite-login-suite.json",
+      },
+    ]);
+    // The file describes the suite — its document and the ordered cases it
+    // holds — not a case dump, and it is named after the suite, not the
+    // project.
+    const [blob] = createObjectURL.mock.calls[0] ?? [];
+    if (!blob || typeof blob.text !== "function") {
+      throw new Error("the export handed createObjectURL something else");
+    }
+    expect(await blob.text()).toBe(
+      JSON.stringify(
+        {
+          suiteId: "suite-login",
+          name: "Login",
+          description: "Sign-in flow",
+          tags: ["web", "smoke"],
+          testCases: [{ testCaseId: "case-signin", title: "Signs in" }],
+        },
+        null,
+        2,
+      ),
+    );
+    // The export is client-side: the document already in hand is what leaves.
+    expect(requests.filter((request) => request.method !== "GET")).toHaveLength(
+      0,
+    );
+
+    expect(screen.getByTestId("announcement")).toHaveTextContent(
+      "Exported suite “Login” (1 case) as suite-login-suite.json",
+    );
+  });
+
+  it("exports a suite with no cases as an empty ordered list (#273)", async () => {
+    mockApi(({ url, method }) => {
+      if (url === "/api/test_suites/suite-empty" && method === "GET") {
+        return jsonResponse(200, { suiteId: "suite-empty", name: "Empty" });
+      }
+      throw new Error(`Unexpected request: ${method} ${url}`);
+    });
+
+    render(
+      <MantineProvider>
+        <AuthProvider>
+          <ProjectProvider>
+            <Harness suiteId="suite-empty" />
+          </ProjectProvider>
+        </AuthProvider>
+      </MantineProvider>,
+    );
+    await screen.findByRole("heading", { name: "Empty" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Export" }));
+
+    expect(anchorClicks[0]?.download).toBe("suite-empty-suite.json");
+    const [blob] = createObjectURL.mock.calls[0] ?? [];
+    if (!blob || typeof blob.text !== "function") {
+      throw new Error("the export handed createObjectURL something else");
+    }
+    // No description or tags travel when the document carries none; the case
+    // list is present but empty, keeping the suite's shape honest.
+    expect(await blob.text()).toBe(
+      JSON.stringify(
+        {
+          suiteId: "suite-empty",
+          name: "Empty",
+          testCases: [],
+        },
+        null,
+        2,
+      ),
+    );
+    expect(screen.getByTestId("announcement")).toHaveTextContent(
+      "Exported suite “Empty” (0 cases) as suite-empty-suite.json",
+    );
   });
 
   it("has no accessibility violations with the delete dialog open", async () => {

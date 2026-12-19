@@ -182,6 +182,45 @@ export function SuiteDetail({
     }
   };
 
+  /**
+   * #273 (F-02): the suite export describes the SUITE — its document plus the
+   * ordered list of the cases it holds, by identifier — and is named after
+   * the suite, never the project. It is a different thing from the case-row
+   * export in CaseList, which stays a dump of case documents.
+   */
+  const exportSuite = () => {
+    if (!suite) return;
+    const cases = suite.testCases ?? [];
+    const fileName = `${suite.suiteId}-suite.json`;
+    const payload = {
+      suiteId: suite.suiteId,
+      name: suite.name,
+      ...(suite.description !== undefined
+        ? { description: suite.description }
+        : {}),
+      ...(suite.tags !== undefined ? { tags: suite.tags } : {}),
+      testCases: cases.map((testCase) => ({
+        testCaseId: testCase.testCaseId,
+        title: testCase.title,
+      })),
+    };
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(payload, null, 2)], {
+        type: "application/json",
+      }),
+    );
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = fileName;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    announce(
+      `Exported suite “${suite.name}” (${cases.length} ${
+        cases.length === 1 ? "case" : "cases"
+      }) as ${fileName}`,
+    );
+  };
+
   if (loading) {
     return <LoadingSkeleton rows={4} columns={1} />;
   }
@@ -209,6 +248,9 @@ export function SuiteDetail({
           onClick={() => startAction("duplicate")}
         >
           Duplicate
+        </Button>
+        <Button size="xs" variant="subtle" onClick={exportSuite}>
+          Export
         </Button>
         <Button
           size="xs"
