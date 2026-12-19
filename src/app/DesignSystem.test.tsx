@@ -1,3 +1,4 @@
+import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -13,6 +14,20 @@ import { contrastRatio } from "./contrast.js";
  */
 
 const css = readFileSync("src/styles.css", "utf8");
+
+/**
+ * The page mounts under `MantineProvider` in the app (`main.tsx`), and its
+ * `ThemeToggle` reads Mantine's colour scheme from that provider (#270) — so the
+ * test tree has to carry one too. The provider renders no DOM of its own, so
+ * nothing below changes but the wrapper.
+ */
+function renderPage() {
+  return render(
+    <MantineProvider>
+      <DesignSystem />
+    </MantineProvider>,
+  );
+}
 
 function parseBlock(block: string): Map<string, string> {
   const tokens = new Map<string, string>();
@@ -41,7 +56,7 @@ beforeEach(() => {
 
 describe("DesignSystem reference page (#232)", () => {
   it("renders the token layer in both themes", () => {
-    render(<DesignSystem />);
+    renderPage();
     expect(
       screen.getByRole("heading", { name: "Design system" }),
     ).toBeInTheDocument();
@@ -57,7 +72,7 @@ describe("DesignSystem reference page (#232)", () => {
   });
 
   it("displays ratios computed with the styles.test.ts math", () => {
-    render(<DesignSystem />);
+    renderPage();
     // --color-text on --color-bg, the first enforced pairing: light and dark
     // differ, so both expected numbers must be on the page.
     const lightRatio = contrastRatio(
@@ -78,7 +93,7 @@ describe("DesignSystem reference page (#232)", () => {
   });
 
   it("marks every displayed pairing as passing AA", () => {
-    const { container } = render(<DesignSystem />);
+    const { container } = renderPage();
     const expectedRows =
       contrastRows("light").length + contrastRows("dark").length;
     // 3 text × 9 surfaces + semantic pairs, per theme — 73 rows in total.
@@ -91,7 +106,7 @@ describe("DesignSystem reference page (#232)", () => {
 
   it("is accessible in both themes", async () => {
     const { default: axe } = await import("axe-core");
-    const { container } = render(<DesignSystem />);
+    const { container } = renderPage();
     const light = await axe.run(container, {
       rules: { "color-contrast": { enabled: false } },
     });
@@ -110,7 +125,7 @@ describe("DesignSystem reference page (#232)", () => {
   });
 
   it("opens and closes the shared dialog", () => {
-    render(<DesignSystem />);
+    renderPage();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Open dialog" }));
@@ -125,14 +140,14 @@ describe("DesignSystem reference page (#232)", () => {
   });
 
   it("closes the open dialog on Escape", () => {
-    render(<DesignSystem />);
+    renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Open dialog" }));
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("hands dropped files to its demo handler", () => {
-    render(<DesignSystem />);
+    renderPage();
     const zone = screen
       .getByText(/JSON or JUnit XML/)
       .closest(".file-dropzone")!;
