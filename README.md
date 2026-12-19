@@ -69,6 +69,11 @@ are still preferred where cheap, but builds are not blocked on WCAG conformance.
 The Playwright harness (`scripts/e2e-static.mjs`, `scripts/e2e-api.mjs`, `e2e/fixtures.json`) is
 retained for functional end-to-end tests (see #243); its accessibility specs were removed.
 
+Quality evidence, recorded rather than gated: the dark-token contrast review is
+[docs/accessibility/dark-contrast-review.md](docs/accessibility/dark-contrast-review.md), and the
+per-release assistive-technology checklist is
+[docs/accessibility/release-evidence-pack.md](docs/accessibility/release-evidence-pack.md).
+
 ## Performance budgets
 
 A CI gate (`.forgejo/workflows/perf.yml`, script `scripts/perf-budget.mjs`) fails the run when the
