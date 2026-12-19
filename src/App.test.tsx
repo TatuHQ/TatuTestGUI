@@ -1,18 +1,25 @@
+import { MantineProvider } from "@mantine/core";
 import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { colorSchemeManager } from "./app/colorScheme.js";
 import { App } from "./App.js";
 
 /**
  * The app's routes live at the App level now (/design sits above the auth
- * gate), so every render needs router context. The journeys themselves are
- * covered by the e2e specs; these tests pin the unauthenticated behaviour.
+ * gate), so every render needs router context — and `main.tsx` mounts
+ * `MantineProvider` above the app, whose colour scheme the `/design` page's
+ * ThemeToggle reads (#270), so the test tree carries the same wrapper. The
+ * journeys themselves are covered by the e2e specs; these tests pin the
+ * unauthenticated behaviour.
  */
 function renderApp(initialEntries?: string[]) {
   return render(
-    <MemoryRouter initialEntries={initialEntries}>
-      <App />
-    </MemoryRouter>,
+    <MantineProvider colorSchemeManager={colorSchemeManager}>
+      <MemoryRouter initialEntries={initialEntries}>
+        <App />
+      </MemoryRouter>
+    </MantineProvider>,
   );
 }
 

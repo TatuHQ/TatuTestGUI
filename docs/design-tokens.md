@@ -128,14 +128,24 @@ pass/fail verdict against the 4.5:1 ordinary-text bar, reading the token values 
 
 The dark **token layer and its contrast tables are shipped and tested** (#197): the block is in
 `src/styles.css`, both themes' pairings are asserted by `src/styles.test.ts`, and the browser axe
-run covers both. The **toggle is not yet mounted in the active application shell** (`ShellV3`) —
-wiring it into the shell is tracked as **#270**. Today dark is exercised through:
+run covers both. **Dark is reachable from the active application shell** (#270): `ShellV3` mounts
+`ThemeToggle` in its header, beside the account controls.
 
-- the `/design` route, which carries its own `ThemeToggle` for review purposes;
-- the visual-regression harness, which sets `data-theme` (and Mantine's colour-scheme key) through
-  the mechanisms the app itself uses (`e2e/visual.spec.ts`).
+Dark is two layers, and the toggle moves both from one click (#246):
 
-Do not document dark as reachable from the shell until #270 lands.
+- `data-theme="dark"` on `<html>` selects the custom token block, persisted under `tatu-theme`;
+- `data-mantine-color-scheme="dark"` on `<html>` selects Mantine's own palette, owned by
+  `useMantineColorScheme()` and persisted under `mantine-color-scheme-value` through
+  `localStorageColorSchemeManager`.
+
+`main.tsx` hands `MantineProvider` the shared manager from `src/app/colorScheme.ts`, so a persisted
+choice survives the reload; with nothing stored the provider falls back to light, and the toggle
+resolves the OS `prefers-color-scheme` preference and writes it through the same manager, so the two
+attributes can never disagree. `src/app/ThemeToggle.test.tsx` asserts both attributes, both keys and
+the OS default; `src/app/ShellV3.test.tsx` asserts the toggle is mounted in the shell and drives it.
+
+The visual-regression harness still seeds `data-theme` and Mantine's colour-scheme key directly
+(`e2e/visual.spec.ts`) to keep captures deterministic — it does not depend on the shell's toggle.
 
 ## Screenshots
 

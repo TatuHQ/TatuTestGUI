@@ -35,6 +35,7 @@ import { ConfigurationListPanel } from "../features/configurations/Configuration
 import { ConfigurationDetail } from "../features/configurations/ConfigurationDetail.js";
 import { ReportsView } from "../features/reports/ReportsView.js";
 import { GlobalSearch } from "./GlobalSearch.js";
+import { ThemeToggle } from "./ThemeToggle.js";
 import { Dashboard } from "./Dashboard.js";
 import {
   ChartIcon,
@@ -394,6 +395,10 @@ function ShellV3Content() {
               });
             }}
           />
+          {/* The theme toggle sits with the account controls, ahead of the
+              avatar: it is the one header control that changes the whole page
+              rather than the selection, so it stays last and subtle (#270). */}
+          <ThemeToggle />
           <Avatar size="sm" radius="xl" color="blue">
             {username?.slice(0, 1).toUpperCase() ?? "U"}
           </Avatar>
