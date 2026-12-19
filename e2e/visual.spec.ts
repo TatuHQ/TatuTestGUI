@@ -1,8 +1,8 @@
 /**
  * The visual-regression lane (#246).
  *
- * Every module, its tabs and its dialogs, in both themes — 18 states per
- * theme, 36 baselines in `test-baselines/`. The lane is read-only: dialogs
+ * Every module, its tabs and its dialogs, in both themes — 27 states per
+ * theme, 54 baselines in `test-baselines/`. The lane is read-only: dialogs
  * are opened but never submitted, so parallel workers cannot interfere, and
  * each test re-clones the two mutable fixture stores the journeys mutate
  * before reading them.
@@ -10,13 +10,18 @@
  * The determinism stack, bottom to top:
  * - `playwright.config.ts` pins the visual context: locale en-US, timezone
  *   UTC, colour scheme light, reduced motion. A baseline means the same
- *   pixels on every machine.
- * - The theme is keyed off `data-theme` on <html>, which styles.css's dark
- *   tokens read. ShellV3 mounts no theme toggle today, so the harness
- *   writes the same attribute ThemeToggle writes — before first paint, so
- *   there is no flash and no transition to race. (When the toggle lands in
- *   the shell, swapping this for the real click is a one-line change:
- *   helpers' setTheme already drives it condition-based.)
+ *   pixels on every machine. (The app reads no `prefers-color-scheme` media
+ *   query — its dark tokens key off `data-theme` — so the pin only keeps
+ *   any media-query consumer deterministic.)
+ * - Dark is real, through the two mechanisms the app itself uses:
+ *   Mantine's palette keys off `data-mantine-color-scheme`, which its
+ *   provider FORCES on mount from localStorage (`mantine-color-scheme-value`)
+ *   — the key a toggle writes — so the harness seeds that key before mount;
+ *   setting the attribute directly would not survive the provider's mount
+ *   effect. The app's own dark tokens key off `data-theme` on <html>, which
+ *   cannot be set at document_start (documentElement is null there), so the
+ *   spec sets it once the shell has mounted — motion is off and the clock
+ *   is frozen, so nothing races.
  * - The clock is frozen here (2026-01-02T03:04:05Z) via addInitScript, so
  *   any "now" default or relative time renders the same string everywhere.
  * - Transitions and animations are disabled by an injected stylesheet, so
@@ -83,18 +88,30 @@ async function shot(page: Page, name: string): Promise<void> {
 }
 
 /**
- * Sign in, freeze the clock, kill motion — the deterministic start. The
- * dark theme is the attribute ThemeToggle would write, set before first
- * paint: light needs no attribute (the tokens' default), dark does.
+ * Sign in, freeze the clock, kill motion — the deterministic start.
+ *
+ * Dark is made real through the two mechanisms the app itself uses:
+ * - Mantine reads its persisted scheme from localStorage before mount
+ *   (localStorageColorSchemeManager), so seeding the key a toggle writes
+ *   makes the provider mount dark. Setting the attribute directly does
+ *   not survive: the provider overwrites it on mount.
+ * - The app's own tokens key off data-theme on <html>. documentElement is
+ *   null at document_start, so the attribute is set once the shell has
+ *   mounted — before any shot, with motion disabled, so nothing races.
  */
 async function openApp(page: Page, theme: "light" | "dark"): Promise<void> {
   await page.addInitScript(FREEZE_CLOCK);
   if (theme === "dark") {
     await page.addInitScript(
-      `document.documentElement.setAttribute("data-theme", "dark");`,
+      `localStorage.setItem("mantine-color-scheme-value", "dark");`,
     );
   }
   await signIn(page);
+  if (theme === "dark") {
+    await page.evaluate(() => {
+      document.documentElement.setAttribute("data-theme", "dark");
+    });
+  }
   await page.addStyleTag({ content: MOTION_OFF });
 }
 
@@ -163,13 +180,34 @@ for (const theme of THEMES) {
       await shot(page, `case-edit-dialog-${theme}`);
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
+
+      // The create dialog: same read-only discipline — opened, shot, closed.
+      await page.getByRole("button", { name: /\+ New Case/ }).click();
+      await expect(
+        dialog.getByRole("heading", { name: "New case" }),
+      ).toBeVisible();
+      await shot(page, `case-new-dialog-${theme}`);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
     });
 
-    test("runs: list, nightly detail, import tab", async ({ page }) => {
+    test("runs: list, nightly detail, edit result, import tab", async ({
+      page,
+    }) => {
       await openApp(page, theme);
       await pickProject(page, "checkout.json");
       await gotoModule(page, "Test Runs");
       await shot(page, `runs-list-${theme}`);
+
+      // The create dialog from the list toolbar: opened, shot, closed.
+      await page.getByRole("button", { name: /\+ New Run/ }).click();
+      const createDialog = page.getByRole("dialog");
+      await expect(
+        createDialog.getByRole("heading", { name: "New run" }),
+      ).toBeVisible();
+      await shot(page, `run-new-dialog-${theme}`);
+      await page.keyboard.press("Escape");
+      await expect(createDialog).toBeHidden();
 
       // nightly detail — the Cases tab is the default and carries the
       // results table ("Results (4)" is the recorded fixture's shape).
@@ -181,6 +219,25 @@ for (const theme of THEMES) {
         page.getByText("Results (4)", { exact: true }),
       ).toBeVisible();
       await shot(page, `run-detail-${theme}`);
+
+      // Edit result on a recorded row: TC-LOGIN-2 carries three seeded
+      // defect links, so the dialog's defect section renders them — the
+      // count is asserted because the fetch is condition-waited, not slept.
+      const resultsTable = page.getByRole("table", {
+        name: /Results by test case/,
+      });
+      await resultsTable
+        .getByRole("row", { name: /TC-LOGIN-2/ })
+        .getByRole("button", { name: /Edit result/ })
+        .click();
+      const dialog = page.getByRole("dialog");
+      await expect(
+        dialog.getByRole("heading", { name: "Edit result" }),
+      ).toBeVisible();
+      await expect(dialog.getByText("Linked defects (3)")).toBeVisible();
+      await shot(page, `run-edit-result-dialog-${theme}`);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
 
       await page.getByRole("tab", { name: "Import", exact: true }).click();
       await expect(
@@ -220,11 +277,55 @@ for (const theme of THEMES) {
       await expect(dialog).toBeHidden();
     });
 
+    test("runs: duplicate and delete dialogs", async ({ page }) => {
+      await openApp(page, theme);
+      await pickProject(page, "checkout.json");
+      await gotoModule(page, "Test Runs");
+
+      // wip is the representative entity: its detail header offers both
+      // actions. Dialogs are opened and closed — nothing is submitted, and
+      // wip is served read-only (not in the fixture API's mutable set), so
+      // the store stays pristine either way.
+      await page
+        .locator(".run-table .case-table__id", { hasText: "wip.json" })
+        .click();
+      await expect(page.locator(".detail-panel__title")).toHaveText("wip");
+
+      await page
+        .getByRole("button", { name: "Duplicate", exact: true })
+        .click();
+      const dialog = page.getByRole("dialog");
+      await expect(
+        dialog.getByRole("heading", { name: "Duplicate test run" }),
+      ).toBeVisible();
+      await shot(page, `run-duplicate-dialog-${theme}`);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+
+      await page.getByRole("button", { name: "Delete", exact: true }).click();
+      await expect(
+        dialog.getByRole("heading", { name: "Delete test run" }),
+      ).toBeVisible();
+      await shot(page, `run-delete-dialog-${theme}`);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+    });
+
     test("milestones: list and detail", async ({ page }) => {
       await openApp(page, theme);
       await pickProject(page, "checkout.json");
       await gotoModule(page, "Milestones");
       await shot(page, `milestones-list-${theme}`);
+
+      // The create dialog from the list toolbar: opened, shot, closed.
+      await page.getByRole("button", { name: /\+ New Milestone/ }).click();
+      const dialog = page.getByRole("dialog");
+      await expect(
+        dialog.getByRole("heading", { name: "New milestone" }),
+      ).toBeVisible();
+      await shot(page, `milestone-new-dialog-${theme}`);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
 
       await page
         .locator(".milestone-table .case-table__id", { hasText: "v1.0.json" })
@@ -233,7 +334,7 @@ for (const theme of THEMES) {
       await shot(page, `milestone-detail-${theme}`);
     });
 
-    test("workflows: list and detail", async ({ page }) => {
+    test("workflows: list, detail tabs, create dialog", async ({ page }) => {
       await openApp(page, theme);
       await pickProject(page, "checkout.json");
       await gotoModule(page, "Workflows");
@@ -248,13 +349,42 @@ for (const theme of THEMES) {
         "Order flow",
       );
       await shot(page, `workflow-detail-${theme}`);
+
+      // Steps tab: the workflow's step list. Selection is proven by
+      // aria-selected before the shot — the panel renders in the same
+      // commit as the tab state.
+      await page.getByRole("tab", { name: "Steps", exact: true }).click();
+      await expect(
+        page.getByRole("tab", { name: "Steps", exact: true }),
+      ).toHaveAttribute("aria-selected", "true");
+      await shot(page, `workflow-detail-steps-${theme}`);
+
+      // The create dialog from the list toolbar: opened, shot, closed.
+      await page.getByRole("button", { name: /\+ New Workflow/ }).click();
+      const dialog = page.getByRole("dialog");
+      await expect(
+        dialog.getByRole("heading", { name: "New workflow" }),
+      ).toBeVisible();
+      await shot(page, `workflow-new-dialog-${theme}`);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
     });
 
-    test("configurations: list and detail", async ({ page }) => {
+    test("configurations: list, detail, create dialog", async ({ page }) => {
       await openApp(page, theme);
       await pickProject(page, "checkout.json");
       await gotoModule(page, "Configurations");
       await shot(page, `configurations-list-${theme}`);
+
+      // The create dialog from the list toolbar: opened, shot, closed.
+      await page.getByRole("button", { name: /\+ New Configuration/ }).click();
+      const dialog = page.getByRole("dialog");
+      await expect(
+        dialog.getByRole("heading", { name: "New configuration" }),
+      ).toBeVisible();
+      await shot(page, `configuration-new-dialog-${theme}`);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
 
       await page
         .locator(".config-table .case-table__id", {

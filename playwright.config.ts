@@ -69,10 +69,15 @@ export default defineConfig({
         // timezone must be pinned or a baseline drifts with the host.
         locale: "en-US",
         timezoneId: "UTC",
-        // Mantine is pinned light (the app's own defaultColorScheme). The
-        // app's dark tokens are keyed off data-theme on <html>, which the
-        // spec sets per theme before first paint — the attribute
-        // ThemeToggle writes when it is mounted.
+        // Mantine's context colorScheme is pinned light (the app's own
+        // defaultColorScheme) and the app consumes no prefers-color-scheme
+        // media query anywhere, so this pin only keeps any future
+        // media-query consumer deterministic. Dark is made real by the
+        // spec: it seeds Mantine's persisted scheme (localStorage
+        // `mantine-color-scheme-value` — the key a toggle writes — which the
+        // provider forces onto data-mantine-color-scheme at mount) and sets
+        // data-theme on <html> once the shell has mounted, the attribute
+        // ThemeToggle writes for the app's own dark tokens.
         colorScheme: "light",
         reducedMotion: "reduce",
       },
