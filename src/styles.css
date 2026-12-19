@@ -2534,7 +2534,7 @@ textarea {
   color: var(--color-text);
   font-weight: var(--font-weight-medium);
 }
-/* Dark theme tokens — will be appended to :root[data-theme="dark"] */
+/* Dark theme tokens (#197) — the :root[data-theme="dark"] layer */
 :root[data-theme="dark"] {
   /* Colors — neutral (dark surfaces, light text) */
   --color-bg: #0f172a;
