@@ -171,24 +171,28 @@ describe("SuiteTree at scale (#238)", () => {
     const filteredButtons = treeButtons(container);
     expect(filteredButtons).toBeLessThan(200);
 
-    // Measurement for the issue report; overwritten each run.
-    writeFileSync(
-      process.env.BENCH_OUT ?? "/tmp/opencode/suite-tree-virtual.json",
-      JSON.stringify(
-        {
-          cases: SUITES * CASES_PER_SUITE,
-          suites: SUITES,
-          mountedMs: Math.round(mounted),
-          collapsedButtons,
-          expandToCrossMs: Math.round(expandMs),
-          windowedButtons,
-          searchMs: Math.round(searched),
-          filteredButtons,
-        },
-        null,
-        2,
-      ),
-    );
+    // Measurement for the issue report, written only when BENCH_OUT is set
+    // (opt-in). CI never sets it, and a hard-coded /tmp/opencode path would
+    // not exist in the job container.
+    if (process.env.BENCH_OUT) {
+      writeFileSync(
+        process.env.BENCH_OUT,
+        JSON.stringify(
+          {
+            cases: SUITES * CASES_PER_SUITE,
+            suites: SUITES,
+            mountedMs: Math.round(mounted),
+            collapsedButtons,
+            expandToCrossMs: Math.round(expandMs),
+            windowedButtons,
+            searchMs: Math.round(searched),
+            filteredButtons,
+          },
+          null,
+          2,
+        ),
+      );
+    }
   }, 180_000);
 
   it("has no accessibility violations once windowed", async () => {
