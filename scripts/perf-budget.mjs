@@ -37,7 +37,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { extname, join, resolve } from "node:path";
+import { basename, extname, join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import lighthouse from "lighthouse";
 
@@ -97,9 +97,22 @@ function measureBundle() {
   if (!existsSync(assets)) {
     fail("dist/assets is missing — run `npm run build` first");
   }
+  // The initial load pulls only the entry chunk(s) index.html references.
+  // Code-split (lazy) chunks are fetched on demand, so they are not part of
+  // the transfer a user pays on first paint and must not count against the
+  // budget (#232).
+  const html = readFileSync(join(DIST, "index.html"), "utf8");
+  const referenced = new Set();
+  for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+    const url = match[1];
+    if (url.endsWith(".js") || url.endsWith(".css")) {
+      referenced.add(basename(url));
+    }
+  }
   const files = [];
   const totals = { js: { raw: 0, gzip: 0 }, css: { raw: 0, gzip: 0 } };
   for (const name of readdirSync(assets).sort()) {
+    if (!referenced.has(name)) continue;
     const file = join(assets, name);
     if (!statSync(file).isFile()) continue;
     const bucket = name.endsWith(".js")
