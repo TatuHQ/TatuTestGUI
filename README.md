@@ -134,10 +134,11 @@ alongside the light one, and both themes' contrast pairings are asserted by the 
 `src/styles.test.ts` and by the browser axe run above. Visual baselines for every module in both
 themes are committed under `test-baselines/` (#246 — 54 PNGs, `*-light.png` / `*-dark.png`, e.g.
 `dashboard-light.png` and `dashboard-dark.png`); see
-[docs/design-tokens.md](docs/design-tokens.md) for the token-by-token dark overrides. The theme
-toggle is **not yet wired into the active shell** (`ShellV3`) — that is #270. Until it lands, dark
-is exercised through the `/design` route's own toggle and the visual-regression harness, not from
-the shell.
+[docs/design-tokens.md](docs/design-tokens.md) for the token-by-token dark overrides. **Dark is
+reachable from the active shell** (#270): `ShellV3` mounts the theme toggle in its header, and one
+click moves both theme layers — the custom `data-theme` tokens and Mantine's own
+`data-mantine-color-scheme` palette — persisting the choice under `tatu-theme` and
+`mantine-color-scheme-value`.
 
 ## Prerequisites
 

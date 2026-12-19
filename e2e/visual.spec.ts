@@ -10,9 +10,9 @@
  * The determinism stack, bottom to top:
  * - `playwright.config.ts` pins the visual context: locale en-US, timezone
  *   UTC, colour scheme light, reduced motion. A baseline means the same
- *   pixels on every machine. (The app reads no `prefers-color-scheme` media
- *   query — its dark tokens key off `data-theme` — so the pin only keeps
- *   any media-query consumer deterministic.)
+ *   pixels on every machine. Since #270 the shell's `ThemeToggle` falls back
+ *   to `prefers-color-scheme` when nothing is stored, so the light pin is
+ *   load-bearing: on a dark-OS host the light baselines would mount dark.
  * - Dark is real, through the two mechanisms the app itself uses:
  *   Mantine's palette keys off `data-mantine-color-scheme`, which its
  *   provider FORCES on mount from localStorage (`mantine-color-scheme-value`)
@@ -97,7 +97,10 @@ async function shot(page: Page, name: string): Promise<void> {
  *   not survive: the provider overwrites it on mount.
  * - The app's own tokens key off data-theme on <html>. documentElement is
  *   null at document_start, so the attribute is set once the shell has
- *   mounted — before any shot, with motion disabled, so nothing races.
+ *   mounted — before any shot, with motion disabled, so nothing races. Since
+ *   #270 the mounted toggle adopts the seeded Mantine key and writes
+ *   data-theme itself; setting it here keeps the lane deterministic without
+ *   depending on the toggle.
  */
 async function openApp(page: Page, theme: "light" | "dark"): Promise<void> {
   await page.addInitScript(FREEZE_CLOCK);
