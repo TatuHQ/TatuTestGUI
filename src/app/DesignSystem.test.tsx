@@ -104,13 +104,19 @@ describe("DesignSystem reference page (#232)", () => {
     );
   });
 
-  it("is accessible in both themes", async () => {
+  // Give each axe scan its own normal test deadline on the shared runner (#320).
+  it("is accessible in the light theme", async () => {
     const { default: axe } = await import("axe-core");
     const { container } = renderPage();
     const light = await axe.run(container, {
       rules: { "color-contrast": { enabled: false } },
     });
     expect(light.violations).toEqual([]);
+  });
+
+  it("is accessible in the dark theme", async () => {
+    const { default: axe } = await import("axe-core");
+    const { container } = renderPage();
 
     // The real toggle drives `data-theme` on <html>, the same attribute the
     // app uses; jsdom paints nothing, so this pins the switch, not pixels.
