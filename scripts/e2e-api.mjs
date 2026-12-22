@@ -267,6 +267,16 @@ const server = createServer(async (req, res) => {
     const doc = projectDocs[projectId];
     if (!doc) return notFound(res, full);
     const body = JSON.parse((await readBody(req)) || "{}");
+    if (body.allocateId === true && body.testCaseId === undefined) {
+      // Deterministic for fixtures. Production allocates under lock.
+      const taken = new Set(
+        (doc.testCases ?? []).map((item) => item.testCaseId),
+      );
+      let index = 1;
+      do {
+        body.testCaseId = `TC-${String(index++).padStart(16, "0")}`;
+      } while (taken.has(body.testCaseId));
+    }
     if (
       typeof body.testCaseId !== "string" ||
       body.testCaseId.length === 0 ||

@@ -7,10 +7,10 @@ database, a network, or a second container.
 
 ## The lanes
 
-| Project      | Specs               | What it proves                                                                          |
-| ------------ | ------------------- | --------------------------------------------------------------------------------------- |
-| `functional` | `journey-*.spec.ts` | The user journeys: create, record, import, filter, export. Mutates the fixture stores.  |
-| `visual`     | `visual.spec.ts`    | Every module, tab and dialog in both themes matches the committed baselines. Read-only. |
+| Project      | Specs               | What it proves                                                                                                    |
+| ------------ | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `functional` | `journey-*.spec.ts` | The user journeys: create (manual and automatic IDs), record, import, filter, export. Mutates the fixture stores. |
+| `visual`     | `visual.spec.ts`    | Every module, tab and dialog in both themes matches the committed baselines. Read-only.                           |
 
 `visual` depends on `functional`, so the journeys' store mutations always
 finish before a screenshot reads the same stores — and every visual test

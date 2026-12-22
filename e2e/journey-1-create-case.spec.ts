@@ -97,3 +97,38 @@ test("creates a case and records a step", async ({ page }) => {
 
   expectNoFailures(guards);
 });
+
+test("creates two cases in sequence without entering IDs", async ({ page }) => {
+  const guards = guardPage(page);
+  await signIn(page);
+  await pickProject(page, "checkout.json");
+  await gotoModule(page, "Test Cases");
+  const requests = captureRequests(page);
+  await page.getByRole("button", { name: "+ New Case" }).click();
+  const dialog = page.getByRole("dialog");
+  const title = dialog.getByLabel("Title", { exact: true });
+  const expected = dialog.getByLabel("Expected result", { exact: true });
+  await title.fill("First quick case");
+  await expected.fill("First result");
+  await dialog.getByRole("button", { name: "Save and create another" }).click();
+  await expect(title).toHaveValue("");
+  await expect(title).toBeFocused();
+  await expect(expected).toHaveValue("");
+  await title.fill("Second quick case");
+  await expected.fill("Second result");
+  await dialog.getByRole("button", { name: "Create case" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(".case-detail__title")).toHaveText(
+    "Second quick case",
+  );
+  await expect(
+    page.locator(".case-table__id", { hasText: /^TC-000000000000000[12]$/ }),
+  ).toHaveCount(2);
+  const first = findRequest(
+    requests,
+    "POST",
+    "/api/projects/checkout.json/test_cases",
+  );
+  expect(JSON.parse(first?.body ?? "")).toMatchObject({ allocateId: true });
+  expectNoFailures(guards);
+});
