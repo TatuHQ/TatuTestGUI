@@ -5,6 +5,7 @@ import type { ApiErrorInfo } from "../../api/errors.js";
 import { ApiErrorNotice } from "../../app/ApiErrorNotice.js";
 import { parseTags } from "../../app/tags.js";
 import { normaliseSteps, wireStep } from "./steps.js";
+import { useStepOrder } from "./StepOrder.js";
 
 export type CasePriority = NonNullable<TestCase["priority"]>;
 export type CaseSeverity = NonNullable<TestCase["severity"]>;
@@ -118,16 +119,7 @@ export function CaseForm({
       ),
     );
 
-  const move = (index: number, offset: number) => {
-    const target = index + offset;
-    setSteps((prev) => {
-      if (target < 0 || target >= prev.length) return prev;
-      const next = [...prev];
-      next[index] = prev[target]!;
-      next[target] = prev[index]!;
-      return next;
-    });
-  };
+  const order = useStepOrder(steps, busy, setSteps);
 
   const remove = (index: number) =>
     setSteps((prev) => prev.filter((_, position) => position !== index));
@@ -257,7 +249,11 @@ export function CaseForm({
         ) : (
           <ol className="steps-list" aria-label="Case steps">
             {steps.map((step, index) => (
-              <li key={index} className="steps-list__item">
+              <li
+                key={index}
+                className="steps-list__item"
+                {...order.target(index)}
+              >
                 <div className="form-field">
                   <label htmlFor={`${fieldId}-step-${index}-action`}>
                     Step {index + 1} action
@@ -270,6 +266,8 @@ export function CaseForm({
                       changeStep(index, "action", event.target.value)
                     }
                     required
+                    pattern={String.raw`.*\S.*`}
+                    title="Enter a non-blank action or remove this step."
                     aria-required="true"
                     disabled={busy}
                   />
@@ -289,11 +287,12 @@ export function CaseForm({
                   />
                 </div>
                 <div className="steps-list__controls">
+                  {order.controls(index)}
                   <button
                     type="button"
                     className="btn btn-sm btn-ghost"
                     aria-label={`Move up step ${index + 1}`}
-                    onClick={() => move(index, -1)}
+                    onClick={() => order.move(index, index - 1)}
                     disabled={busy || index === 0}
                   >
                     Move up
@@ -302,7 +301,7 @@ export function CaseForm({
                     type="button"
                     className="btn btn-sm btn-ghost"
                     aria-label={`Move down step ${index + 1}`}
-                    onClick={() => move(index, 1)}
+                    onClick={() => order.move(index, index + 1)}
                     disabled={busy || index === steps.length - 1}
                   >
                     Move down
@@ -331,9 +330,8 @@ export function CaseForm({
           Add step
         </button>
         <p className="form-field__hint" id={`${fieldId}-steps-hint`}>
-          Steps are saved together with the case. A step left without an action
-          is not sent. The Steps tab on the case remains the place to attach a
-          file to a single step.
+          Enter an action for each step or remove the blank row. Use the Steps
+          tab to attach a file to a step.
         </p>
       </fieldset>
 

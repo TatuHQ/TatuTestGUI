@@ -34,7 +34,9 @@ function fillRequired() {
 }
 
 /** The steps the form handed its caller, in typed order. */
-function submittedSteps(onSubmit: ReturnType<typeof vi.fn>): unknown[] {
+function submittedSteps(
+  onSubmit: ReturnType<typeof vi.fn>,
+): CaseFormValues["steps"] {
   const values = onSubmit.mock.calls[0]?.[0] as CaseFormValues | undefined;
   expect(values).toBeDefined();
   return values!.steps;
@@ -98,6 +100,57 @@ describe("CaseForm steps editor (#274)", () => {
     // The order swapped: step 1 now carries what step 2 carried.
     expect(screen.getByLabelText("Step 1 action")).toHaveValue("Second");
     expect(screen.getByLabelText("Step 2 action")).toHaveValue("First");
+  });
+
+  it("inserts independent instructions without sharing files", () => {
+    const original = {
+      action: "Open cart",
+      expectedResult: "Cart visible",
+      attachments: [
+        {
+          filename: "cart.png",
+          originalName: "cart.png",
+          mimeType: "image/png",
+          size: 42,
+        },
+      ],
+    };
+    const { onSubmit } = renderForm({
+      initialValues: { steps: [original, "Pay"] },
+    });
+    fillRequired();
+    fireEvent.click(screen.getByLabelText("Duplicate step 1"));
+    expect(screen.getByLabelText("Step 2 action")).toHaveValue(original.action);
+    fireEvent.change(screen.getByLabelText("Step 2 action"), {
+      target: { value: "Refresh cart" },
+    });
+    fireEvent.submit(screen.getByRole("form", { name: "Create case form" }));
+    expect(submittedSteps(onSubmit)).toEqual([
+      original,
+      { action: "Refresh cart", expectedResult: "Cart visible" },
+      { action: "Pay" },
+    ]);
+  });
+
+  it("moves to the drop position without swapping intervening rows", () => {
+    const { onSubmit } = renderForm({
+      initialValues: { steps: ["One", "Two", "Three"] },
+    });
+    fillRequired();
+    const first = screen.getByLabelText("Step 1 action").closest("li")!;
+    const third = screen.getByLabelText("Step 3 action").closest("li")!;
+    const dataTransfer = { setData: vi.fn() };
+    fireEvent.dragStart(first.querySelector('[draggable="true"]')!, {
+      dataTransfer,
+    });
+    fireEvent.dragOver(third, { dataTransfer });
+    fireEvent.drop(third, { dataTransfer });
+    fireEvent.submit(screen.getByRole("form", { name: "Create case form" }));
+    expect(submittedSteps(onSubmit).map((step) => step.action)).toEqual([
+      "Two",
+      "Three",
+      "One",
+    ]);
   });
 
   it("removes a step and keeps the others in order", () => {

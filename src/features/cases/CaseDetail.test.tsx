@@ -871,6 +871,21 @@ describe("CaseDetail", () => {
     ).toBeInTheDocument();
   });
 
+  it("duplicates instructions but leaves step files on the original", async () => {
+    const original = { ...FIRST_STEP, attachments: [ATTACHMENT] };
+    const { requests } = mockCaseApi([
+      { ...CASE, steps: [original, SECOND_STEP] },
+    ]);
+    await openDetail({ caseId: "TC-LOGIN-1", projectId: "checkout" });
+    openTab("Steps");
+    fireEvent.click(screen.getByRole("button", { name: "Duplicate step 1" }));
+    await waitFor(() => {
+      const put = requests.find((request) => request.method === "PUT");
+      expect(put?.body).toEqual({ steps: [original, FIRST_STEP, SECOND_STEP] });
+    });
+    expect(await screen.findByText("Steps (3)")).toBeInTheDocument();
+  });
+
   it("moves a step up or down", async () => {
     const { requests } = mockCaseApi([
       { ...CASE, steps: [FIRST_STEP, SECOND_STEP] },

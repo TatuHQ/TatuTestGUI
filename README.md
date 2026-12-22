@@ -204,3 +204,11 @@ The image serves on port `8080` as an unprivileged user. `/healthz` is available
 ## Contribution rules
 
 Repository and agent workflow rules live in [AGENTS.md](AGENTS.md).
+
+### Edit case steps
+
+In a case form or the Steps tab, drag the handle onto another row to move
+the step to that position. Move up and Move down work from the keyboard.
+Files stay with their step. Duplicate inserts a copy of the action and
+expected result immediately below the original, without copying files.
+Enter an action for each step or remove unused rows before saving.

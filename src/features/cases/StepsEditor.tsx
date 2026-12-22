@@ -4,6 +4,7 @@ import type { ApiErrorInfo } from "../../api/errors.js";
 import { ApiErrorNotice } from "../../app/ApiErrorNotice.js";
 import { Dialog } from "../../app/Dialog.js";
 import { normaliseStep } from "./steps.js";
+import { useStepOrder } from "./StepOrder.js";
 
 type Editor =
   { kind: "idle" } | { kind: "add" } | { kind: "edit"; index: number };
@@ -115,16 +116,11 @@ export function StepsEditor({
     }
   };
 
-  const move = async (index: number, offset: number) => {
-    const target = index + offset;
-    const step = current[index];
-    const other = current[target];
-    if (!step || !other) return;
-    const next = [...current];
-    next[index] = other;
-    next[target] = step;
-    await onSave(next);
-  };
+  const order = useStepOrder(
+    current,
+    busy || editing || deleting !== null,
+    onSave,
+  );
 
   const confirmDelete = async () => {
     if (deleting === null) return;
@@ -151,7 +147,11 @@ export function StepsEditor({
           }
           required
           aria-required="true"
+          aria-describedby={`${fieldId}-action-hint`}
         />
+        <p className="form-field__hint" id={`${fieldId}-action-hint`}>
+          Enter an action before saving the step.
+        </p>
       </div>
 
       <div className="form-field">
@@ -182,7 +182,11 @@ export function StepsEditor({
         >
           Cancel
         </button>
-        <button type="submit" className="btn btn-primary" disabled={busy}>
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={busy || !draft.action.trim()}
+        >
           {busy ? "Saving…" : "Save step"}
         </button>
       </div>
@@ -211,11 +215,19 @@ export function StepsEditor({
         <ol className="steps-list" aria-label="Test steps">
           {current.map((step, index) =>
             editor.kind === "edit" && editor.index === index ? (
-              <li key={index} className="steps-list__item">
+              <li
+                key={index}
+                className="steps-list__item"
+                {...order.target(index)}
+              >
                 {stepForm}
               </li>
             ) : (
-              <li key={index} className="steps-list__item">
+              <li
+                key={index}
+                className="steps-list__item"
+                {...order.target(index)}
+              >
                 <div className="steps-list__action">{step.action}</div>
                 {step.expectedResult && (
                   <div className="steps-list__expected">
@@ -223,6 +235,7 @@ export function StepsEditor({
                   </div>
                 )}
                 <div className="steps-list__controls">
+                  {order.controls(index)}
                   <button
                     type="button"
                     className="btn btn-sm btn-ghost"
@@ -236,7 +249,7 @@ export function StepsEditor({
                     type="button"
                     className="btn btn-sm btn-ghost"
                     aria-label={`Move up step ${index + 1}`}
-                    onClick={() => void move(index, -1)}
+                    onClick={() => order.move(index, index - 1)}
                     disabled={busy || editing || index === 0}
                   >
                     Move up
@@ -245,7 +258,7 @@ export function StepsEditor({
                     type="button"
                     className="btn btn-sm btn-ghost"
                     aria-label={`Move down step ${index + 1}`}
-                    onClick={() => void move(index, 1)}
+                    onClick={() => order.move(index, index + 1)}
                     disabled={busy || editing || index === current.length - 1}
                   >
                     Move down
