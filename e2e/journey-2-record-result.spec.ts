@@ -13,8 +13,8 @@ import {
 // Journey 2 (#243): run a case, record a result, and link a defect to it.
 //
 // The nightly run holds four results — TC-LOGIN-1, TC-PROJECT-1 from its
-// case snapshot plus TC-LOGIN-2 and TC-CART-1 the snapshot no longer holds,
-// which still get a row. TC-PROJECT-1 is re-recorded as Passed (the stored
+// direct snapshot plus TC-LOGIN-2 and TC-CART-1 from its suite.
+// TC-MOVE-1 is the fifth row and has no recorded result. TC-PROJECT-1 is re-recorded as Passed (the stored
 // timestamp travels back with the edit so the result is not re-dated), and
 // TC-LOGIN-2 — whose result already carries three defect links — gains a
 // fourth. The beforeEach reset re-clones the run document and the defect
@@ -43,7 +43,7 @@ test("records a result and links a defect", async ({ page }) => {
   // The detail panel paints the run: its name, and the four result rows the
   // document carries.
   await expect(page.locator(".detail-panel__title")).toHaveText("nightly");
-  await expect(page.getByText("Results (4)")).toBeVisible();
+  await expect(page.getByText("Results (5)")).toBeVisible();
 
   const resultsTable = page.locator("table").filter({
     has: page.locator("caption", { hasText: "Results by test case" }),

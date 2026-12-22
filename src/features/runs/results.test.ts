@@ -93,10 +93,7 @@ describe("buildResultRows", () => {
       ],
     });
 
-    expect(rows.map((row) => row.testCaseId)).toEqual([
-      "TC-LOGIN-1",
-      "TC-LOGIN-1",
-    ]);
+    expect(rows.map((row) => row.testCaseId)).toEqual(["TC-LOGIN-1"]);
   });
 });
 
@@ -344,4 +341,26 @@ describe("deriveRunStatus (#276)", () => {
       }),
     ).toBe("Empty");
   });
+});
+
+it("counts nested snapshots once, keeping explicit titles and untested suite members", () => {
+  const [first, second] = RUN.testCases ?? [];
+  if (!first || !second) throw new Error("Missing fixture cases");
+  const run = {
+    ...RUN,
+    testCases: [first],
+    testSuites: [
+      {
+        suiteId: "suite",
+        name: "Smoke",
+        testCases: [{ ...first, title: "Other" }, second],
+      },
+    ],
+  };
+  expect(buildResultRows(run).map((row) => [row.title, row.status])).toEqual([
+    [first.title, "Failed"],
+    [second.title, "Untested"],
+  ]);
+  expect(deriveRunStatus(run)).toBe("In progress");
+  expect(buildResultRows({ ...run, testCases: [] })).toHaveLength(2);
 });

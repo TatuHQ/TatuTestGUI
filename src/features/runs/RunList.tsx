@@ -9,7 +9,7 @@ import { Dialog } from "../../app/Dialog.js";
 import { formatTimestamp } from "../../app/format.js";
 import { parseTags } from "../../app/tags.js";
 import { RunForm, type RunFormValues } from "./RunForm.js";
-import { deriveRunStatus, type RunStatus } from "./results.js";
+import { buildResultRows, deriveRunStatus, type RunStatus } from "./results.js";
 import {
   buildRunCreateRequest,
   buildRunSelectionOptions,
@@ -61,17 +61,9 @@ const RUN_STATUS_COLOR: Record<RunStatus, string> = {
 
 function statusCounts(run: TestRun): Map<string, number> {
   const counts = new Map<string, number>();
-  const recorded = new Set(
-    (run.results ?? []).map((result) => result.testCaseId),
-  );
-  for (const result of run.results ?? []) {
-    counts.set(result.status, (counts.get(result.status) ?? 0) + 1);
+  for (const { status } of buildResultRows(run)) {
+    counts.set(status, (counts.get(status) ?? 0) + 1);
   }
-  const untested = (run.testCases ?? []).filter(
-    (testCase) => !recorded.has(testCase.testCaseId),
-  ).length;
-  if (untested > 0)
-    counts.set("Untested", (counts.get("Untested") ?? 0) + untested);
   return counts;
 }
 

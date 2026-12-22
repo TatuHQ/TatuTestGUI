@@ -930,7 +930,7 @@ describe("RunDetail", () => {
 
   it("records a result for a case that has none", async () => {
     const store = resultStore();
-    await openDetail(store);
+    const { requests } = await openDetail(store);
 
     fireEvent.click(screen.getByRole("button", { name: "Record result" }));
     const dialog = await screen.findByRole("dialog", { name: "Record result" });
@@ -938,6 +938,9 @@ describe("RunDetail", () => {
       within(dialog).queryByRole("form", { name: "Link defect form" }),
     ).not.toBeInTheDocument();
 
+    expect(
+      requests.some((request) => request.url.endsWith("/TC-LOGIN-2/defects")),
+    ).toBe(false);
     fireEvent.change(within(dialog).getByLabelText("Status"), {
       target: { value: "Passed" },
     });
@@ -974,6 +977,79 @@ describe("RunDetail", () => {
       expect(
         screen.getByRole("combobox", { name: "Status for TC-LOGIN-2" }),
       ).toHaveValue("Passed");
+    });
+  });
+
+  it("skips pending suite cases without writing and ignores shortcuts in comments", async () => {
+    const store = emptyStore({
+      ...RUN,
+      results: [],
+      testSuites: [
+        {
+          suiteId: "smoke.json",
+          name: "Smoke",
+          testCases: [
+            {
+              testCaseId: "TC-S",
+              title: "Nested test",
+              steps: [
+                {
+                  action: "Open dashboard",
+                  expectedResult: "Dashboard visible",
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    await openDetail(store);
+    fireEvent.click(screen.getByRole("button", { name: "Execute run" }));
+    const queue = await screen.findByRole("navigation", {
+      name: "Execution queue",
+    });
+    const form = screen.getByRole("form", { name: "Save & next form" });
+    fireEvent.keyDown(within(form).getByLabelText("Comment"), {
+      altKey: true,
+      key: "Enter",
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Skip" }));
+    expect(
+      within(queue).getByRole("button", { current: "step" }),
+    ).toHaveTextContent("TC-S");
+    expect(screen.getByText("Dashboard visible")).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByLabelText("Status"), {
+      altKey: true,
+      key: "n",
+    });
+    expect(
+      within(queue).getByRole("button", { current: "step" }),
+    ).toHaveTextContent("TC-LOGIN-1");
+    expect(store.resultPosts).toHaveLength(0);
+  });
+
+  it("executes the pending case and saves the selected outcome", async () => {
+    const store = resultStore();
+    const { requests } = await openDetail(store);
+    fireEvent.click(screen.getByRole("button", { name: "Execute run" }));
+    const queue = await screen.findByRole("navigation", {
+      name: "Execution queue",
+    });
+    expect(
+      within(queue).getByRole("button", { current: "step" }),
+    ).toHaveTextContent("TC-LOGIN-2");
+    const form = screen.getByRole("form", { name: "Save & next form" });
+    expect(
+      requests.some((request) => request.url.endsWith("/TC-LOGIN-2/defects")),
+    ).toBe(false);
+    fireEvent.change(within(form).getByLabelText("Status"), {
+      target: { value: "Blocked" },
+    });
+    fireEvent.submit(form);
+    await waitFor(() => expect(store.resultPosts).toHaveLength(1));
+    expect(store.resultPosts[0]).toMatchObject({
+      testCaseId: "TC-LOGIN-2",
+      status: "Blocked",
     });
   });
 

@@ -1,4 +1,5 @@
 import type {
+  TestCase,
   TestCaseResult,
   TestResultRequest,
   TestRun,
@@ -30,6 +31,18 @@ export interface ResultRow {
   result?: TestCaseResult;
 }
 
+/** Direct case snapshots take precedence over overlapping suite copies. */
+export function snapshotCases(run: TestRun) {
+  const cases = new Map<string, TestCase>();
+  const add = (item: TestCase) => {
+    if (item.testCaseId && !cases.has(item.testCaseId))
+      cases.set(item.testCaseId, item);
+  };
+  run.testCases?.forEach(add);
+  run.testSuites?.forEach((suite) => suite.testCases?.forEach(add));
+  return cases;
+}
+
 /**
  * Pairs the run's case snapshot with the results it records, in snapshot order.
  *
@@ -40,16 +53,18 @@ export interface ResultRow {
 export function buildResultRows(run: TestRun): ResultRow[] {
   const results = run.results ?? [];
   const byCase = new Map(results.map((result) => [result.testCaseId, result]));
-  const rows: ResultRow[] = (run.testCases ?? []).map((testCase) => {
-    const result = byCase.get(testCase.testCaseId);
-    if (result) byCase.delete(testCase.testCaseId);
-    return {
-      testCaseId: testCase.testCaseId,
-      title: testCase.title,
-      status: result?.status ?? "Untested",
-      result,
-    };
-  });
+  const rows: ResultRow[] = Array.from(snapshotCases(run).values()).map(
+    (testCase) => {
+      const result = byCase.get(testCase.testCaseId);
+      if (result) byCase.delete(testCase.testCaseId);
+      return {
+        testCaseId: testCase.testCaseId,
+        title: testCase.title,
+        status: result?.status ?? "Untested",
+        result,
+      };
+    },
+  );
 
   for (const result of results) {
     if (!byCase.has(result.testCaseId)) continue;
@@ -155,11 +170,20 @@ export type RunStatus = "In progress" | "Completed" | "Empty";
 export function deriveRunStatus(run: TestRun): RunStatus {
   const rows = buildResultRows(run);
   if (rows.length === 0) return "Empty";
-  const pending = rows.some((row) => {
-    const status = row.status.trim().toLowerCase();
-    return status === "untested" || status === "retest";
-  });
-  return pending ? "In progress" : "Completed";
+  return rows.some(isPending) ? "In progress" : "Completed";
+}
+
+export function isPending(row: ResultRow) {
+  const status = row.status.trim().toLowerCase();
+  return status === "untested" || status === "retest";
+}
+
+export function nextInQueue(rows: ResultRow[], id: string) {
+  const index = rows.findIndex((row) => row.testCaseId === id);
+  return (
+    rows.slice(index + 1).find(isPending) ??
+    rows.slice(0, index).find(isPending)
+  );
 }
 
 /**
@@ -174,8 +198,6 @@ export function nextPendingRow(
   fromIndex: number,
 ): ResultRow | null {
   const after = rows.slice(fromIndex + 1);
-  const pending = after.find(
-    (row) => row.status === "Untested" || row.status === "Retest",
-  );
+  const pending = after.find(isPending);
   return pending ?? after[0] ?? null;
 }

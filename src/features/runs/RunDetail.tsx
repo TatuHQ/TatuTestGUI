@@ -1,4 +1,11 @@
-import { Button, NativeSelect, Table, Tabs, TextInput } from "@mantine/core";
+import {
+  Modal,
+  Button,
+  NativeSelect,
+  Table,
+  Tabs,
+  TextInput,
+} from "@mantine/core";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type {
   DefectLink,
@@ -28,8 +35,11 @@ import {
   RESULT_STATUSES,
   buildResultRequest,
   buildResultRows,
+  snapshotCases,
   formatDuration,
   nextPendingRow,
+  isPending,
+  nextInQueue,
   type ResultStatus,
   type ResultSubmission,
 } from "./results.js";
@@ -77,6 +87,7 @@ export function RunDetail({
   const [actionError, setActionError] = useState<ApiErrorInfo | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const [newId, setNewId] = useState("");
+  const [executing, setExecuting] = useState(false);
   const [resultCaseId, setResultCaseId] = useState<string | null>(null);
   // #460: the defect links belong to the case behind the result, fetched from
   // the defect route — the run document no longer carries them. The read is
@@ -295,8 +306,11 @@ export function RunDetail({
     }
   };
 
+  const hasResult = run?.results?.some(
+    (result) => result.testCaseId === resultCaseId,
+  );
   useEffect(() => {
-    if (resultCaseId === null) return;
+    if (resultCaseId === null || !hasResult) return;
     let cancelled = false;
     const key = `${runId}\u0000${resultCaseId}\u0000${defectsAttempt}`;
     apiFetch(() =>
@@ -319,7 +333,7 @@ export function RunDetail({
     return () => {
       cancelled = true;
     };
-  }, [client, runId, resultCaseId, defectsAttempt]);
+  }, [client, runId, resultCaseId, defectsAttempt, hasResult]);
 
   const startAction = (next: Mode) => {
     setActionError(null);
@@ -455,7 +469,14 @@ export function RunDetail({
       ? null
       : (rows.find((row) => row.testCaseId === resultCaseId) ?? null);
 
-  const startResult = (caseId: string) => {
+  const initialCase = rows.find(isPending) ?? rows[0];
+  const done = rows.filter((row) => !isPending(row)).length;
+  const snapshot =
+    executing && activeRow
+      ? snapshotCases(run).get(activeRow.testCaseId)
+      : undefined;
+  const startResult = (caseId: string, execution = false) => {
+    setExecuting(execution);
     setActionError(null);
     // Opening the result re-reads its defects: the attempt bump makes the
     // dialog read as loading during render, exactly as the effect's
@@ -489,7 +510,7 @@ export function RunDetail({
   };
 
   const recordResult = async (values: ResultSubmission, advance = false) => {
-    if (!activeRow) return;
+    if (!activeRow || busy) return;
     const requestBody = buildResultRequest(
       activeRow.testCaseId,
       values,
@@ -520,7 +541,9 @@ export function RunDetail({
             ? { ...row, result: stored, status: stored.status }
             : row,
         );
-        const next = nextPendingRow(painted, index);
+        const next = executing
+          ? nextInQueue(painted, activeRow.testCaseId)
+          : nextPendingRow(painted, index);
         if (next) {
           setResultCaseId(next.testCaseId);
           announce(
@@ -529,7 +552,7 @@ export function RunDetail({
           return;
         }
         announce(
-          `Recorded ${stored.status} for ${activeRow.testCaseId}. That was the last case awaiting execution.`,
+          `Recorded ${stored.status} for ${activeRow.testCaseId}. ${executing && isPending({ ...activeRow, status: stored.status }) ? "This case is still pending." : "That was the last case awaiting execution."}`,
         );
         setResultCaseId(null);
         return;
@@ -656,6 +679,26 @@ export function RunDetail({
     return summary;
   };
 
+  const skipTo =
+    executing && activeRow
+      ? nextInQueue(rows, activeRow.testCaseId)
+      : undefined;
+  const resultForm = activeRow && (
+    <ResultForm
+      execution={executing}
+      onSkip={skipTo ? () => startResult(skipTo.testCaseId, true) : undefined}
+      key={activeRow.testCaseId}
+      row={activeRow}
+      defects={caseDefects}
+      defectsError={defectsError}
+      busy={busy}
+      error={actionError}
+      onSubmit={recordResult}
+      onLinkDefect={linkDefect}
+      onUnlinkDefect={unlinkDefect}
+      onCancel={cancelResult}
+    />
+  );
   return (
     <div className="detail-panel">
       <div className="detail-panel__header">
@@ -666,6 +709,11 @@ export function RunDetail({
       </div>
 
       <div className="detail-actions">
+        {mode === "view" && initialCase && (
+          <Button onClick={() => startResult(initialCase.testCaseId, true)}>
+            Execute run
+          </Button>
+        )}
         <Button
           size="xs"
           onClick={() => {
@@ -801,16 +849,7 @@ export function RunDetail({
                     <RunMembershipSection
                       projectCaseIds={projectCaseIds}
                       projectSuiteIds={projectSuiteIds}
-                      heldCaseIds={
-                        new Set<string>([
-                          ...(run.testCases ?? []).map(
-                            (entry) => entry.testCaseId ?? "",
-                          ),
-                          ...(run.results ?? []).map(
-                            (entry) => entry.testCaseId ?? "",
-                          ),
-                        ])
-                      }
+                      heldCaseIds={new Set(rows.map((row) => row.testCaseId))}
                       heldSuiteIds={
                         new Set(
                           (run.testSuites ?? []).map(
@@ -999,25 +1038,107 @@ export function RunDetail({
         </Dialog>
       )}
 
-      {activeRow && (
-        <Dialog
-          title={activeRow.result ? "Edit result" : "Record result"}
-          onClose={cancelResult}
-        >
-          <ResultForm
-            key={activeRow.testCaseId}
-            row={activeRow}
-            defects={caseDefects}
-            defectsError={defectsError}
-            busy={busy}
-            error={actionError}
-            onSubmit={recordResult}
-            onLinkDefect={linkDefect}
-            onUnlinkDefect={unlinkDefect}
-            onCancel={cancelResult}
-          />
-        </Dialog>
-      )}
+      {activeRow &&
+        (executing ? (
+          <Modal
+            opened
+            fullScreen
+            title={run.name ?? runId}
+            onClose={() => {
+              if (!busy) cancelResult();
+            }}
+            closeOnEscape={!busy}
+          >
+            <div className="execution">
+              <aside>
+                <strong>
+                  {done} of {rows.length} complete
+                </strong>
+                <progress
+                  aria-label="Execution progress"
+                  value={done}
+                  max={rows.length}
+                />
+                <nav aria-label="Execution queue">
+                  {rows.map((row) => (
+                    <button
+                      key={row.testCaseId}
+                      disabled={busy}
+                      aria-current={row === activeRow ? "step" : undefined}
+                      onClick={() => startResult(row.testCaseId, true)}
+                    >
+                      <small>
+                        {row.testCaseId} &middot; {row.status}
+                      </small>
+                      {row.title ?? "Snapshot unavailable"}
+                    </button>
+                  ))}
+                </nav>
+              </aside>
+              <section>
+                <h2>{activeRow.title ?? activeRow.testCaseId}</h2>
+                {snapshot ? (
+                  <>
+                    {snapshot.description && <p>{snapshot.description}</p>}
+                    {snapshot.preconditions && (
+                      <>
+                        <h3>Preconditions</h3>
+                        <p>{snapshot.preconditions}</p>
+                      </>
+                    )}
+                    {snapshot.steps?.length ? (
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>#</th>
+                            <th>Action</th>
+                            <th>Expected result</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {snapshot.steps.map((step, index) => (
+                            <tr key={index}>
+                              <td>{index + 1}</td>
+                              <td>
+                                {typeof step === "string" ? step : step.action}
+                              </td>
+                              <td>
+                                {typeof step === "string"
+                                  ? "—"
+                                  : (step.expectedResult ?? "—")}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    ) : (
+                      <p>No steps recorded in this snapshot.</p>
+                    )}
+                    {snapshot.expectedResult && (
+                      <>
+                        <h3>Expected result</h3>
+                        <p>{snapshot.expectedResult}</p>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <p>This historical result has no case snapshot.</p>
+                )}
+              </section>
+              <section>
+                <h2>Result</h2>
+                {resultForm}
+              </section>
+            </div>
+          </Modal>
+        ) : (
+          <Dialog
+            title={activeRow.result ? "Edit result" : "Record result"}
+            onClose={cancelResult}
+          >
+            {resultForm}
+          </Dialog>
+        ))}
     </div>
   );
 }

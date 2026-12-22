@@ -213,13 +213,13 @@ for (const theme of THEMES) {
       await expect(createDialog).toBeHidden();
 
       // nightly detail — the Cases tab is the default and carries the
-      // results table ("Results (4)" is the recorded fixture's shape).
+      // results table ("Results (5)" is the recorded fixture's shape).
       await page
         .locator(".run-table .case-table__id", { hasText: "nightly.json" })
         .click();
       await expect(page.locator(".detail-panel__title")).toHaveText("nightly");
       await expect(
-        page.getByText("Results (4)", { exact: true }),
+        page.getByText("Results (5)", { exact: true }),
       ).toBeVisible();
       await shot(page, `run-detail-${theme}`);
 

@@ -204,3 +204,16 @@ The image serves on port `8080` as an unprivileged user. `/healthz` is available
 ## Contribution rules
 
 Repository and agent workflow rules live in [AGENTS.md](AGENTS.md).
+
+### Execute a test run
+
+Select a project, open **Test Runs**, choose a run and select **Execute run**.
+The queue combines direct cases with cases in suite snapshots. When both contain
+the same ID, the direct copy takes precedence. Choose a case to see its frozen
+instructions. **Save & next** records the selected status and opens another
+untested or retest case after confirmation. **Skip** moves to the next pending
+case without saving. With focus on the status selector or a result button, use
+Alt+Enter to save and Alt+N to skip. Selecting another case without
+saving discards the current form edits. Use the run detail page to manage
+membership, configurations and imports.
+Save a result and reopen it to view or link defects.
