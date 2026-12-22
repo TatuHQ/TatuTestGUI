@@ -73,7 +73,12 @@ describe("App", () => {
     renderApp(["/design"]);
     // The route is code-split (lazy), so the reference resolves async.
     expect(
-      await screen.findByRole("heading", { name: "Design system" }),
+      // The lazy chunk can outlive the default one-second DOM query on CI.
+      await screen.findByRole(
+        "heading",
+        { name: "Design system" },
+        { timeout: 4000 },
+      ),
     ).toBeInTheDocument();
     // No sign-in: the auth gate is below the route, not around it.
     expect(screen.queryByLabelText("Username")).not.toBeInTheDocument();
