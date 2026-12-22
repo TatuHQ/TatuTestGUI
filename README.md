@@ -217,3 +217,12 @@ Alt+Enter to save and Alt+N to skip. Selecting another case without
 saving discards the current form edits. Use the run detail page to manage
 membership, configurations and imports.
 Save a result and reopen it to view or link defects.
+
+### Start a run from a workflow
+
+Open a saved workflow in a project, choose **Start run**, enter a unique name
+and select **Create run**. If a case or suite has been removed, replace its
+reference on the Steps tab first. The new run opens with a snapshot of the
+selected cases. Its source workflow ID remains on the run after deletion.
+The confirmation checks project runs for references before deleting the
+workflow. Older runs without a source workflow ID cannot be attributed.

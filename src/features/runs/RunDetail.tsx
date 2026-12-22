@@ -706,6 +706,11 @@ export function RunDetail({
           {run.name ?? run.testRunId ?? runId}
         </h2>
         <p className="detail-panel__subtitle">Run ID: {runId}</p>
+        {run.sourceWorkflowId && (
+          <p className="detail-panel__subtitle">
+            Source workflow: {run.sourceWorkflowId}
+          </p>
+        )}
       </div>
 
       <div className="detail-actions">

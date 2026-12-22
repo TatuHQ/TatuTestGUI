@@ -36,5 +36,9 @@ export type TestRun = {
    * The revision of each case the run pinned when the case was added or its result recorded, keyed by the case identifier (`testCaseId`). The run never re-reads a case, so a later qualifying edit leaves these values unchanged; the first capture wins, and a case that carries no `version` of its own is pinned as `1`.
    */
   caseVersions?: Record<string, number>;
+  /**
+   * The workflow this run was materialised from, when it came from one.
+   */
+  sourceWorkflowId?: string;
 };
 
