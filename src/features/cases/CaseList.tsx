@@ -480,26 +480,39 @@ export function CaseList({
     );
   };
 
-  const createCase = async (values: CaseFormValues) => {
+  const [createdCount, setCreatedCount] = useState(0);
+  const submitting = useRef(false);
+  const closeCreate = () => {
+    if (submitting.current) return;
+    setCreating(false);
+    if (createdCount > 0) refreshProjects();
+    setCreatedCount(0);
+  };
+
+  const createCase = async (values: CaseFormValues, another = false) => {
+    if (submitting.current) return;
+    submitting.current = true;
     setCreateBusy(true);
     setCreateError(null);
     try {
+      const requestBody = {
+        ...(values.testCaseId
+          ? { testCaseId: values.testCaseId }
+          : { allocateId: true }),
+        title: values.title,
+        expectedResult: values.expectedResult,
+        ...(values.description ? { description: values.description } : {}),
+        ...(values.preconditions
+          ? { preconditions: values.preconditions }
+          : {}),
+        ...(values.priority ? { priority: values.priority } : {}),
+        ...(values.severity ? { severity: values.severity } : {}),
+        ...(values.tags.length > 0 ? { tags: values.tags } : {}),
+      };
       const created = await apiFetch(() =>
-        client.projects.addProjectTestCase({
-          id: projectId,
-          requestBody: {
-            testCaseId: values.testCaseId,
-            title: values.title,
-            expectedResult: values.expectedResult,
-            ...(values.description ? { description: values.description } : {}),
-            ...(values.preconditions
-              ? { preconditions: values.preconditions }
-              : {}),
-            ...(values.priority ? { priority: values.priority } : {}),
-            ...(values.severity ? { severity: values.severity } : {}),
-            ...(values.tags.length > 0 ? { tags: values.tags } : {}),
-          },
-        }),
+        suiteFilter !== null && suiteFilter !== DIRECT_SUITE_ID
+          ? client.testSuites.addTestSuiteCase({ id: suiteFilter, requestBody })
+          : client.projects.addProjectTestCase({ id: projectId, requestBody }),
       );
       // #274: the composition body carries no steps, so a typed step list
       // lands in ONE update right after the create — never one PUT per step.
@@ -516,6 +529,7 @@ export function CaseList({
           // The case exists; only its steps were lost. The dialog closes
           // either way — resubmitting would clash with the case just created
           // — and the announcement says what did not land.
+          setCreatedCount(0);
           setCreating(false);
           refreshProjects();
           announce(
@@ -525,6 +539,13 @@ export function CaseList({
           return;
         }
       }
+      if (another) {
+        // Refresh once on exit so loading never unmounts the fresh draft.
+        setCreatedCount((count) => count + 1);
+        announce(`Created ${created.id}. Ready for another case.`);
+        return;
+      }
+      setCreatedCount(0);
       setCreating(false);
       refreshProjects();
       announce(created.message);
@@ -532,6 +553,7 @@ export function CaseList({
     } catch (err: unknown) {
       setCreateError(readApiError(err, "Failed to create test case"));
     } finally {
+      submitting.current = false;
       setCreateBusy(false);
     }
   };
@@ -960,13 +982,13 @@ export function CaseList({
       )}
 
       {creating && (
-        <Dialog title="New case" onClose={() => setCreating(false)}>
+        <Dialog key={createdCount} title="New case" onClose={closeCreate}>
           <CaseForm
             submitLabel="Create case"
             busy={createBusy}
             error={createError}
             onSubmit={createCase}
-            onCancel={() => setCreating(false)}
+            onCancel={closeCreate}
           />
         </Dialog>
       )}

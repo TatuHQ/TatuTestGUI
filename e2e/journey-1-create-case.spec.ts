@@ -39,8 +39,7 @@ test("creates a case and records a step", async ({ page }) => {
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: "New case" })).toBeVisible();
 
-  // Only the three required fields are filled; the optional ones stay blank,
-  // which leaves them out of the request body.
+  // Exercise explicit IDs. Empty optional metadata stays out of the request.
   await dialog.getByLabel("Case ID").fill(CASE_ID);
   await dialog.getByLabel("Title").fill(CASE_TITLE);
   await dialog.getByLabel("Expected result").fill(CASE_EXPECTED_RESULT);

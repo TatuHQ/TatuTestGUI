@@ -60,7 +60,7 @@ interface CaseFormProps {
   };
   busy?: boolean;
   error?: ApiErrorInfo | null;
-  onSubmit: (values: CaseFormValues) => void;
+  onSubmit: (values: CaseFormValues, another?: boolean) => void;
   onCancel: () => void;
 }
 
@@ -74,6 +74,7 @@ export function CaseForm({
   onCancel,
 }: CaseFormProps) {
   const fieldId = useId();
+  const [attempted, setAttempted] = useState(false);
   const [testCaseId, setTestCaseId] = useState("");
   const [title, setTitle] = useState(initialValues?.title ?? "");
   const [expectedResult, setExpectedResult] = useState(
@@ -129,21 +130,28 @@ export function CaseForm({
     const trimmedTitle = title.trim();
     const trimmedExpected = expectedResult.trim();
     const trimmedId = testCaseId.trim();
+    setAttempted(true);
     if (!trimmedTitle || !trimmedExpected) return;
-    if (!caseId && !trimmedId) return;
-    onSubmit({
-      testCaseId: caseId ?? trimmedId,
-      title: trimmedTitle,
-      expectedResult: trimmedExpected,
-      description: description.trim(),
-      preconditions: preconditions.trim(),
-      priority,
-      severity,
-      tags: parseTags(tags),
-      // Trimmed and ordered as typed; a step left without an action carries
-      // nothing, so it is left out rather than sent empty.
-      steps: steps.map(wireStep).filter((step) => step.action.length > 0),
-    });
+    if (busy) return;
+    const another =
+      (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") ===
+      "another";
+    onSubmit(
+      {
+        testCaseId: caseId ?? trimmedId,
+        title: trimmedTitle,
+        expectedResult: trimmedExpected,
+        description: description.trim(),
+        preconditions: preconditions.trim(),
+        priority,
+        severity,
+        tags: parseTags(tags),
+        // Trimmed and ordered as typed; a step left without an action carries
+        // nothing, so it is left out rather than sent empty.
+        steps: steps.map(wireStep).filter((step) => step.action.length > 0),
+      },
+      another,
+    );
   };
 
   return (
@@ -153,6 +161,15 @@ export function CaseForm({
       aria-label={`${submitLabel} form`}
     >
       {error && <ApiErrorNotice error={error} />}
+
+      <TextInput
+        label="Title"
+        error={attempted && !title.trim() ? "Enter a title." : undefined}
+        value={title}
+        onChange={(event) => setTitle(event.currentTarget.value)}
+        required
+        withAsterisk={false}
+      />
 
       {caseId ? (
         <p className="form-field__hint">
@@ -164,22 +181,18 @@ export function CaseForm({
           label="Case ID"
           value={testCaseId}
           onChange={(event) => setTestCaseId(event.currentTarget.value)}
-          required
           withAsterisk={false}
-          description="An identifier such as TC-LOGIN-3. It is fixed once created."
+          description="Leave blank for an automatic ID or enter a permanent ID such as TC-LOGIN-3."
         />
       )}
 
-      <TextInput
-        label="Title"
-        value={title}
-        onChange={(event) => setTitle(event.currentTarget.value)}
-        required
-        withAsterisk={false}
-      />
-
       <Textarea
         label="Expected result"
+        error={
+          attempted && !expectedResult.trim()
+            ? "Enter an expected result."
+            : undefined
+        }
         value={expectedResult}
         onChange={(event) => setExpectedResult(event.currentTarget.value)}
         minRows={2}
@@ -347,6 +360,11 @@ export function CaseForm({
         <Button type="submit" disabled={busy}>
           {busy ? `${submitLabel}…` : submitLabel}
         </Button>
+        {!caseId && (
+          <Button type="submit" value="another" variant="light" disabled={busy}>
+            Save and create another
+          </Button>
+        )}
       </div>
     </form>
   );

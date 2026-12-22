@@ -7,6 +7,10 @@
  */
 export type CompositionRequest = {
   /**
+   * Case creation only. Set true with title and expectedResult and omit testCaseId to allocate TC- plus 16 uppercase hex digits in the target parent. The response id identifies the new case.
+   */
+  allocateId?: boolean;
+  /**
    * Creation: the suite name; the identifier is always `<name>.json`
    */
   name?: string;

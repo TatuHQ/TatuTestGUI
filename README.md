@@ -247,3 +247,12 @@ the step to that position. Move up and Move down work from the keyboard.
 Files stay with their step. Duplicate inserts a copy of the action and
 expected result immediately below the original, without copying files.
 Enter an action for each step or remove unused rows before saving.
+
+### Create several cases in one suite
+
+Select the suite and choose **+ New Case**. Leave **Case ID** blank for an
+automatic ID or type a permanent one. **Save and create another** keeps the
+destination and focuses a blank title after saving. Use **Create case** to
+open the last case or **Cancel** to discard only the current draft. The list
+refreshes when you leave the dialog. With no suite selected, new cases go
+directly into the project.

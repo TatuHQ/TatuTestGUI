@@ -173,13 +173,17 @@ function mockListApi() {
       });
       return jsonResponse(200, { message: "Test result recorded in run" });
     }
-    if (url === "/api/projects/checkout/test_cases" && method === "POST") {
+    if (
+      (url === "/api/projects/checkout/test_cases" ||
+        url === "/api/test_suites/smoke.checkout/test_cases") &&
+      method === "POST"
+    ) {
       // #274: the composition route creates the case; the response carries the
       // new id, which the batched step update then addresses.
       const request = body as Record<string, unknown>;
       return jsonResponse(200, {
         message: "Test case created",
-        id: String(request.testCaseId),
+        id: request.allocateId ? "TC-AUTO" : String(request.testCaseId),
       });
     }
     if (url.startsWith("/api/test_cases/") && method === "PUT") {
@@ -509,6 +513,44 @@ describe("CaseList", () => {
     expect(screen.getByTestId("announcement")).toHaveTextContent(
       "Exported 1 filtered cases (suite “Smoke”)",
     );
+  });
+
+  it("keeps the suite and focuses a blank title after automatic creation", async () => {
+    const { requests } = mockListApi();
+    const onSelectCase = vi.fn();
+    renderList({ suiteFilter: "smoke.checkout", onSelectCase });
+    await screen.findByRole("button", { name: "+ New Case" });
+    fireEvent.click(screen.getAllByRole("button", { name: "+ New Case" })[0]!);
+    const form = await screen.findByRole("form", { name: "Create case form" });
+    fireEvent.change(within(form).getByLabelText("Title"), {
+      target: { value: " " },
+    });
+    fireEvent.submit(form);
+    expect(within(form).getByText("Enter a title.")).toBeVisible();
+    expect(
+      requests.filter((request) => request.method === "POST"),
+    ).toHaveLength(0);
+    fireEvent.change(within(form).getByLabelText("Title"), {
+      target: { value: "A new case" },
+    });
+    fireEvent.change(within(form).getByLabelText("Expected result"), {
+      target: { value: "It works" },
+    });
+    fireEvent.click(
+      within(form).getByRole("button", { name: "Save and create another" }),
+    );
+    await waitFor(() => expect(form).not.toBeInTheDocument());
+    const next = screen.getByRole("form", { name: "Create case form" });
+    expect(within(next).getByLabelText("Title")).toHaveValue("");
+    expect(within(next).getByLabelText("Title")).toHaveFocus();
+    expect(onSelectCase).not.toHaveBeenCalled();
+    const posts = requests.filter((request) => request.method === "POST");
+    expect(posts).toHaveLength(1);
+    expect(posts[0]).toMatchObject({
+      url: "/api/test_suites/smoke.checkout/test_cases",
+      body: { allocateId: true, title: "A new case" },
+    });
+    expect(posts[0]?.body).not.toHaveProperty("testCaseId");
   });
 
   it("creates a case through the project composition route", async () => {

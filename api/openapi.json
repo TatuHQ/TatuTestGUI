@@ -7352,6 +7352,11 @@
         "type": "object",
         "description": "Creation-or-placement body shared by the parent-scoped collection routes. A body with `name` (suite) or `title` (case) creates: the new suite is identified as `<name>.json`, the new case by its `testCaseId`, and `expectedResult` is required alongside a case `title`. Otherwise the body names an existing `suiteId`/`testCaseId` to place that child here, with `mode` choosing copy (the default) or move. `mode` alongside the fields that create is a 400, as is a `mode` other than `copy` or `move`. Fields the reading in use does not know are ignored, so the schema does not claim `additionalProperties: false`.",
         "properties": {
+          "allocateId": {
+            "type": "boolean",
+            "default": false,
+            "description": "Case creation only. Set true with title and expectedResult and omit testCaseId to allocate TC- plus 16 uppercase hex digits in the target parent. The response id identifies the new case."
+          },
           "name": {
             "type": "string",
             "description": "Creation: the suite name; the identifier is always `<name>.json`"
