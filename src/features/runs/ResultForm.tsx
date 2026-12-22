@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import type { DefectLink } from "../../api/generated/index.js";
 import type { ApiErrorInfo } from "../../api/errors.js";
 import { ApiErrorNotice } from "../../app/ApiErrorNotice.js";
@@ -25,6 +32,8 @@ const TRACKER_TYPES: DefectLink["trackerType"][] = [
 ];
 
 interface ResultFormProps {
+  execution?: boolean;
+  onSkip?: () => void;
   row: ResultRow;
   /**
    * The case's defect links (#460), fetched by the parent from the defect
@@ -44,7 +53,19 @@ interface ResultFormProps {
   onCancel: () => void;
 }
 
+interface RunningTimer {
+  startedAt: number;
+  previousMs: number;
+}
+
+function elapsedSeconds(timer: RunningTimer) {
+  const elapsed = Math.round(performance.now() - timer.startedAt);
+  return formatDurationSeconds(timer.previousMs + elapsed);
+}
+
 export function ResultForm({
+  execution = false,
+  onSkip,
   row,
   defects,
   defectsError = null,
@@ -57,7 +78,11 @@ export function ResultForm({
 }: ResultFormProps) {
   const fieldId = useId();
   const existing = row.result;
-  const submitLabel = existing ? "Save result" : "Record result";
+  const submitLabel = execution
+    ? "Save & next"
+    : existing
+      ? "Save result"
+      : "Record result";
   const [status, setStatus] = useState<ResultStatus>(
     RESULT_STATUSES.find((value) => value === existing?.status) ?? "Untested",
   );
@@ -66,6 +91,37 @@ export function ResultForm({
     formatDurationSeconds(existing?.durationMs),
   );
   const [durationError, setDurationError] = useState<string | null>(null);
+  const [timer, setTimer] = useState<RunningTimer | null>(null);
+
+  // Interval ticks refresh the display. Elapsed time comes from a monotonic
+  // clock so a delayed tick never adds or drops time.
+  useEffect(() => {
+    if (!timer) return;
+    const id = window.setInterval(
+      () => setDuration(elapsedSeconds(timer)),
+      250,
+    );
+    return () => window.clearInterval(id);
+  }, [timer]);
+
+  const startTimer = () => {
+    const parsed = parseDurationSeconds(duration);
+    setDurationError(parsed.error);
+    if (parsed.error) return;
+    setTimer({
+      startedAt: performance.now(),
+      previousMs: parsed.durationMs ?? 0,
+    });
+  };
+
+  const pauseTimer = () => {
+    if (!timer) return duration;
+    const current = elapsedSeconds(timer);
+    setTimer(null);
+    setDuration(current);
+    return current;
+  };
+
   const [trackerType, setTrackerType] =
     useState<DefectLink["trackerType"]>("jira");
   const [defectId, setDefectId] = useState("");
@@ -84,9 +140,33 @@ export function ResultForm({
     statusRef.current?.focus();
   }, []);
 
+  const handleShortcut = (
+    event: KeyboardEvent<HTMLButtonElement | HTMLSelectElement>,
+  ) => {
+    if (
+      !execution ||
+      busy ||
+      event.repeat ||
+      !event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      event.currentTarget.form?.requestSubmit();
+    } else if (event.key.toLowerCase() === "n" && onSkip) {
+      event.preventDefault();
+      onSkip();
+    }
+  };
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const parsed = parseDurationSeconds(duration);
+    const passAndNext = advanceOnSubmit.current;
+    advanceOnSubmit.current = false;
+    const parsed = parseDurationSeconds(pauseTimer());
     if (parsed.error !== null) {
       setDurationError(parsed.error);
       return;
@@ -97,13 +177,12 @@ export function ResultForm({
     // not the (possibly stale) select value (#184).
     onSubmit(
       {
-        status: advanceOnSubmit.current ? "Passed" : status,
+        status: passAndNext ? "Passed" : status,
         notes,
         durationMs: parsed.durationMs,
       },
-      advanceOnSubmit.current,
+      execution || passAndNext,
     );
-    advanceOnSubmit.current = false;
   };
 
   const handleLink = async (event: FormEvent<HTMLFormElement>) => {
@@ -141,6 +220,7 @@ export function ResultForm({
           <label htmlFor={`${fieldId}-status`}>Status</label>
           <select
             ref={statusRef}
+            onKeyDown={handleShortcut}
             id={`${fieldId}-status`}
             value={status}
             onChange={(event) => setStatus(event.target.value as ResultStatus)}
@@ -170,6 +250,7 @@ export function ResultForm({
             type="text"
             inputMode="decimal"
             value={duration}
+            readOnly={timer !== null || busy}
             onChange={(event) => {
               setDuration(event.target.value);
               setDurationError(null);
@@ -181,10 +262,39 @@ export function ResultForm({
                 : `${fieldId}-duration-error`
             }
           />
+          {execution && (
+            <div className="dialog__actions">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={busy}
+                onClick={timer ? pauseTimer : startTimer}
+              >
+                {timer
+                  ? "Pause timer"
+                  : duration.trim()
+                    ? "Resume timer"
+                    : "Start timer"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                disabled={busy || (!timer && !duration)}
+                onClick={() => {
+                  setTimer(null);
+                  setDuration("");
+                  setDurationError(null);
+                }}
+              >
+                Reset timer
+              </button>
+            </div>
+          )}
           {durationError === null ? (
             <p className="form-field__hint" id={`${fieldId}-duration-hint`}>
-              How long the case took, in seconds. Leave it blank when it was not
-              timed.
+              {execution
+                ? "Pause to edit the time. Reset clears the duration. Save before changing cases."
+                : "How long the case took, in seconds. Leave it blank when it was not timed."}
             </p>
           ) : (
             <p
@@ -197,18 +307,27 @@ export function ResultForm({
           )}
         </div>
 
-        {/* #276: the advance to the next case is a choice the operator makes
+        {execution ? (
+          <p className="form-field__hint">
+            Save &amp; next (Alt+Enter) records this status.{" "}
+            {onSkip && "Skip (Alt+N) moves on without saving."}
+          </p>
+        ) : (
+          <>
+            {/* #276: the advance to the next case is a choice the operator makes
             with the button, never a side effect of saving, and the two exits
             are stated so neither reads as "the" canonical save. */}
-        <p id={`${fieldId}-advance-hint`} className="form-field__hint">
-          Saving records this result and closes the form — the run stays on the
-          case. &quot;Pass &amp; next&quot; records Passed and opens the next
-          case awaiting execution: the run only moves on when that button is
-          chosen, and the move is announced.
-        </p>
-
+            <p id={`${fieldId}-advance-hint`} className="form-field__hint">
+              Saving records this result and closes the form — the run stays on
+              the case. &quot;Pass &amp; next&quot; records Passed and opens the
+              next case awaiting execution: the run only moves on when that
+              button is chosen, and the move is announced.
+            </p>
+          </>
+        )}
         <div className="dialog__actions">
           <button
+            onKeyDown={handleShortcut}
             type="button"
             className="btn btn-ghost"
             onClick={onCancel}
@@ -216,25 +335,49 @@ export function ResultForm({
           >
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary" disabled={busy}>
+          {execution && onSkip && (
+            <button
+              onKeyDown={handleShortcut}
+              type="button"
+              className="btn btn-secondary"
+              disabled={busy}
+              onClick={onSkip}
+            >
+              Skip
+            </button>
+          )}
+          <button
+            onKeyDown={handleShortcut}
+            type="submit"
+            className="btn btn-primary"
+            disabled={busy}
+          >
             {busy ? `${submitLabel}…` : submitLabel}
           </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={busy}
-            title="Records Passed and opens the next case awaiting execution — the only way the run moves on"
-            aria-describedby={`${fieldId}-advance-hint`}
-            onClick={(event) => {
-              advanceOnSubmit.current = true;
-              event.currentTarget.closest("form")?.requestSubmit();
-            }}
-          >
-            Pass &amp; next
-          </button>
+          {!execution && (
+            <button
+              onKeyDown={handleShortcut}
+              type="button"
+              className="btn btn-secondary"
+              disabled={busy}
+              title="Records Passed and opens the next case awaiting execution — the only way the run moves on"
+              aria-describedby={`${fieldId}-advance-hint`}
+              onClick={(event) => {
+                advanceOnSubmit.current = true;
+                event.currentTarget.closest("form")?.requestSubmit();
+              }}
+            >
+              Pass &amp; next
+            </button>
+          )}
         </div>
       </form>
 
+      {!existing && (
+        <p className="form-field__hint">
+          Save a result and reopen it to link defects.
+        </p>
+      )}
       {existing && (
         <section
           className="detail-field"
@@ -244,7 +387,7 @@ export function ResultForm({
             Linked defects{defects === null ? "" : ` (${defects.length})`}
           </h3>
           {defectsError && <ApiErrorNotice error={defectsError} />}
-          {defects === null && (
+          {defects === null && !defectsError && (
             <p className="form-field__hint" role="status">
               Loading the case&apos;s defect links…
             </p>

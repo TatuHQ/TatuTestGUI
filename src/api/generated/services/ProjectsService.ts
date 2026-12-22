@@ -1142,17 +1142,20 @@ export class ProjectsService {
    */
   public deleteProjectWorkflow({
     id,
-    caseId,
+    workflowId,
   }: {
     id: string,
-    caseId: string,
+    /**
+     * Identifier of a workflow, `<name>.json`.
+     */
+    workflowId: string,
   }): CancelablePromise<MessageResponse> {
     return this.httpRequest.request({
       method: 'DELETE',
       url: '/projects/{id}/workflows/{workflow_id}',
       path: {
         'id': id,
-        'case_id': caseId,
+        'workflow_id': workflowId,
       },
       errors: {
         400: `\`invalid_id\`: an identifier must be a single path component ending in \`.json\` and no longer than the 255 bytes one stored component may hold. Test cases are addressed verbatim and answer \`404\` instead, and the duplicate routes differ as their own descriptions record.`,
@@ -1172,11 +1175,14 @@ export class ProjectsService {
    */
   public runFromProjectWorkflow({
     id,
-    caseId,
+    workflowId,
     requestBody,
   }: {
     id: string,
-    caseId: string,
+    /**
+     * Identifier of a workflow, `<name>.json`.
+     */
+    workflowId: string,
     requestBody?: {
       /**
        * Run name; defaults to the workflow id.
@@ -1193,7 +1199,7 @@ export class ProjectsService {
       url: '/projects/{id}/workflows/{workflow_id}/run',
       path: {
         'id': id,
-        'case_id': caseId,
+        'workflow_id': workflowId,
       },
       body: requestBody,
       mediaType: 'application/json',

@@ -81,6 +81,8 @@ function detailHandler(
     const key = `${method} ${url}`;
     const override = overrides[key];
     if (override) return override(body);
+    if (key === "GET /api/projects/checkout.json/test_runs")
+      return jsonResponse(200, []);
     if (key === "GET /api/workflows/wf1.json") {
       return jsonResponse(200, WORKFLOW);
     }
@@ -436,10 +438,72 @@ describe("WorkflowDetail", () => {
     );
   });
 
+  it("opens the run created by the project workflow endpoint", async () => {
+    const requests = mockApi(
+      detailHandler({
+        "GET /api/workflows/wf1.json": () =>
+          jsonResponse(200, {
+            ...WORKFLOW,
+            steps: [{ testCaseId: "TC-LOGIN-1" }],
+          }),
+        "POST /api/projects/checkout.json/workflows/wf1.json/run": () =>
+          jsonResponse(201, { id: "smoke.json", message: "Run created" }),
+      }),
+    );
+    renderDetail();
+    fireEvent.click(await screen.findByRole("button", { name: "Start run" }));
+    fireEvent.change(screen.getByLabelText("Run name"), {
+      target: { value: " smoke " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create run" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("selection")).toHaveTextContent(
+        "run:smoke.json",
+      ),
+    );
+    expect(
+      requests
+        .filter((request) => request.method === "POST")
+        .map((request) => request.body),
+    ).toEqual([{ name: "smoke" }]);
+  });
+
+  it("explains a missing workflow target without creating a run", async () => {
+    const requests = mockApi(detailHandler());
+    renderDetail();
+    fireEvent.click(await screen.findByRole("button", { name: "Start run" }));
+    fireEvent.change(screen.getByLabelText("Run name"), {
+      target: { value: "stale" },
+    });
+    expect(
+      await screen.findByText(/missing case or suite/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create run" })).toBeDisabled();
+    expect(requests.some((request) => request.method === "POST")).toBe(false);
+  });
+
+  it("warns before deletion when a project run identifies this workflow", async () => {
+    mockApi(
+      detailHandler({
+        "GET /api/projects/checkout.json/test_runs": () =>
+          jsonResponse(200, ["legacy.json", "smoke.json"]),
+        "GET /api/test_runs/legacy.json": () =>
+          jsonResponse(200, { name: "Legacy" }),
+        "GET /api/test_runs/smoke.json": () =>
+          jsonResponse(200, { name: "Smoke", sourceWorkflowId: "wf1.json" }),
+      }),
+    );
+    renderDetail();
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    expect(
+      await screen.findByText(/Run Smoke references this workflow/),
+    ).toBeInTheDocument();
+  });
+
   it("deletes the workflow after a confirmation and clears the selection", async () => {
     const requests = mockApi(
       detailHandler({
-        "DELETE /api/workflows/wf1.json": () =>
+        "DELETE /api/projects/checkout.json/workflows/wf1.json": () =>
           jsonResponse(200, { message: "Resource deleted" }),
       }),
     );
@@ -451,7 +515,7 @@ describe("WorkflowDetail", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Delete workflow",
     });
-    // Runs keep their results, and the API cannot say which came from here.
+    // Older snapshots may have no workflow ID.
     expect(dialog).toHaveTextContent(
       "runs made from this workflow keep their results",
     );
@@ -459,6 +523,11 @@ describe("WorkflowDetail", () => {
       [],
     );
 
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole("button", { name: "Delete workflow" }),
+      ).toBeEnabled(),
+    );
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Delete workflow" }),
     );
@@ -470,9 +539,11 @@ describe("WorkflowDetail", () => {
     });
 
     const deletes = requests.filter((request) => request.method === "DELETE");
-    // The global route deletes the workflow itself, not a project-scoped one.
+    // Project-scoped requests must substitute both path parameters.
     expect(deletes).toHaveLength(1);
-    expect(deletes[0]?.url).toBe("/api/workflows/wf1.json");
+    expect(deletes[0]?.url).toBe(
+      "/api/projects/checkout.json/workflows/wf1.json",
+    );
     expect(await screen.findByTestId("announcement")).toHaveTextContent(
       "Resource deleted",
     );
@@ -482,7 +553,7 @@ describe("WorkflowDetail", () => {
   it("keeps the confirmation open and shows the envelope when deletion is rejected", async () => {
     mockApi(
       detailHandler({
-        "DELETE /api/workflows/wf1.json": () =>
+        "DELETE /api/projects/checkout.json/workflows/wf1.json": () =>
           errorEnvelope(403, "forbidden", "insufficient role"),
       }),
     );
@@ -493,6 +564,11 @@ describe("WorkflowDetail", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Delete workflow",
     });
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole("button", { name: "Delete workflow" }),
+      ).toBeEnabled(),
+    );
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Delete workflow" }),
     );

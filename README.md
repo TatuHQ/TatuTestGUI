@@ -205,6 +205,41 @@ The image serves on port `8080` as an unprivileged user. `/healthz` is available
 
 Repository and agent workflow rules live in [AGENTS.md](AGENTS.md).
 
+### Execute a test run
+
+Select a project, open **Test Runs**, choose a run and select **Execute run**.
+The queue combines direct cases with cases in suite snapshots. When both contain
+the same ID, the direct copy takes precedence. Choose a case to see its frozen
+instructions. **Save & next** records the selected status and opens another
+untested or retest case after confirmation. **Skip** moves to the next pending
+case without saving. With focus on the status selector or a result button, use
+Alt+Enter to save and Alt+N to skip. Selecting another case without
+saving discards the current form edits. Use the run detail page to manage
+membership, configurations and imports.
+Save a result and reopen it to view or link defects.
+
+Use **Start timer** to time the current case. Pause to make a manual correction,
+resume to continue from that value, or reset to clear the duration. Saving
+pauses the timer, including when a save fails. Switching cases without saving
+discards the unsaved time. Reopening a result starts paused at its saved value.
+
+Filter the execution queue by pending, failed or blocked cases. Filtering only
+changes the visible list, preserving the current form. Save and Skip continue
+through pending cases in the full run. When the project report has a latest
+result from a different run, the queue shows its source separately.
+Reopening execution in the same browser tab restores the selected case for that
+account, project and run. If it has been removed, execution starts at the first
+pending case or the first case of a completed run.
+
+### Start a run from a workflow
+
+Open a saved workflow in a project, choose **Start run**, enter a unique name
+and select **Create run**. If a case or suite has been removed, replace its
+reference on the Steps tab first. The new run opens with a snapshot of the
+selected cases. Its source workflow ID remains on the run after deletion.
+The confirmation checks project runs for references before deleting the
+workflow. Older runs without a source workflow ID cannot be attributed.
+
 ### Edit case steps
 
 In a case form or the Steps tab, drag the handle onto another row to move

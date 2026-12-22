@@ -34,7 +34,7 @@ import {
 const TABS = ["Details", "Steps"] as const;
 type TabName = (typeof TABS)[number];
 
-type Mode = "view" | "edit" | "duplicate" | "delete";
+type Mode = "run" | "view" | "edit" | "duplicate" | "delete";
 
 /**
  * The workflow pane: the stored document plus the project's step targets, so
@@ -45,13 +45,17 @@ type Mode = "view" | "edit" | "duplicate" | "delete";
 export function WorkflowDetail({
   workflowId,
   projectId,
+  onRunCreated,
 }: {
+  onRunCreated?: () => void;
   workflowId: string;
   projectId?: string;
 }) {
   const { client } = useAuth();
   const { setSelection, refreshProjects, announce } = useProjectContext();
   const fieldId = useId();
+  const [runName, setRunName] = useState("");
+  const [impact, setImpact] = useState<string | null>(null);
   const [workflow, setWorkflow] = useState<Workflow | null>(null);
   const [mode, setMode] = useState<Mode>("view");
   const [busy, setBusy] = useState(false);
@@ -297,15 +301,73 @@ export function WorkflowDetail({
     }
   };
 
-  // The global route deletes the workflow itself; runs keep their results —
-  // the API cannot say which runs came from this workflow (the `TestRun` model
-  // carries no `sourceWorkflowId`), so the dialog says so instead of checking.
+  // The run list contains IDs only. Stop after the first match and avoid
+  // loading entire projects worth of run snapshots in parallel.
+  useEffect(() => {
+    if (mode !== "delete" || !projectId) return;
+    let cancelled = false;
+    const checkRuns = async () => {
+      const ids = await apiFetch(() =>
+        client.projects.listProjectTestRuns({ id: projectId }),
+      );
+      for (const id of ids) {
+        if (cancelled) return;
+        const run = await apiFetch(() => client.testRuns.getTestRun({ id }));
+        if (run.sourceWorkflowId === workflowId) {
+          if (!cancelled)
+            setImpact(
+              `Run ${run.name ?? id} references this workflow. Its source link will no longer open.`,
+            );
+          return;
+        }
+      }
+      if (!cancelled) setImpact("");
+    };
+    void checkRuns().catch(() => {
+      if (!cancelled)
+        setImpact(
+          "Could not verify references to this workflow. Existing runs will keep their snapshots.",
+        );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [client, mode, projectId, workflowId]);
+
+  const createRun = async (event: FormEvent) => {
+    event.preventDefault();
+    const name = runName.trim();
+    if (!projectId || !name || busy) return;
+    setBusy(true);
+    setActionError(null);
+    try {
+      const created = await apiFetch(() =>
+        client.projects.runFromProjectWorkflow({
+          id: projectId,
+          workflowId,
+          requestBody: { name },
+        }),
+      );
+      setMode("view");
+      refreshProjects();
+      onRunCreated?.();
+      setSelection({ type: "run", id: created.id, projectId });
+      announce(created.message);
+    } catch (err: unknown) {
+      setActionError(readApiError(err, "Failed to start workflow run"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const deleteWorkflow = async () => {
     setBusy(true);
     setActionError(null);
     try {
       const deleted = await apiFetch(() =>
-        client.workflows.deleteWorkflow({ id: workflowId }),
+        projectId
+          ? client.projects.deleteProjectWorkflow({ id: projectId, workflowId })
+          : client.workflows.deleteWorkflow({ id: workflowId }),
       );
       setMode("view");
       refreshProjects();
@@ -363,6 +425,19 @@ export function WorkflowDetail({
       </div>
 
       <div className="detail-actions">
+        {projectId && (
+          <Button
+            size="xs"
+            disabled={busy}
+            onClick={() => {
+              setActionError(null);
+              setRunName("");
+              setMode("run");
+            }}
+          >
+            Start run
+          </Button>
+        )}
         <Button
           size="xs"
           onClick={() => {
@@ -388,6 +463,7 @@ export function WorkflowDetail({
           variant="subtle"
           onClick={() => {
             setActionError(null);
+            setImpact(null);
             setMode("delete");
           }}
         >
@@ -627,15 +703,61 @@ export function WorkflowDetail({
         </Dialog>
       )}
 
+      {mode === "run" && (
+        <Dialog
+          title="Start workflow run"
+          onClose={() => {
+            if (!busy) setMode("view");
+          }}
+        >
+          <form className="run-form" onSubmit={createRun}>
+            <div className="form-field">
+              <label htmlFor={`${fieldId}-run-name`}>Run name</label>
+              <input
+                id={`${fieldId}-run-name`}
+                required
+                disabled={busy}
+                value={runName}
+                onChange={(event) => setRunName(event.currentTarget.value)}
+              />
+            </div>
+            {steps.some(isDangling) && (
+              <p role="alert">
+                This workflow has a missing case or suite. Open Steps to replace
+                or remove it before starting a run.
+              </p>
+            )}
+            {actionError && <ApiErrorNotice error={actionError} />}
+            <div className="dialog__actions">
+              <Button
+                type="button"
+                variant="subtle"
+                disabled={busy}
+                onClick={() => setMode("view")}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={busy || !runName.trim() || steps.some(isDangling)}
+              >
+                {busy ? "Starting…" : "Create run"}
+              </Button>
+            </div>
+          </form>
+        </Dialog>
+      )}
+
       {mode === "delete" && (
         <Dialog title="Delete workflow" onClose={() => setMode("view")}>
           <p className="dialog__body">
             Delete “{workflow.name}” (stored as {workflow.workflowId})? The
             cases and suites it steps through stay where they are, and runs made
-            from this workflow keep their results — the run model does not
-            record which runs came from this workflow (TatuTestAPI#499), so
-            those stay as they are. This cannot be undone.
+            from this workflow keep their results. This cannot be undone.
           </p>
+          {projectId && impact !== "" && (
+            <p role="status">{impact ?? "Checking existing runs…"}</p>
+          )}
 
           {actionError && <ApiErrorNotice error={actionError} />}
 
@@ -650,7 +772,7 @@ export function WorkflowDetail({
             <Button
               color="red"
               onClick={() => void deleteWorkflow()}
-              disabled={busy}
+              disabled={busy || (!!projectId && impact === null)}
             >
               {busy ? "Deleting…" : "Delete workflow"}
             </Button>

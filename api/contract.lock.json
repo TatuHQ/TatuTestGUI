@@ -1,8 +1,8 @@
 {
   "repository": "TatuHQ/TatuTestAPI",
   "path": "openapi.json",
-  "ref": "a1db2d36ff33c11db5a4f9a14ebbcfcdfc413eee",
-  "sha256": "1f090ffb5c053ae88fd17272a2deb28380a6b74b39dde24482aa6067c70ee27f",
+  "ref": "d7371e037f9d2b462aab655e008fe09de53deadc",
+  "sha256": "1874885dd34c4cf71ef2456ad4d75077a80f2ebdbc23844a3161f9d76dd43e8b",
   "openapi": "3.0.3",
   "operationCount": 108,
   "generator": {

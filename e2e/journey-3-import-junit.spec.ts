@@ -70,6 +70,11 @@ test("imports a JUnit report into a run", async ({ page }) => {
     buffer: Buffer.from(JUNIT_REPORT, "utf8"),
   });
 
+  // The summary names the file and states all seven counts the API answered.
+  await expect(page.locator(".import-summary__source")).toHaveText(
+    "Imported from report.xml",
+  );
+
   // The exact request: the report travels verbatim as the POST body.
   const importRequest = findRequest(
     captured,
@@ -85,10 +90,6 @@ test("imports a JUnit report into a run", async ({ page }) => {
     "exactly one import request",
   ).toHaveLength(1);
 
-  // The summary names the file and states all seven counts the API answered.
-  await expect(page.locator(".import-summary__source")).toHaveText(
-    "Imported from report.xml",
-  );
   await expect(page.locator(".import-summary__stat")).toHaveCount(7);
   for (const [label, value] of SUMMARY_ROWS) {
     await expect(

@@ -247,6 +247,7 @@ function ShellV3Content() {
       case "workflow":
         return (
           <WorkflowDetail
+            onRunCreated={() => void navigate("/runs")}
             workflowId={selection.id}
             projectId={selection.projectId}
           />

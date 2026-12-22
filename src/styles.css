@@ -2819,6 +2819,75 @@ textarea {
   }
 }
 
+.execution {
+  display: grid;
+  grid-template-columns: minmax(210px, 1fr) minmax(300px, 2fr) minmax(
+      300px,
+      1.3fr
+    );
+  gap: 24px;
+  max-width: 1600px;
+  margin: auto;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.execution progress {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  accent-color: var(--color-success);
+}
+.execution nav {
+  max-height: 72vh;
+  overflow: auto;
+}
+.execution nav button {
+  display: block;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  color: inherit;
+  padding: 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.execution nav button:hover,
+.execution nav button[aria-current] {
+  background: var(--color-primary-light);
+  color: var(--color-text);
+}
+.execution small {
+  display: block;
+  margin-bottom: 4px;
+}
+.execution h2 {
+  margin-top: 0;
+}
+.execution table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.execution th,
+.execution td {
+  text-align: left;
+  vertical-align: top;
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--color-border);
+}
+.execution p,
+.execution td {
+  white-space: pre-wrap;
+}
+@media (max-width: 900px) {
+  .execution {
+    grid-template-columns: 1fr;
+  }
+  .execution nav {
+    max-height: 150px;
+  }
+}
+
 .steps-list__controls {
   flex-wrap: wrap;
   align-items: center;
