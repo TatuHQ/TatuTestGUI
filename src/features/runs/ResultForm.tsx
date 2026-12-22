@@ -53,6 +53,16 @@ interface ResultFormProps {
   onCancel: () => void;
 }
 
+interface RunningTimer {
+  startedAt: number;
+  previousMs: number;
+}
+
+function elapsedSeconds(timer: RunningTimer) {
+  const elapsed = Math.round(performance.now() - timer.startedAt);
+  return formatDurationSeconds(timer.previousMs + elapsed);
+}
+
 export function ResultForm({
   execution = false,
   onSkip,
@@ -81,6 +91,37 @@ export function ResultForm({
     formatDurationSeconds(existing?.durationMs),
   );
   const [durationError, setDurationError] = useState<string | null>(null);
+  const [timer, setTimer] = useState<RunningTimer | null>(null);
+
+  // Interval ticks refresh the display. Elapsed time comes from a monotonic
+  // clock so a delayed tick never adds or drops time.
+  useEffect(() => {
+    if (!timer) return;
+    const id = window.setInterval(
+      () => setDuration(elapsedSeconds(timer)),
+      250,
+    );
+    return () => window.clearInterval(id);
+  }, [timer]);
+
+  const startTimer = () => {
+    const parsed = parseDurationSeconds(duration);
+    setDurationError(parsed.error);
+    if (parsed.error) return;
+    setTimer({
+      startedAt: performance.now(),
+      previousMs: parsed.durationMs ?? 0,
+    });
+  };
+
+  const pauseTimer = () => {
+    if (!timer) return duration;
+    const current = elapsedSeconds(timer);
+    setTimer(null);
+    setDuration(current);
+    return current;
+  };
+
   const [trackerType, setTrackerType] =
     useState<DefectLink["trackerType"]>("jira");
   const [defectId, setDefectId] = useState("");
@@ -125,7 +166,7 @@ export function ResultForm({
     event.preventDefault();
     const passAndNext = advanceOnSubmit.current;
     advanceOnSubmit.current = false;
-    const parsed = parseDurationSeconds(duration);
+    const parsed = parseDurationSeconds(pauseTimer());
     if (parsed.error !== null) {
       setDurationError(parsed.error);
       return;
@@ -209,6 +250,7 @@ export function ResultForm({
             type="text"
             inputMode="decimal"
             value={duration}
+            readOnly={timer !== null || busy}
             onChange={(event) => {
               setDuration(event.target.value);
               setDurationError(null);
@@ -220,10 +262,39 @@ export function ResultForm({
                 : `${fieldId}-duration-error`
             }
           />
+          {execution && (
+            <div className="dialog__actions">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={busy}
+                onClick={timer ? pauseTimer : startTimer}
+              >
+                {timer
+                  ? "Pause timer"
+                  : duration.trim()
+                    ? "Resume timer"
+                    : "Start timer"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                disabled={busy || (!timer && !duration)}
+                onClick={() => {
+                  setTimer(null);
+                  setDuration("");
+                  setDurationError(null);
+                }}
+              >
+                Reset timer
+              </button>
+            </div>
+          )}
           {durationError === null ? (
             <p className="form-field__hint" id={`${fieldId}-duration-hint`}>
-              How long the case took, in seconds. Leave it blank when it was not
-              timed.
+              {execution
+                ? "Pause to edit the time. Reset clears the duration. Save before changing cases."
+                : "How long the case took, in seconds. Leave it blank when it was not timed."}
             </p>
           ) : (
             <p

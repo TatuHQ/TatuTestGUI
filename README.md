@@ -217,3 +217,8 @@ Alt+Enter to save and Alt+N to skip. Selecting another case without
 saving discards the current form edits. Use the run detail page to manage
 membership, configurations and imports.
 Save a result and reopen it to view or link defects.
+
+Use **Start timer** to time the current case. Pause to make a manual correction,
+resume to continue from that value, or reset to clear the duration. Saving
+pauses the timer, including when a save fails. Switching cases without saving
+discards the unsaved time. Reopening a result starts paused at its saved value.
