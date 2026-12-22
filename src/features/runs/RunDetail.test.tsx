@@ -120,6 +120,23 @@ function checkoutApi(store: ApiStore) {
     body,
     headers,
   }: RecordedRequest): Response | Promise<Response> => {
+    if (url.startsWith("/api/reports/last-results"))
+      return jsonResponse(200, {
+        cases: [
+          {
+            testCaseId: "TC-LOGIN-2",
+            status: "Blocked",
+            runId: "previous.json",
+            timestamp: "1",
+          },
+          {
+            testCaseId: "TC-LOGIN-1",
+            status: "Failed",
+            runId: "nightly.json",
+            timestamp: "2",
+          },
+        ],
+      });
     if (/^\/api\/test_runs\/[^/]+$/.test(url) && method === "GET") {
       if (store.heldRunRead) return store.heldRunRead;
       return jsonResponse(200, store.run);
@@ -1025,6 +1042,33 @@ describe("RunDetail", () => {
     expect(
       within(queue).getByRole("button", { current: "step" }),
     ).toHaveTextContent("TC-LOGIN-1");
+    expect(store.resultPosts).toHaveLength(0);
+  });
+
+  it("filters the queue without losing an active draft and separates other runs", async () => {
+    const store = resultStore();
+    await openDetail(store);
+    fireEvent.click(screen.getByRole("button", { name: "Execute run" }));
+    const queue = await screen.findByRole("navigation", {
+      name: "Execution queue",
+    });
+    expect(
+      await screen.findByText(
+        /Latest result for TC-LOGIN-2 in previous.json: Blocked/,
+      ),
+    ).toBeInTheDocument();
+    const filter = screen.getByLabelText("Filter queue");
+    fireEvent.change(screen.getByLabelText("Comment"), {
+      target: { value: "Keep me" },
+    });
+    fireEvent.change(filter, { target: { value: "pending" } });
+    expect(within(queue).getAllByRole("button")).toHaveLength(1);
+    fireEvent.change(filter, { target: { value: "blocked" } });
+    expect(within(queue).getByText("No matching cases.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Comment")).toHaveValue("Keep me");
+    fireEvent.change(filter, { target: { value: "failed" } });
+    fireEvent.click(within(queue).getByRole("button", { name: /TC-LOGIN-1/ }));
+    expect(screen.queryByText(/Latest result for/)).not.toBeInTheDocument();
     expect(store.resultPosts).toHaveLength(0);
   });
 

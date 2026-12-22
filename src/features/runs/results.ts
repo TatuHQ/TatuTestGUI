@@ -92,7 +92,7 @@ export function formatDuration(durationMs?: number): string {
 /** The same duration as the form's seconds field reads it back. */
 export function formatDurationSeconds(durationMs?: number): string {
   if (durationMs === undefined) return "";
-  return formatSeconds(durationMs / 1000);
+  return String(durationMs / 1000);
 }
 
 function formatSeconds(seconds: number): string {

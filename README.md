@@ -218,6 +218,19 @@ saving discards the current form edits. Use the run detail page to manage
 membership, configurations and imports.
 Save a result and reopen it to view or link defects.
 
+Use **Start timer** to time the current case. Pause to make a manual correction,
+resume to continue from that value, or reset to clear the duration. Saving
+pauses the timer, including when a save fails. Switching cases without saving
+discards the unsaved time. Reopening a result starts paused at its saved value.
+
+Filter the execution queue by pending, failed or blocked cases. Filtering only
+changes the visible list, preserving the current form. Save and Skip continue
+through pending cases in the full run. When the project report has a latest
+result from a different run, the queue shows its source separately.
+Reopening execution in the same browser tab restores the selected case for that
+account, project and run. If it has been removed, execution starts at the first
+pending case or the first case of a completed run.
+
 ### Start a run from a workflow
 
 Open a saved workflow in a project, choose **Start run**, enter a unique name

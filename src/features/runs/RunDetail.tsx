@@ -1,3 +1,4 @@
+import { ExecutionQueue, resumeKey, resumeCase } from "./ExecutionQueue.js";
 import {
   Modal,
   Button,
@@ -53,7 +54,7 @@ export function RunDetail({
   runId: string;
   projectId?: string;
 }) {
-  const { client } = useAuth();
+  const { client, username } = useAuth();
   const { setSelection, refreshProjects, announce } = useProjectContext();
   const fieldId = useId();
   const [run, setRun] = useState<TestRun | null>(null);
@@ -469,7 +470,7 @@ export function RunDetail({
       ? null
       : (rows.find((row) => row.testCaseId === resultCaseId) ?? null);
 
-  const initialCase = rows.find(isPending) ?? rows[0];
+  const key = resumeKey(username, projectId, runId);
   const done = rows.filter((row) => !isPending(row)).length;
   const snapshot =
     executing && activeRow
@@ -714,8 +715,13 @@ export function RunDetail({
       </div>
 
       <div className="detail-actions">
-        {mode === "view" && initialCase && (
-          <Button onClick={() => startResult(initialCase.testCaseId, true)}>
+        {mode === "view" && rows.length > 0 && (
+          <Button
+            onClick={() => {
+              const first = resumeCase(key, rows);
+              if (first) startResult(first.testCaseId, true);
+            }}
+          >
             Execute run
           </Button>
         )}
@@ -1064,21 +1070,15 @@ export function RunDetail({
                   value={done}
                   max={rows.length}
                 />
-                <nav aria-label="Execution queue">
-                  {rows.map((row) => (
-                    <button
-                      key={row.testCaseId}
-                      disabled={busy}
-                      aria-current={row === activeRow ? "step" : undefined}
-                      onClick={() => startResult(row.testCaseId, true)}
-                    >
-                      <small>
-                        {row.testCaseId} &middot; {row.status}
-                      </small>
-                      {row.title ?? "Snapshot unavailable"}
-                    </button>
-                  ))}
-                </nav>
+                <ExecutionQueue
+                  rows={rows}
+                  selected={activeRow}
+                  storageKey={key}
+                  busy={busy}
+                  onSelect={(id) => startResult(id, true)}
+                  projectId={projectId}
+                  runId={runId}
+                />
               </aside>
               <section>
                 <h2>{activeRow.title ?? activeRow.testCaseId}</h2>
